@@ -21,7 +21,11 @@ const JUMP_KEYS := [KEY_SPACE, KEY_ENTER]
 @export var sprint := false           ## true forces the run animation (e.g. a sprint button)
 @export var double_jump := false      ## true: a second jump press in the air (extra hop + long_jump animation)
 @export var double_jump_height := 0.8 ## metres of the second hop
+@export var death_impact_time := 0.0   ## seconds after die() when the body hits the ground: a dust ring puffs (0 = none; Kaya: 1.85)
 @export var debug_keys := true        ## B / O / C / K / Shift test keys; turn off for the real game
+
+signal died                                  ## die() was called (nox_spirit.gd turns Nox into dust on it)
+signal revived                               ## revive() was called
 
 @onready var _body := get_parent() as CharacterBody3D
 @onready var _size: float = _body.get_node("Model").scale.x  ## the model is scaled up to 5 m; strides grow with it
@@ -68,13 +72,81 @@ func die() -> void:
 	_one_shot = ""
 	_anim.speed_scale = 1.0
 	_play("dead", true)
+	died.emit()
+	if death_impact_time > 0.0:
+		get_tree().create_timer(death_impact_time).timeout.connect(_impact_dust)
 
 
 func revive() -> void:
+	if not _dead:
+		return
 	_dead = false
 	_long_jump = false
 	_one_shot = ""
-	_play("idle", true)
+	if _names.has("get_up"):
+		_one_shot = "get_up"        # Kaya pushes himself up; _on_finished hands back to normal
+		_play("get_up", true)
+	else:
+		_play("idle", true)
+	revived.emit()
+
+
+## A ring of dust thrown out where the body lands.
+func _impact_dust() -> void:
+	if not _dead:
+		return
+	var size: float = _body.get_node("Model").scale.x
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.28, 0.28) * size
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.vertex_color_use_as_albedo = true
+	qm.albedo_texture = tex
+	q.material = qm
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	m.emission_ring_axis = Vector3.UP
+	m.emission_ring_height = 0.05
+	m.emission_ring_radius = 0.7 * size
+	m.emission_ring_inner_radius = 0.35 * size
+	m.direction = Vector3.UP
+	m.spread = 25.0
+	m.initial_velocity_min = 0.1 * size
+	m.initial_velocity_max = 0.5 * size
+	m.radial_accel_min = 2.5 * size
+	m.radial_accel_max = 4.5 * size
+	m.gravity = Vector3(0, 0.15 * size, 0)
+	m.damping_min = 2.0
+	m.damping_max = 3.5
+	m.scale_min = 0.7
+	m.scale_max = 1.6
+	var gr := Gradient.new()
+	gr.colors = PackedColorArray([Color(0.75, 0.68, 0.58, 0.0), Color(0.75, 0.68, 0.58, 0.55), Color(0.7, 0.65, 0.58, 0.0)])
+	gr.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
+	var gt := GradientTexture1D.new()
+	gt.gradient = gr
+	m.color_ramp = gt
+	var p := GPUParticles3D.new()
+	p.amount = 70
+	p.lifetime = 1.1
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.process_material = m
+	p.draw_pass_1 = q
+	p.visibility_aabb = AABB(Vector3(-6, -1, -6) * size, Vector3(12, 4, 12) * size)
+	_body.get_parent().add_child(p)
+	p.global_position = _body.global_position + Vector3(0, 0.05, 0)
+	p.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
 
 
 func _start_one_shot(key: String) -> void:

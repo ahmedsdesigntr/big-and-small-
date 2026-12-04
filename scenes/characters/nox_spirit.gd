@@ -20,6 +20,8 @@ const DISSOLVE_SHADER := preload("res://scenes/characters/fx/dissolve.gdshader")
 @export var move_threshold := 0.6      ## spirit speed (m/s) that switches hover -> fly
 @export var moved_distance := 0.5      ## body ended further than this from where it left = it "jumped"
 @export var ghost_alpha := 0.45
+@export var vanish_after := 0.3        ## seconds after Nox's death animation starts: the body starts turning to smoke and dust
+@export var death_dissolve_time := 1.6 ## how long she takes to disappear (revive() gathers the dust and forms her again)
 
 enum State { BODY, DISSOLVING, SPIRIT, RETURNING }
 
@@ -29,6 +31,7 @@ var _model: Node3D
 var _meshes: Array[MeshInstance3D] = []
 var _tex := {}                 ## mesh -> [albedo, normal] of the original material (read once, before any override)
 var _origin := Vector3.ZERO
+var _vanished := false
 var _saved_layer := 1
 var _saved_speed := 0.0
 var _saved_jump := 0.0
@@ -69,6 +72,10 @@ func _ready() -> void:
 	await get_tree().process_frame           # lira.gd builds `spirit` in her own _ready
 	_build_spirit_visual()
 	_lira.spirit_changed.connect(_on_spirit_changed)
+	var animator := _lira.get_node_or_null("Animator")
+	if animator and animator.has_signal("died"):
+		animator.died.connect(_on_died)
+		animator.revived.connect(_on_revived)
 
 
 func _process(delta: float) -> void:
@@ -198,6 +205,15 @@ func _return_sequence(moved: bool, ghost_from: Vector3, target: Vector3) -> void
 	ghost.queue_free()
 	if moved:
 		await _dust_stream(_origin + hips, target + hips, 0.7)
+	await _reform_at(target)
+	_lira.speed = _saved_speed
+	_lira.jump_height = _saved_jump
+	_state = State.BODY
+
+
+## The dust gathers at `target` and the body forms out of it.
+func _reform_at(target: Vector3) -> void:
+	var hips := Vector3.UP * 0.3
 	_dust_gather(target + hips)
 	await get_tree().create_timer(gather_time).timeout
 	_model.visible = true
@@ -209,9 +225,88 @@ func _return_sequence(moved: bool, ghost_from: Vector3, target: Vector3) -> void
 	await r.finished
 	_clear_dissolve_materials()
 	_lira.collision_layer = _saved_layer
+
+
+# ---------------------------------------------------------------- death: the body turns to smoke and dust
+func _on_died() -> void:
+	if _state != State.BODY:
+		return
+	await get_tree().create_timer(vanish_after).timeout
+	var animator := _lira.get_node("Animator")
+	if not animator._dead or _vanished:
+		return
+	_vanished = true
+	var pos := _lira.global_position
+	_set_dissolve_materials(0.0)
+	for m in _meshes:                                   # embers at the edge instead of the cyan teleport glow
+		var mat := m.material_override as ShaderMaterial
+		mat.set_shader_parameter("edge_color", Color(1.0, 0.5, 0.22))
+		mat.set_shader_parameter("edge_color2", Color(0.55, 0.5, 0.75))
+	_dust_burst(pos + Vector3.UP * 0.3, 420, 2.4)
+	_smoke(pos + Vector3.UP * 0.4, 140, 2.6)
+	var t := create_tween()
+	t.tween_method(_set_progress, 0.0, 1.0, death_dissolve_time)
+	await t.finished
+	_model.visible = false
+	_saved_layer = _lira.collision_layer if _lira.collision_layer != 0 else _saved_layer
+	_lira.collision_layer = 0
+
+
+## Soft grey-violet smoke puffs that grow and drift up.
+func _smoke(pos: Vector3, amount: int, life: float) -> void:
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(0.14, 0.32, 0.14)
+	m.direction = Vector3.UP
+	m.spread = 60.0
+	m.initial_velocity_min = 0.05
+	m.initial_velocity_max = 0.3
+	m.gravity = Vector3(0, 0.35, 0)
+	m.damping_min = 0.3
+	m.damping_max = 0.8
+	m.turbulence_enabled = true
+	m.turbulence_noise_strength = 0.9
+	m.turbulence_noise_scale = 2.0
+	m.scale_min = 0.8
+	m.scale_max = 1.6
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.25))
+	sc.add_point(Vector2(1, 1.8))
+	var sct := CurveTexture.new()
+	sct.curve = sc
+	m.scale_curve = sct
+	var gr := Gradient.new()
+	gr.colors = PackedColorArray([Color(0.4, 0.34, 0.5, 0.0), Color(0.42, 0.36, 0.52, 0.5), Color(0.25, 0.24, 0.32, 0.0)])
+	gr.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
+	var gt := GradientTexture1D.new()
+	gt.gradient = gr
+	m.color_ramp = gt
+	var q := QuadMesh.new()
+	q.size = Vector2(0.16, 0.16)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.vertex_color_use_as_albedo = true
+	qm.albedo_texture = _dust_tex
+	q.material = qm
+	var p := _particles(amount, life, true, m)
+	p.explosiveness = 0.3
+	p.draw_pass_1 = q
+	_spawn(p, pos, life + 0.6)
+
+
+func _on_revived() -> void:
+	if not _vanished:
+		return
+	_vanished = false
+	_saved_speed = _lira.speed
+	_saved_jump = _lira.jump_height
+	_lira.speed = 0.0
+	_lira.jump_height = 0.0
+	await _reform_at(_lira.global_position)
 	_lira.speed = _saved_speed
 	_lira.jump_height = _saved_jump
-	_state = State.BODY
 
 
 func _spawn_ghost(pos: Vector3) -> Node3D:
