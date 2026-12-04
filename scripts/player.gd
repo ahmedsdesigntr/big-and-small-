@@ -34,6 +34,10 @@ const KEYS := [
 var frozen := false
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
+## Set by Kaya while he holds this player over his head; the body then just follows him.
+var carrier: Node3D = null
+## True after being thrown: the body keeps its flying speed until it lands or takes control.
+var launched := false
 var _spawn: Vector3
 var _jump_queued := false
 
@@ -59,16 +63,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Override in kaya.gd / lira.gd for character moves; call super(button) to keep jumping and using.
 func _on_button(button: String) -> void:
-	if button == "jump" and not frozen:
+	if carrier and button == "jump":
+		carrier.drop_held()  # hop off Kaya's hands
+	elif button == "jump" and not frozen:
 		_jump_queued = true
 	elif button == "use" and not frozen:
 		get_tree().call_group("usable", "try_use", self)
 
 
 func _physics_process(delta: float) -> void:
+	if carrier:
+		return
 	var dir := move_dir(Vector2.ZERO if frozen else move_input())
-	velocity.x = dir.x * speed
-	velocity.z = dir.z * speed
+	if not launched:
+		velocity.x = dir.x * speed
+		velocity.z = dir.z * speed
 
 	if is_on_floor():
 		if _jump_queued:
@@ -78,6 +87,8 @@ func _physics_process(delta: float) -> void:
 	_jump_queued = false
 
 	move_and_slide()
+	if launched and is_on_floor():
+		launched = false
 	_push(dir, delta)
 
 	if dir.length() > 0.1:
@@ -87,8 +98,24 @@ func _physics_process(delta: float) -> void:
 
 
 func respawn() -> void:
+	if carrier:
+		carrier.drop_held()
 	global_position = _spawn
 	velocity = Vector3.ZERO
+	launched = false
+
+
+## Thrown (by Kaya): fly with this velocity until landing.
+func launch(v: Vector3) -> void:
+	velocity = v
+	launched = true
+
+
+## True while this player's jump button (Cross / Space / Enter) is held down.
+func jump_held() -> bool:
+	if Input.is_joy_button_pressed(device, JOY_BUTTON_A):
+		return true
+	return device < KEYS.size() and Input.is_physical_key_pressed(KEYS[device].jump)
 
 
 ## The stick turned into a world direction, as seen from this player's camera.

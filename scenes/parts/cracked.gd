@@ -5,6 +5,10 @@ extends StaticBody3D
 signal smashed
 
 
+func _ready() -> void:
+	add_to_group("smashable")
+
+
 func smash() -> void:
 	smashed.emit()
 	queue_free()

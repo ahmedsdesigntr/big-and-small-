@@ -5,6 +5,8 @@ extends "res://scripts/player.gd"
 ## R1 (back) or after SPIRIT_TIME: the spirit returns and the body stays where it was.
 ## Bars (layer 1) block bodies only; iron and room walls (layer 3) block the spirit too.
 ## While the spirit is out, nodes in the group "spirit_only" are visible (spirit sight).
+## Cross in the air: a wing flap (up to FLAPS per jump). Cross held while falling: glide.
+## A gliding Lira rises in hot air shafts (shaft.gd asks is_gliding()).
 
 signal spirit_changed(is_out: bool)
 
@@ -15,8 +17,14 @@ const SPIRIT_LIFT := 0.3        ## the spirit floats this much above the body's 
 const IRON_MASK := 4            ## physics layer 3 = iron and room walls: the spirit can't pass
 const LAND_LIFT := 0.1          ## body lands a little above the spot, then falls onto it
 
+const FLAPS := 2               ## extra wing beats per jump
+const FLAP_HEIGHT := 1.0        ## metres each flap adds
+const GLIDE_FALL := 1.5         ## m/s: the fastest she falls while gliding
+
 var spirit: CharacterBody3D
+var flaps_left := FLAPS
 var _spirit_left := 0.0
+var _updraft := 0.0             ## seconds left of riding hot air (shaft.gd refreshes it)
 
 
 func _ready() -> void:
@@ -34,14 +42,43 @@ func _on_button(button: String) -> void:
 	elif button == "back":
 		if frozen:
 			recall_spirit()
+	elif button == "jump" and not is_on_floor() and not frozen and not carrier:
+		flap()
 	else:
 		super(button)
 
 
 func _physics_process(delta: float) -> void:
+	_updraft = maxf(_updraft - delta, 0.0)
+	if is_gliding():
+		launched = false  # taking the wings back from a throw gives her steering again
+		velocity.y = maxf(velocity.y, -GLIDE_FALL + GRAVITY * delta)  # super() adds this frame's gravity
 	super(delta)
+	if is_on_floor():
+		flaps_left = FLAPS
 	if frozen:
 		_move_spirit(delta)
+
+
+## One wing beat in the air. Returns false when no flaps are left.
+func flap() -> bool:
+	if flaps_left <= 0:
+		return false
+	flaps_left -= 1
+	launched = false
+	velocity.y = sqrt(2.0 * GRAVITY * FLAP_HEIGHT)
+	return true
+
+
+## True while she holds Cross in the air on her way down (or riding hot air).
+func is_gliding() -> bool:
+	return not is_on_floor() and not frozen and carrier == null and jump_held() 			and (velocity.y <= 0.5 or _updraft > 0.0)
+
+
+## Called by a hot air shaft every physics frame she glides inside it.
+func ride_updraft(speed: float) -> void:
+	_updraft = 0.15
+	velocity.y = maxf(velocity.y, speed)
 
 
 func send_spirit() -> void:

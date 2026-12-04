@@ -1,7 +1,7 @@
 extends Area3D
 ## Hot air shaft: a column of warm air. A gliding Lira inside it rises to the top.
 ## Off while a crate or rubble (group "blocks_shaft") sits on its grate.
-## Lira glides when her script has is_gliding() returning true (Person 1's glide move).
+## Lira glides when is_gliding() is true; the shaft then calls her ride_updraft().
 
 const LIFT := 4.0   ## metres per second upward
 
@@ -30,5 +30,5 @@ func _physics_process(_delta: float) -> void:
 	if blocked:
 		return
 	for b in get_overlapping_bodies():
-		if b.has_method("is_gliding") and b.is_gliding() and b.global_position.y < global_position.y + height:
-			b.velocity.y = LIFT
+		if b.has_method("ride_updraft") and b.is_gliding() and b.global_position.y < global_position.y + height:
+			b.ride_updraft(LIFT)

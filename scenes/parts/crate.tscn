@@ -12,7 +12,7 @@ size = Vector3(2, 2, 2)
 [sub_resource type="BoxShape3D" id="S_BodyShape_1"]
 size = Vector3(2, 2, 2)
 
-[node name="Crate" type="CharacterBody3D" groups=["heavy", "blocks_shaft"]]
+[node name="Crate" type="CharacterBody3D" groups=["heavy", "blocks_shaft", "liftable"]]
 script = ExtResource("1_s")
 collision_layer = 1
 collision_mask = 1

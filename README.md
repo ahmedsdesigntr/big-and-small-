@@ -24,8 +24,11 @@ Oyun içinde:
 | Kol | 1. PS kolu | 2. PS kolu |
 | Yürü (kameranın baktığı yöne göre) | Sol çubuk / WASD | Sol çubuk / ok tuşları |
 | Kamerayı çevir | Sağ çubuk / Z, X | Sağ çubuk / J, L |
-| Zıpla | Çarpı / Boşluk | Çarpı / Enter |
-| Kullan (kol çek, ipucu al) | Kare / F | Kare / `/` |
+| Zıpla | Çarpı / Boşluk | Çarpı / Enter; havada tekrar bas: kanat çırp (en fazla 2); basılı tut: süzül |
+| Kullan (kol çek, sayfa al) | Kare / F | Kare / `/` |
+| Kaldır / yere bırak | Kare / F (yanındaki sandık ya da Lira) | (Kaya'nın elindeyken Çarpı: atla) |
+| Fırlat | Daire / E (kaldırmışken; yerde sarı işaret iniş yerini gösterir) | |
+| Yere vur | R1 / Q (havadaysa önce aşağı çakılır) | |
 | İt | Ağır şeylere doğru yürü | (itemez) |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
@@ -42,7 +45,8 @@ Oyun içinde:
 | `room_06` | Mavren'in çalışma odası | 6 m'lik kol omuzdan çekilir, kitaplık kayar; Lira çukur + parmaklık yolundan masaya gider, Kaya'nın kapısını açar; Kaya demir kutuyu kırar, sayfa çıkar |
 | `room_07` | Balo salonu | 3 kristal (yerde, tavanda + sıcak hava, parmaklık arkasında) kırılınca İblis'in kalkanı iner. İblis şimdilik kırmızı bir kutu; avize ve 4 sıçrama noktası hazır |
 
-Henüz olmayan yetenekler (fırlatma, yere vurma, destek, omuz, kanat/süzülme, çıkış hareketi) 1. kişinin işi. Parçalar onları bekliyor: yere vurma `smash()`, destek `hold()/release()` çağırır; süzülme için Lira'da `is_gliding()` olmalı.
+Hazır yetenekler: yürüme, zıplama, itme, ruh yürüyüşü, ruh gözü, kaldır/fırlat, yere vurma (`smash()` çağırır), kanat çırpma, süzülme (sıcak hava `is_gliding()` + `ride_updraft()` kullanır).
+Kalan yetenekler (1. kişi): destek (demir kapıda `hold()/release()` çağıracak), omuz, çıkış hareketi.
 
 Test odasında denenecekler:
 - Gri blok 1,5 m yüksekliğinde: Lira üstüne zıplayabilir, Kaya zıplayamaz.
@@ -87,13 +91,14 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i kapat
 İki otomatik test var. Proje klasöründen:
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_spirit.gd` (ruh yürüyüşü)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_rooms.gd` (7 odanın hepsi)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_abilities.gd` (fırlatma, yere vurma, kanat, süzülme)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)
 
 | Klasör | Sahibi |
 | --- | --- |
-| `scripts/player.gd`, `scripts/lira.gd`, `scenes/characters/` | 1. kişi: oyuncu programcısı |
+| `scripts/player.gd`, `scripts/kaya.gd`, `scripts/lira.gd`, `scenes/characters/` | 1. kişi: oyuncu programcısı |
 | `scenes/parts/`, diğer `scripts/` | 2. kişi: dünya programcısı |
 | `art/characters/` | 3. kişi: karakter sanatçısı |
 | `scenes/rooms/`, `art/environment/` | 4. kişi: bölüm kurucu ve test |
