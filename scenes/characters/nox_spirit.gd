@@ -43,6 +43,8 @@ var _anim: AnimationPlayer
 var _anim_names := {}
 var _anim_current := ""
 var _mist: GPUParticles3D
+var _ghost_mats: Array[ShaderMaterial] = []
+var _ring: MeshInstance3D
 
 
 func _ready() -> void:
@@ -92,6 +94,7 @@ func _process(delta: float) -> void:
 		_pivot.rotation.x = lerpf(_pivot.rotation.x, pitch, 1.0 - exp(-8.0 * delta))
 	else:
 		_pivot.rotation.x = lerpf(_pivot.rotation.x, 0.0, 1.0 - exp(-6.0 * delta))
+	_update_countdown()
 	if _anim_current != "spirit_emerge" or not _anim.is_playing():
 		_play("spirit_fly" if moving else "spirit_idle")
 	_mist.emitting = moving
@@ -112,7 +115,11 @@ func _build_spirit_visual() -> void:
 	var ghost: Array[MeshInstance3D] = []
 	_collect(rig, ghost)
 	for m in ghost:
-		m.material_override = _ghost_material(m)
+		var gm := _ghost_material(m)
+		_ghost_mats.append(gm)
+		m.material_override = gm
+	_ring = _make_ring()
+	spirit.add_child(_ring)
 	_anim = rig.find_child("AnimationPlayer", true, false)
 	for n in _anim.get_animation_list():
 		var key := String(n).trim_suffix("_loop")
@@ -122,6 +129,37 @@ func _build_spirit_visual() -> void:
 	_mist = _make_mist()
 	_mist.position = Vector3(0, -0.05, 0)
 	_pivot.add_child(_mist)
+
+
+## Countdown: a ring around the spirit shrinks with the time left; the last 1.2 s the ghost turns orange and blinks.
+func _update_countdown() -> void:
+	var f: float = _lira.spirit_fraction()
+	_ring.visible = true
+	_ring.scale = Vector3.ONE * lerpf(0.2, 1.0, f)
+	var urgency := clampf(1.0 - f / 0.24, 0.0, 1.0)          # 0.24 of 5 s = the last 1.2 s
+	var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02 * (1.0 + urgency))
+	var tint := Color(0.55, 0.92, 1.0).lerp(Color(1.0, 0.5, 0.25), urgency)
+	for gm in _ghost_mats:
+		gm.set_shader_parameter("tint", tint)
+		gm.set_shader_parameter("alpha", ghost_alpha + urgency * 0.25 * blink)
+	(_ring.material_override as StandardMaterial3D).albedo_color = Color(tint.r, tint.g, tint.b, 0.55 + 0.3 * urgency * blink)
+
+
+func _make_ring() -> MeshInstance3D:
+	var r := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.46
+	tm.outer_radius = 0.5
+	r.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(0.55, 0.92, 1.0, 0.55)
+	mat.disable_receive_shadows = true
+	r.material_override = mat
+	r.visible = false
+	return r
 
 
 func _ghost_material(m: MeshInstance3D) -> ShaderMaterial:
@@ -183,6 +221,7 @@ func _start_return() -> void:
 	if _state == State.BODY or _state == State.RETURNING:
 		return
 	_kill_tween()
+	_ring.visible = false
 	var target := _lira.global_position
 	var moved := target.distance_to(_origin) > moved_distance
 	var ghost_from: Vector3 = _lira.spirit.global_position

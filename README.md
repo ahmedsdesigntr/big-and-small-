@@ -39,6 +39,7 @@ Oyun içinde:
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
+| Ruh uçuşu | | Ruh dışarıdayken: Çarpı / `Enter` yüksel, Kare / `/` alçal (en fazla +3 m) |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
 
 ## Odalar (plana göre, gri kutularla)
@@ -60,7 +61,7 @@ Test odasında denenecekler:
 - Gri blok 1,5 m yüksekliğinde: Lira üstüne zıplayabilir, Kaya zıplayamaz.
 - Ortadaki çit: tahta **parmaklıklar** iki bedeni de durdurur ama Lira'nın ruhu içinden geçer. Koyu **demir** duvar ruhu da durdurur.
 - Kaya tarafındaki parlayan taş yalnız Lira'nın ruhu dışarıdayken görünür (ruh gözü).
-- Ruh 4 saniye sürer ve 8 m'ye kadar gider. Lira'nın bedeni bir duvarın içine sıçramaz.
+- Ruh 5 saniye sürer, 8 m'ye kadar gider ve gövdenin 3 m üstüne kadar çıkabilir (Lira'nın kendi erişimi kadar: fırlatma/omuz bulmacaları bozulmaz). Lira'nın bedeni bir duvarın içine ya da zemini olmayan havaya sıçramaz.
 
 Ölme: çukura ya da boşluğa düşen karakter ölme pozuna geçer, 1,2 sn sonra oda baştan başlar (planda can yok).
 Kol çekerken ve sayfa alırken karakter "düğmeye basma" animasyonunu oynatır.
