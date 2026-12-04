@@ -10,7 +10,8 @@ Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev list
 1. **Godot 4.7.2**'yi kurun (standart sürüm, .NET değil); hepimiz **aynı** sürümde olmalıyız: https://godotengine.org/download
 2. `git clone https://github.com/ahmedsdesigntr/big-and-small-.git`
 3. Godot Project Manager → **Import** → klonlanan klasördeki `project.godot` dosyasını seçin.
-4. **F5**'e basın. Oyun 1. odayla (kilitli yatak odası), It Takes Two gibi bölünmüş ekranda açılır: sol yarı Kaya, sağ yarı Lira.
+4. **F5**'e basın. Oyun ana menüyle açılır: Başla, Bölüm seç, Karakter seçimi, Ayarlar (dil Türkçe/İngilizce, ses aç/kapa, ses düzeyi, bölünmüş/tek ekran), Çıkış. Menü kolla da gezilir (yön / sol çubuk, Çarpı onay, Daire geri). Ayarlar `user://settings.cfg`'ye kaydedilir.
+   Oyun It Takes Two gibi bölünmüş ekranda oynanır: sol yarı 1. oyuncu, sağ yarı 2. oyuncu. Karakter seçiminde 1. oyuncu Kaya ya da Lira olabilir.
 
 Oyun içinde:
 - **Tab**: bölünmüş ekran ↔ sabit oda kamerası (tek ekran, yalnız gerekirse).
@@ -36,7 +37,7 @@ Oyun içinde:
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
-| Duraklat | Options / Esc | Options |
+| Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
 
@@ -104,6 +105,7 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve D
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_spirit.gd` (ruh yürüyüşü)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_rooms.gd` (7 odanın hepsi)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_abilities.gd` (fırlatma, yere vurma, kanat, süzülme)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_menu.gd` (menüler ve ayarlar)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)
@@ -114,7 +116,7 @@ Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişin
 | `scenes/parts/`, diğer `scripts/` | 2. kişi: dünya programcısı |
 | `art/characters/` | 3. kişi: karakter sanatçısı |
 | `scenes/rooms/`, `art/environment/` | 4. kişi: bölüm kurucu ve test |
-| `story/`, `ui/`, `audio/` | 5. kişi: hikâye, arayüz ve ses |
+| `story/`, `ui/`, `audio/` | 5. kişi: hikâye, arayüz ve ses (menü: `ui/menu.gd`; ekrandaki yazılar iki dilde `scripts/settings.gd` içinde) |
 
 `scripts/main.gd` şimdilik küçük bir GameManager (oda sırası, sayfa sayacı, kart, kamera modu); 2. kişinin GameManager'ı onun yerine geçecek.
 

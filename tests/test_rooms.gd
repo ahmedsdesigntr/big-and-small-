@@ -10,6 +10,8 @@ var main
 
 
 func _initialize() -> void:
+	await process_frame
+	_default_settings(root.get_node("Settings"))
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(5)
@@ -226,6 +228,14 @@ func _finish(r: Node3D, page_spot: Vector3, exit_spot: Vector3) -> void:
 	lira._on_button("gesture")
 	await _frames(2)
 	_check("%s: page taken, both at the exit, Triangle together ends the room" % r.name, exit.done)
+
+
+## Tests never touch the real settings file and always start from the defaults.
+func _default_settings(settings: Node) -> void:
+	settings.persist = false
+	settings.language = "tr"
+	settings.swapped = false
+	settings.split_screen = true
 
 
 func _frames(n: int) -> void:

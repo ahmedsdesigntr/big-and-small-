@@ -7,6 +7,8 @@ var main
 
 
 func _initialize() -> void:
+	await process_frame
+	_default_settings(root.get_node("Settings"))
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(5)
@@ -165,6 +167,14 @@ func _speed_with(p: Node3D, keys: Array) -> float:
 		_key(k, false)
 	await _frames(15)
 	return v
+
+
+## Tests never touch the real settings file and always start from the defaults.
+func _default_settings(settings: Node) -> void:
+	settings.persist = false
+	settings.language = "tr"
+	settings.swapped = false
+	settings.split_screen = true
 
 
 func _frames(n: int) -> void:

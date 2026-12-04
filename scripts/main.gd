@@ -1,12 +1,13 @@
 extends Node
-## The game: loads the rooms in order, counts pages, shows cards, and runs the camera.
-## Two camera modes (Tab switches while playing):
-##   split (default): the screen splits, each player gets a camera behind them (camera_rig.gd), like It Takes Two
-##   fixed: each room's own RoomCamera, both players on one screen
+## The game: menus, the rooms in order, page counter, on-screen cards and the cameras.
+## Starts on the main menu (ui/menu.gd). Options / Esc pauses and opens the pause menu.
+## Two camera modes (menu setting, or Tab while playing):
+##   split (default): each player gets half the screen and a camera behind them (camera_rig.gd), like It Takes Two
+##   shared: each room's own RoomCamera, both players on one screen
 ## Walls in the group "cutaway" (the room's front side) are always hidden, so cameras can look in from outside.
-## Either controller: Touchpad restarts the room, Options pauses. Keyboard: Backspace / Esc.
-## Test keys while playing: 1-7 jump to that room.
-# shortcut: this is a minimal GameManager; Person 2's GameManager (fades, page drawings, voice, menus) replaces it.
+## Touchpad / Backspace restarts the room. Test keys while playing: 1-7 jump to that room.
+## Settings (language, sound, who plays whom) live in the autoload Settings (scripts/settings.gd).
+# shortcut: this is a minimal GameManager; Person 2's GameManager (fades, page drawings, voice) replaces it.
 
 const ROOMS := [
 	"res://scenes/rooms/room_01.tscn",  # bedroom
@@ -20,13 +21,12 @@ const ROOMS := [
 const CARD_TIME := 6.0
 const NEXT_ROOM_DELAY := 3.0
 
-@export var split_screen := true
-@export var start_room := 0
 @export var debug_keys := true
 
 var room: Node3D
 var room_index := 0
 var pages: Array[int] = []
+var menu: Control
 var _screens: CanvasLayer
 var _card: Label
 var _card_left := 0.0
@@ -36,21 +36,51 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps listening for Options while the game is paused
 	add_to_group("hud")
 	_make_card()
-	load_room(start_room)
-	Input.joy_connection_changed.connect(func(_id: int, _on: bool) -> void: show_controllers())
+	var layer := CanvasLayer.new()
+	layer.layer = 3
+	add_child(layer)
+	menu = preload("res://ui/menu.gd").new()
+	menu.main = self
+	layer.add_child(menu)
+	menu.open("main")
+	Input.joy_connection_changed.connect(func(_id: int, _on: bool) -> void:
+		if room:
+			show_controllers())
+
+
+## From the menus: a new game from this room.
+func start_game(index: int) -> void:
+	pages.clear()
+	load_room(index)
 	show_controllers()
+
+
+func resume() -> void:
+	get_tree().paused = false
+	menu.close()
+
+
+func to_main_menu() -> void:
+	if room:
+		room.queue_free()
+		remove_child(room)
+		room = null
+	_clear_screens()
+	get_tree().paused = false
+	_card.visible = false
+	_card_left = 0.0
+	menu.open("main")
 
 
 ## Which controller drives whom; shown at start and whenever a controller is plugged in or out.
 func show_controllers() -> void:
 	var pads := Input.get_connected_joypads()
 	var lines: Array[String] = []
-	for who in [["Kaya", 0], ["Lira", 1]]:
-		var device: int = who[1]
-		var pad := ("kol %d: %s" % [device + 1, Input.get_joy_name(device)]) if device in pads else "kol yok, klavye"
-		lines.append("%s: %s" % [who[0], pad])
-	show_card("
-".join(lines))
+	for who in ["Kaya", "Lira"]:
+		var device := Settings.device_for(who)
+		var pad: String = Settings.t("pad") % [device + 1, Input.get_joy_name(device)] if device in pads else Settings.t("no_pad")
+		lines.append("%s: %s" % [who, pad])
+	show_card("\n".join(lines))
 
 
 func load_room(index: int) -> void:
@@ -59,41 +89,51 @@ func load_room(index: int) -> void:
 		remove_child(room)
 	room_index = clampi(index, 0, ROOMS.size() - 1)
 	get_tree().paused = false
+	menu.close()
 	room = load(ROOMS[room_index]).instantiate()
 	room.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(room)
 	var exit := room.get_node_or_null("Exit")
 	if exit:
 		exit.completed.connect(_on_room_done)
+	apply_players()
+
+
+## Gives each character its controller (character choice) and rebuilds the cameras.
+func apply_players() -> void:
+	if not room:
+		return
+	for who in ["Kaya", "Lira"]:
+		room.get_node(who).device = Settings.device_for(who)
 	_apply_camera()
 
 
 ## Touchpad: the room starts over (its page has to be found again).
-func restart_room(message := "Oda baştan başladı.") -> void:
+func restart_room(message := "") -> void:
 	load_room(room_index)
-	show_card(message)
+	show_card(message if message != "" else Settings.t("restarted"))
 
 
 func toggle_pause() -> void:
-	get_tree().paused = not get_tree().paused
 	if get_tree().paused:
-		_card.text = "Duraklatıldı
-(Options ya da Esc: devam)"
-		_card.visible = true
-		_card_left = 0.0
-	else:
+		resume()
+	elif room:
+		get_tree().paused = true
 		_card.visible = false
+		_card_left = 0.0
+		menu.open("pause")
 
 
 func set_split_screen(on: bool) -> void:
-	split_screen = on
-	_apply_camera()
+	Settings.set_split_screen(on)
+	if room:
+		_apply_camera()
 
 
 func page_found(number: int, text: String) -> void:
 	if number not in pages:
 		pages.append(number)
-	show_card("Sayfa %d/6\n%s" % [number, text])
+	show_card((Settings.t("page") % number) + "\n" + text)
 
 
 func show_card(text: String) -> void:
@@ -113,22 +153,25 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton and event.pressed:
-		if event.button_index == JOY_BUTTON_START:
+	var pause_pressed: bool = (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START) \
+			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE)
+	if pause_pressed:
+		get_viewport().set_input_as_handled()
+		if menu.visible:
+			menu.back()   # pause screen: back to the game; settings: back to the pause screen
+		else:
 			toggle_pause()
-		elif event.button_index == JOY_BUTTON_TOUCHPAD and not get_tree().paused:
-			restart_room()
 		return
+	if menu.visible or not room:
+		return
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_TOUCHPAD:
+		restart_room()
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if event.physical_keycode == KEY_ESCAPE:
-		toggle_pause()
-	elif get_tree().paused:
-		return
-	elif event.physical_keycode == KEY_BACKSPACE:
+	if event.physical_keycode == KEY_BACKSPACE:
 		restart_room()
 	elif event.physical_keycode == KEY_TAB:
-		set_split_screen(not split_screen)
+		set_split_screen(not Settings.split_screen)
 	elif debug_keys and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_7:
 		load_room(event.physical_keycode - KEY_1)
 
@@ -141,14 +184,12 @@ func _on_room_done() -> void:
 
 
 func _apply_camera() -> void:
-	if _screens:
-		_screens.queue_free()
-		_screens = null
+	_clear_screens()
 	for wall in get_tree().get_nodes_in_group("cutaway"):
 		wall.visible = false
 	var room_cam: Camera3D = room.get_node("RoomCamera")
-	room_cam.current = not split_screen
-	if not split_screen:
+	room_cam.current = not Settings.split_screen
+	if not Settings.split_screen:
 		for player_name in ["Kaya", "Lira"]:
 			room.get_node(player_name).view_yaw = room_cam.global_rotation.y
 		return
@@ -160,8 +201,15 @@ func _apply_camera() -> void:
 	split.add_theme_constant_override("separation", 6)
 	split.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screens.add_child(split)
-	for player_name in ["Kaya", "Lira"]:
+	var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]   # player 1 on the left
+	for player_name in order:
 		split.add_child(_make_screen(room.get_node(player_name)))
+
+
+func _clear_screens() -> void:
+	if _screens:
+		_screens.queue_free()
+		_screens = null
 
 
 func _make_screen(player: CharacterBody3D) -> SubViewportContainer:

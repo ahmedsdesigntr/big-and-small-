@@ -39,7 +39,7 @@ func gesture(player: Node3D) -> void:
 func _physics_process(_delta: float) -> void:
 	if not _hinted and ready_to_leave():
 		_hinted = true
-		get_tree().call_group("hud", "show_card", "İkiniz birlikte Üçgen'e basın.")
+		get_tree().call_group("hud", "show_card", Settings.t("gesture_hint"))
 
 
 func _players_inside() -> Array:

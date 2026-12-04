@@ -149,7 +149,7 @@ func die() -> void:
 	if get_tree().get_nodes_in_group("hud").is_empty():
 		_revive_here()  # no game around it (test rooms): just start over at the spawn
 	else:
-		get_tree().call_group("hud", "restart_room", "Düştünüz! Oda baştan başlıyor.")
+		get_tree().call_group("hud", "restart_room", Settings.t("fell"))
 
 
 func _revive_here() -> void:
