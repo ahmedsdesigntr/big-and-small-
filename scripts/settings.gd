@@ -98,6 +98,7 @@ var persist := true        ## tests turn this off so they never touch the real s
 
 
 func _ready() -> void:
+	_controller_confirms_menus()
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) == OK:
 		language = cfg.get_value("game", "language", language)
@@ -109,6 +110,16 @@ func _ready() -> void:
 	if language not in LANGUAGES:
 		language = "tr"
 	_apply_sound()
+
+
+## Godot's built-in "ui_accept" only lists Enter / Space, so Cross (and Xbox A) did nothing in
+## the menus. Any controller's Cross now confirms the focused menu button too.
+func _controller_confirms_menus() -> void:
+	var cross := InputEventJoypadButton.new()
+	cross.button_index = JOY_BUTTON_A
+	cross.device = -1   # every controller
+	if not InputMap.action_has_event("ui_accept", cross):
+		InputMap.action_add_event("ui_accept", cross)
 
 
 func t(key: String) -> Variant:

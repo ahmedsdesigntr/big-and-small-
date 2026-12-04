@@ -59,8 +59,58 @@ func _initialize() -> void:
 	_press("Ana menü")
 	await _frames(3)
 	_check("Main menu leaves the game", main.room == null and menu.screen == "main" and not paused)
+	await _controller_flow()
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
+
+
+## The menus with real controller buttons only (Cross used to do nothing in any menu).
+func _controller_flow() -> void:
+	settings.swapped = false
+	var menu = main.menu
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	_check("pad: d-pad moves the menu focus", _focused_text() == "Bölüm seç")
+	await _pad(JOY_BUTTON_A)
+	_check("pad: Cross confirms the focused button", menu.screen == "levels")
+	await _pad(JOY_BUTTON_B)
+	_check("pad: Circle goes back", menu.screen == "main")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_A)
+	await _frames(20)
+	_check("pad: Cross on a room starts it", main.room != null and main.room_index == 0 and not menu.visible)
+	var kaya = main.room.get_node("Kaya")
+	await _pad(JOY_BUTTON_START)
+	_check("pad: Options pauses and focuses Resume", paused and menu.screen == "pause" and _focused_text() == "Devam")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	_check("pad: d-pad works in the pause menu", _focused_text() == "Odayı baştan başlat")
+	await _pad(JOY_BUTTON_DPAD_UP)
+	await _pad(JOY_BUTTON_A)
+	await _frames(5)
+	_check("pad: Cross on Resume resumes", not paused and not menu.visible)
+	_check("pad: that Cross doesn't also make Kaya jump", kaya.velocity.y <= 0.0)
+	await _pad(JOY_BUTTON_START, 1)
+	_check("pad: the second controller can pause too", paused)
+	await _pad(JOY_BUTTON_DPAD_DOWN, 1)
+	await _pad(JOY_BUTTON_DPAD_DOWN, 1)
+	await _pad(JOY_BUTTON_DPAD_DOWN, 1)
+	await _pad(JOY_BUTTON_A, 1)
+	_check("pad: Settings opens from the pause menu", menu.screen == "settings")
+	await _pad(JOY_BUTTON_START)
+	_check("pad: Options in Settings goes back to the pause menu", menu.screen == "pause" and paused)
+	await _pad(JOY_BUTTON_B)
+	_check("pad: Circle on the pause menu resumes", not paused and not menu.visible)
+
+
+func _pad(button: JoyButton, device := 0) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.device = device
+		e.pressed = down
+		e.pressure = 1.0 if down else 0.0
+		Input.parse_input_event(e)
+		await _frames(2)
 
 
 func _press(text: String) -> void:
