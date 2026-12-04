@@ -1,70 +1,70 @@
 # big-and-small-
 game jam oyunumuz marajel takimi
 
-**Giant & Fairy**: a 2-player co-op 3D puzzle game. Kaya the Giant and Lira the Fairy, from two races at war, are locked in Mavren's villa and must work together to escape and end the war.
+**Giant & Fairy (Dev ve Peri)**: 2 kişilik co-op 3D bulmaca oyunu. Savaştaki iki ırktan Dev Kaya ve Peri Lira, Mavren'in villasına kilitlenir; kaçmak ve savaşı bitirmek için birlikte çalışmak zorundadırlar.
 
-Full plan (story, 9 stages + final, roles, 40-hour schedule, per-person task lists): https://claude.ai/artifact/Vo4p1ajKkFG7Lci8U4U2kt
+Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev listeleri): https://claude.ai/artifact/Vo4p1ajKkFG7Lci8U4U2kt
 
-## Setup (everyone)
+## Kurulum (herkes)
 
-1. Install **Godot 4.7.2** (standard version, not .NET), all of us on this **same** version: https://godotengine.org/download
+1. **Godot 4.7.2**'yi kurun (standart sürüm, .NET değil); hepimiz **aynı** sürümde olmalıyız: https://godotengine.org/download
 2. `git clone https://github.com/ahmedsdesigntr/big-and-small-.git`
-3. Godot Project Manager → **Import** → pick `project.godot` in the cloned folder.
-4. Press **F5**. The test room opens.
+3. Godot Project Manager → **Import** → klonlanan klasördeki `project.godot` dosyasını seçin.
+4. **F5**'e basın. Test odası açılır.
 
-## Test room controls
+## Test odası kontrolleri
 
-| | Kaya, the Giant (3D model) | Lira, the Fairy (blue) |
+| | Kaya, Dev (3D model) | Lira, Peri (mavi) |
 | --- | --- | --- |
-| Controller | 1st PS controller | 2nd PS controller |
-| Move | Left stick / WASD | Left stick / arrow keys |
-| Jump | Cross / Space | Cross / Enter |
-| Spirit walk | | Circle / `.` : spirit out, steer it with the stick; press again: body jumps there |
-| Spirit back | | R1 / `,` : spirit returns, body stays |
+| Kol | 1. PS kolu | 2. PS kolu |
+| Yürü | Sol çubuk / WASD | Sol çubuk / ok tuşları |
+| Zıpla | Çarpı / Boşluk | Çarpı / Enter |
+| Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
+| Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
 
-What to try in the test room:
-- The grey block is 1.5 m tall: Lira can jump onto it, Kaya can't.
-- The fence in the middle: wooden **bars** stop both bodies, but Lira's spirit flies through them. The dark **iron** wall stops the spirit too.
-- A glowing tile on Kaya's side is only visible while Lira's spirit is out (spirit sight).
-- The spirit lasts 4 seconds and reaches 8 m. Her body won't jump into a wall.
+Test odasında denenecekler:
+- Gri blok 1,5 m yüksekliğinde: Lira üstüne zıplayabilir, Kaya zıplayamaz.
+- Ortadaki çit: tahta **parmaklıklar** iki bedeni de durdurur ama Lira'nın ruhu içinden geçer. Koyu **demir** duvar ruhu da durdurur.
+- Kaya tarafındaki parlayan taş yalnız Lira'nın ruhu dışarıdayken görünür (ruh gözü).
+- Ruh 4 saniye sürer ve 8 m'ye kadar gider. Lira'nın bedeni bir duvarın içine sıçramaz.
 
-If Steam is open, Steam Input may grab the controllers: close Steam while testing.
+Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i kapatın.
 
-## Physics layers (for anyone building pieces)
+## Fizik katmanları (parça yapanlar için)
 
-| Layer | Used for |
+| Katman | Ne için |
 | --- | --- |
-| 1 | Everything solid for bodies (floor, walls, bars, crates) |
-| 3 | Iron: also blocks Lira's spirit. Iron pieces use layers 1 + 3 |
+| 1 | Bedenler için katı olan her şey (zemin, duvar, parmaklık, sandık) |
+| 3 | Demir: Lira'nın ruhunu da durdurur. Demir parçalar 1 + 3 katmanlarını kullanır |
 
-Nodes in the group `spirit_only` start hidden and appear only while Lira's spirit is out.
+`spirit_only` grubundaki node'lar gizli başlar ve yalnız Lira'nın ruhu dışarıdayken görünür.
 
-## Pieces (scenes/parts/)
+## Parçalar (scenes/parts/)
 
-| Piece | How to use |
+| Parça | Nasıl kullanılır |
 | --- | --- |
-| `bars.tscn` | 3 m wide, 2.5 m high. Bodies can't pass, Lira's spirit can |
-| `iron_wall.tscn` | 3 m wide, 2.5 m high. Blocks bodies and the spirit |
+| `bars.tscn` | 3 m geniş, 2,5 m yüksek. Bedenler geçemez, Lira'nın ruhu geçer |
+| `iron_wall.tscn` | 3 m geniş, 2,5 m yüksek. Bedenleri ve ruhu durdurur |
 
-## Tests
+## Testler
 
-Lira's spirit walk has an automatic check. From the project folder:
-`<path to Godot_v4.7.2-stable_win64_console.exe> --headless --path . --script res://tests/test_spirit.gd`
-It prints PASS/FAIL for each check. Run it after changing `player.gd` or `lira.gd`.
+Lira'nın ruh yürüyüşünün otomatik bir testi var. Proje klasöründen:
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_spirit.gd`
+Her kontrol için PASS/FAIL yazar. `player.gd` ya da `lira.gd`'yi değiştirdikten sonra çalıştırın.
 
-## Who touches what (avoids Git conflicts)
+## Kim neye dokunur (Git çakışmasını önler)
 
-| Folder | Owner |
+| Klasör | Sahibi |
 | --- | --- |
-| `scripts/player.gd`, `scripts/lira.gd`, `scenes/characters/` | Person 1: player programmer |
-| `scenes/parts/`, other `scripts/` | Person 2: world programmer |
-| `art/characters/` | Person 3: character artist |
-| `scenes/rooms/`, `art/environment/` | Person 4: level builder and tester |
-| `story/`, `ui/`, `audio/` | Person 5: story, UI and sound |
+| `scripts/player.gd`, `scripts/lira.gd`, `scenes/characters/` | 1. kişi: oyuncu programcısı |
+| `scenes/parts/`, diğer `scripts/` | 2. kişi: dünya programcısı |
+| `art/characters/` | 3. kişi: karakter sanatçısı |
+| `scenes/rooms/`, `art/environment/` | 4. kişi: bölüm kurucu ve test |
+| `story/`, `ui/`, `audio/` | 5. kişi: hikâye, arayüz ve ses |
 
-Rules: pull before you start, commit small and often, never commit the `.godot/` folder (it's ignored).
-One room = one scene file (`room_01.tscn`, `room_02.tscn`...), so two people never edit the same room.
+Kurallar: başlamadan önce pull yapın, küçük ve sık commit edin, `.godot/` klasörünü asla commit etmeyin (zaten yok sayılıyor).
+Bir oda = bir sahne dosyası (`room_01.tscn`, `room_02.tscn`...), böylece iki kişi aynı odayı düzenlemez.
 
-## Scale
+## Ölçek
 
-1 Godot unit = 1 metre. Kaya 3 m tall, Lira 1 m, Mavren 2 m. A room is about 16 × 9 m of floor, seen by a fixed camera about 50° down.
+1 Godot birimi = 1 metre. Kaya 3 m, Lira 1 m, Mavren 2 m. Bir oda yaklaşık 16 × 9 m zemin, yaklaşık 50° aşağı bakan sabit bir kamerayla görülür.
