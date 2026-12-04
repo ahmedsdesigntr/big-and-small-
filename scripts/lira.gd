@@ -182,15 +182,19 @@ func _free_spot_near(pos: Vector3) -> Vector3:
 	query.collision_mask = IRON_MASK
 	if not space.intersect_shape(query, 1).is_empty():
 		return Vector3.INF
-	var ray := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 3.0, pos, collision_mask, [get_rid()])
-	var hit := space.intersect_ray(ray)
+	# first choice: the nearest spot on the ground beside the furniture
+	for r in [0.3, 0.6, 0.9, 1.2, 1.6, 2.0, 2.5, 3.0, 3.5]:
+		for i in 16:
+			var p: Vector3 = pos + Vector3(cos(i * TAU / 16.0), 0.0, sin(i * TAU / 16.0)) * r
+			if not _is_free(p):
+				continue
+			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 30.0, collision_mask, [get_rid()]))
+			if down and _is_free(down.position + Vector3.UP * LAND_LIFT):
+				return down.position + Vector3.UP * LAND_LIFT
+	# last resort: on top of it
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 3.0, pos, collision_mask, [get_rid()]))
 	if hit and _is_free(hit.position + Vector3.UP * LAND_LIFT):
 		return hit.position + Vector3.UP * LAND_LIFT
-	for r in [0.3, 0.6, 0.9, 1.2, 1.6, 2.0]:
-		for i in 12:
-			var p: Vector3 = pos + Vector3(cos(i * TAU / 12.0), 0.0, sin(i * TAU / 12.0)) * r
-			if _is_free(p):
-				return p
 	return Vector3.INF
 
 
