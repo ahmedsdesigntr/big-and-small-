@@ -10,5 +10,6 @@ func _ready() -> void:
 
 
 func smash() -> void:
+	Sound.play("wall_break")
 	smashed.emit()
 	queue_free()

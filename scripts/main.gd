@@ -18,6 +18,15 @@ const ROOMS := [
 	"res://scenes/rooms/room_06.tscn",  # Mavren's study
 	"res://scenes/rooms/room_07.tscn",  # ballroom
 ]
+## Music per room (Sound.MUSIC): the house, then darker from the greenhouse on, then the boss.
+const ROOM_MUSIC := ["villa", "villa", "villa", "tension", "tension", "tension", "boss"]
+## The exit gesture and its sound grow warmer: cold nod, fist bump, high five (the plan's arc).
+const ROOM_END_SOUNDS := [
+	["gesture_nod", "room_complete_cold"], ["gesture_nod", "room_complete_cold"],
+	["gesture_fistbump", "room_complete_warm"], ["gesture_fistbump", "room_complete_warm"],
+	["gesture_fistbump", "room_complete_warm"], ["gesture_highfive", "room_complete_joy"],
+	["gesture_highfive", "room_complete_joy"],
+]
 const CARD_TIME := 6.0
 const NEXT_ROOM_DELAY := 3.0
 
@@ -43,6 +52,7 @@ func _ready() -> void:
 	menu.main = self
 	layer.add_child(menu)
 	menu.open("main")
+	Sound.music("menu")
 	Input.joy_connection_changed.connect(func(_id: int, _on: bool) -> void:
 		if room:
 			show_controllers())
@@ -51,6 +61,7 @@ func _ready() -> void:
 ## Menu "Start": the intro cinematic (scenes/intro), then Room 1. Skippable with Options / Esc.
 func play_intro() -> void:
 	menu.close()
+	Sound.music("")   # the intro has its own rain, drone and voices
 	var intro: Node = preload("res://scenes/intro/intro.tscn").instantiate()
 	add_child(intro)
 	intro.finished.connect(func() -> void: start_game(0))
@@ -60,12 +71,14 @@ func play_intro() -> void:
 func start_game(index: int) -> void:
 	pages.clear()
 	load_room(index)
+	Sound.play("game_start")
 	show_controllers()
 
 
 func resume() -> void:
 	get_tree().paused = false
 	menu.close()
+	Sound.play("pause_out")
 
 
 func to_main_menu() -> void:
@@ -77,6 +90,8 @@ func to_main_menu() -> void:
 	get_tree().paused = false
 	_card.visible = false
 	_card_left = 0.0
+	Sound.loops_off()
+	Sound.music("menu")
 	menu.open("main")
 
 
@@ -98,6 +113,8 @@ func load_room(index: int) -> void:
 	room_index = clampi(index, 0, ROOMS.size() - 1)
 	get_tree().paused = false
 	menu.close()
+	Sound.loops_off()
+	Sound.music(ROOM_MUSIC[room_index])
 	room = load(ROOMS[room_index]).instantiate()
 	room.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(room)
@@ -119,6 +136,7 @@ func apply_players() -> void:
 ## Touchpad: the room starts over (its page has to be found again).
 func restart_room(message := "") -> void:
 	load_room(room_index)
+	Sound.play("room_restart")
 	show_card(message if message != "" else Settings.t("restarted"))
 
 
@@ -129,6 +147,7 @@ func toggle_pause() -> void:
 		get_tree().paused = true
 		_card.visible = false
 		_card_left = 0.0
+		Sound.play("pause_in")
 		menu.open("pause")
 
 
@@ -141,6 +160,8 @@ func set_split_screen(on: bool) -> void:
 func page_found(number: int, text: String) -> void:
 	if number not in pages:
 		pages.append(number)
+	Sound.play("clue_pickup")
+	Sound.play("clue_card_open", -4.0)
 	show_card((Settings.t("page") % number) + "\n" + text)
 
 
@@ -185,6 +206,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_room_done() -> void:
+	for s in ROOM_END_SOUNDS[room_index]:
+		Sound.play(s)
 	var done_room := room
 	await get_tree().create_timer(NEXT_ROOM_DELAY, false).timeout  # waits while paused
 	if room == done_room and room_index + 1 < ROOMS.size():  # not if someone jumped rooms meanwhile

@@ -71,6 +71,23 @@ Animasyon kodundaki eski klavye test tuşları (B, O, C, K, Shift) kapalı; ikin
 
 Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve DS4Windows'u) kapatın.
 
+## Ses ve müzik
+
+Bütün sesler `scripts/sound.gd` (otomatik yüklenen `Sound`) üzerinden çalar: `Sound.play("lever_pull")`, sürekli sesler için `Sound.loop_on(...)` / `loop_off(...)`, müzik için `Sound.music("villa")`.
+Dosyalar `audio/sfx/` (Zaid'in paketi, 58 efekt) ve `audio/music/`. a/b/c çeşitleri rastgele seçilir, perde biraz oynatılır.
+
+| Müzik | Nerede |
+| --- | --- |
+| `gentle_mysterious.mp3` | Ana menü |
+| `music_villa.ogg` | Oda 1–3 |
+| `music_tension.ogg` | Oda 4–6 |
+| `music_boss.ogg` | Oda 7 |
+| `music_ending.ogg` | Son ekranı (yazılınca) |
+
+Hangi müziğin nerede çaldığı `sound.gd` içindeki `MUSIC` ve `main.gd` içindeki `ROOM_MUSIC` listelerinden değişir. Ayarlarda ana ses düzeyi, müzik düzeyi ve ses aç/kapa var.
+Henüz bağlanmayanlar: İblis sesleri (`mavren_*`, `chandelier_fall`, `final_blow`) İblis savaşı yazılınca; Kairoski'nin `dark_melodic`, `epic_orchestral`, `short_emotional` parçaları boşta.
+**Jenerik / jam sayfası:** "Music and sound effects: ElevenLabs" yazılmalı (ücretsiz planın şartı, bkz. `audio/README.md`).
+
 ## Fizik katmanları (parça yapanlar için)
 
 | Katman | Ne için |
@@ -108,6 +125,7 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve D
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_rooms.gd` (7 odanın hepsi)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_abilities.gd` (fırlatma, yere vurma, kanat, süzülme)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_menu.gd` (menüler ve ayarlar)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_sound.gd` (sesler: her ses adının dosyası var mı, olaylar doğru sesi çalıyor mu)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)

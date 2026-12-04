@@ -31,6 +31,7 @@ var _held_layers := Vector2i.ZERO
 
 func _ready() -> void:
 	super()
+	step_length = 2.2
 	_marker = _make_marker()
 	add_child(_marker)
 
@@ -102,6 +103,7 @@ func lift_nearest() -> bool:
 	else:
 		best.set_physics_process(false)
 	Input.start_joy_vibration(device, 0.2, 0.3, 0.1)
+	Sound.play("lift")
 	return true
 
 
@@ -111,6 +113,7 @@ func take_rider(p: Node3D) -> void:
 		return
 	rider = p
 	p.carrier = self
+	Sound.play("lift", -8.0)
 	p.launched = false
 	p.collision_mask = 0              # she passes through walls up there...
 	add_collision_exception_with(p)   # ...and Kaya doesn't bump into her; levers still see her
@@ -137,6 +140,7 @@ func brace() -> bool:
 			frozen = true
 			gate.hold()
 			Input.start_joy_vibration(device, 0.4, 0.6, 0.3)
+			Sound.loop_on("brace", "hold_gate", -4.0)
 			return true
 	return false
 
@@ -146,6 +150,7 @@ func stop_bracing() -> void:
 		bracing.release()
 	bracing = null
 	frozen = false
+	Sound.loop_off("brace")
 
 
 ## Puts the held thing down in front of Kaya (or lets Lira hop off).
@@ -163,6 +168,7 @@ func throw_held() -> void:
 	var thing := _release()
 	thing.launch(v)
 	Input.start_joy_vibration(device, 0.5, 0.8, 0.2)
+	Sound.play("throw")
 
 
 ## The fixed arc: toward the stick, or where Kaya faces when the stick is still.
@@ -211,6 +217,7 @@ func _pound_now() -> int:
 			count += 1
 	_shockwave()
 	Input.start_joy_vibration(device, 0.9, 1.0, 0.3)
+	Sound.play("ground_slam")
 	return count
 
 

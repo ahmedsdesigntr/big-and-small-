@@ -33,6 +33,7 @@ var _shade: ColorRect
 var _sparkles: CPUParticles2D
 var _time := 0.0
 var _fade: Tween
+var _opening := false          ## true while a screen is being built: its first focus makes no sound
 
 
 func _ready() -> void:
@@ -132,6 +133,7 @@ func open(which: String) -> void:
 			_button("language", _then_refresh(Settings.next_language))
 			_button("sound_off" if Settings.muted else "sound_on", _then_refresh(Settings.toggle_mute))
 			_slider("volume", Settings.volume, Settings.set_volume)
+			_slider("music_volume", Settings.music_volume, Settings.set_music_volume)
 			_button("split_on" if Settings.split_screen else "split_off",
 					_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
 			_button("motion_off" if Settings.reduce_motion else "motion_on", _then_refresh(Settings.toggle_motion))
@@ -153,7 +155,9 @@ func open(which: String) -> void:
 				var b := _button("", func() -> void: main.start_game(i))
 				b.text = Settings.t("room") % [i + 1, names[i]]
 			_button("back", back)
+	_opening = true
 	_list.get_child(_first_focusable()).grab_focus.call_deferred()
+	(func() -> void: _opening = false).call_deferred()
 	_fade_in()
 
 
@@ -164,6 +168,7 @@ func close() -> void:
 
 ## Circle / Esc: one screen back; from the pause screen, back to the game.
 func back() -> void:
+	Sound.play("ui_back", -4.0)
 	if _back != "":
 		open(_back)
 	elif screen == "pause":
@@ -201,8 +206,12 @@ func _button(key: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = Settings.t(key) if key != "" else ""
 	b.custom_minimum_size.y = 64
+	b.pressed.connect(func() -> void: Sound.play("ui_click", -4.0))
 	b.pressed.connect(action)
-	b.focus_entered.connect(func() -> void: _grow(b, FOCUS_GROW))
+	b.focus_entered.connect(func() -> void:
+		_grow(b, FOCUS_GROW)
+		if not _opening:
+			Sound.play("ui_hover", -10.0))
 	b.focus_exited.connect(func() -> void: _grow(b, 1.0))
 	b.mouse_entered.connect(b.grab_focus)   # mouse and controller share one highlight
 	_list.add_child(b)

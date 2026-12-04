@@ -25,6 +25,7 @@ const TEXTS := {
 		"sound_on": "Ses: Açık",
 		"sound_off": "Ses: Kapalı",
 		"volume": "Ses düzeyi",
+		"music_volume": "Müzik düzeyi",
 		"split_on": "Ekran: Bölünmüş",
 		"split_off": "Ekran: Tek",
 		"motion_on": "Hareket efektleri: Açık",
@@ -64,6 +65,7 @@ const TEXTS := {
 		"sound_on": "Sound: On",
 		"sound_off": "Sound: Off",
 		"volume": "Volume",
+		"music_volume": "Music volume",
 		"split_on": "Screen: Split",
 		"split_off": "Screen: Shared",
 		"motion_on": "Motion effects: On",
@@ -91,6 +93,7 @@ const TEXTS := {
 var language := "tr"
 var volume := 0.8          ## 0..1
 var muted := false
+var music_volume := 0.7    ## 0..1, the Music bus under the main volume
 var swapped := false       ## true: player 1 (controller 1) plays Lira, player 2 plays Kaya
 var split_screen := true
 var reduce_motion := false  ## true: menus skip the floating logo, sparkles and fades
@@ -104,6 +107,7 @@ func _ready() -> void:
 		language = cfg.get_value("game", "language", language)
 		volume = cfg.get_value("game", "volume", volume)
 		muted = cfg.get_value("game", "muted", muted)
+		music_volume = cfg.get_value("game", "music_volume", music_volume)
 		swapped = cfg.get_value("game", "swapped", swapped)
 		split_screen = cfg.get_value("game", "split_screen", split_screen)
 		reduce_motion = cfg.get_value("game", "reduce_motion", reduce_motion)
@@ -143,6 +147,12 @@ func set_volume(v: float) -> void:
 	_save()
 
 
+func set_music_volume(v: float) -> void:
+	music_volume = clampf(v, 0.0, 1.0)
+	_apply_sound()
+	_save()
+
+
 func toggle_mute() -> void:
 	muted = not muted
 	_apply_sound()
@@ -167,6 +177,9 @@ func toggle_motion() -> void:
 func _apply_sound() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	AudioServer.set_bus_mute(0, muted)
+	var music_bus := AudioServer.get_bus_index("Music")
+	if music_bus != -1:
+		AudioServer.set_bus_volume_db(music_bus, linear_to_db(maxf(music_volume, 0.0001)))
 
 
 func _save() -> void:
@@ -177,6 +190,7 @@ func _save() -> void:
 	cfg.set_value("game", "language", language)
 	cfg.set_value("game", "volume", volume)
 	cfg.set_value("game", "muted", muted)
+	cfg.set_value("game", "music_volume", music_volume)
 	cfg.set_value("game", "swapped", swapped)
 	cfg.set_value("game", "split_screen", split_screen)
 	cfg.set_value("game", "reduce_motion", reduce_motion)

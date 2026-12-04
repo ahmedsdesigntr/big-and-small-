@@ -11,6 +11,7 @@ extends CharacterBody3D
 @export var can_push_heavy := false ## Kaya: true. Pushes crates, counts as "heavy"
 @export var camera_distance := 4.0  ## metres the split-screen camera sits behind
 @export var focus_height := 1.0     ## the camera looks at this height above the feet
+@export var step_length := 1.2      ## metres walked between two footstep sounds
 
 const GRAVITY := 20.0
 const DEADZONE := 0.2
@@ -54,6 +55,9 @@ var carrier: Node3D = null
 var launched := false
 var _spawn: Vector3
 var _jump_queued := false
+var _step_walked := 0.0
+var _was_in_air := false
+var _fall_speed := 0.0
 
 
 func _ready() -> void:
@@ -113,13 +117,16 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		if _jump_queued:
 			velocity.y = sqrt(2.0 * GRAVITY * jump_height)
+			Sound.play("jump_" + voice())
 	else:
 		velocity.y -= GRAVITY * delta
 	_jump_queued = false
 
+	_fall_speed = maxf(_fall_speed, -velocity.y) if not is_on_floor() else _fall_speed
 	move_and_slide()
 	if launched and is_on_floor():
 		launched = false
+	_sounds(delta)
 	_push(dir, delta)
 
 	if dir.length() > 0.1:
@@ -209,6 +216,26 @@ func jump_held() -> bool:
 	if Input.is_joy_button_pressed(device, JOY_BUTTON_A):
 		return true
 	return device < KEYS.size() and Input.is_physical_key_pressed(KEYS[device].jump)
+
+
+## "kaya" or "lira": the start of this character's sound names (step_kaya, jump_lira…).
+func voice() -> String:
+	return "kaya" if can_push_heavy else "lira"
+
+
+## Footsteps while walking, a thud on landing.
+func _sounds(delta: float) -> void:
+	var on_floor := is_on_floor()
+	if on_floor and _was_in_air and _fall_speed > 6.0:
+		Sound.play("land_crate" if can_push_heavy else "step_lira")
+		_step_walked = 0.0
+	if on_floor:
+		_fall_speed = 0.0
+		_step_walked += Vector2(velocity.x, velocity.z).length() * delta
+		if _step_walked >= step_length:
+			_step_walked = 0.0
+			Sound.play("step_" + voice(), -4.0)
+	_was_in_air = not on_floor
 
 
 ## The stick turned into a world direction, as seen from this player's camera.

@@ -15,5 +15,6 @@ func _ready() -> void:
 		get_node(p).toggled.connect(func(_on: bool) -> void:
 			_left -= 1
 			if _left <= 0:
+				Sound.play("crystal_shield_hit")
 				hide()
 				down.emit())
