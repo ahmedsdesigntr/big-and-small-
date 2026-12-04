@@ -475,6 +475,7 @@ shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("7_kaya")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 2)
+collision_mask = 3
 
 [node name="Lira" parent="." instance=ExtResource("8_lira")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 0.15, 3)
