@@ -40,6 +40,7 @@ var _long_jump := false
 var _used_double := false
 var _last_flaps := 99
 var _flap_time := 0.0
+var _air_time := 0.0          ## seconds in the air; a real fall ends with the 'land' knee bend
 var _shift_speed := 0.0
 
 
@@ -195,9 +196,16 @@ func _physics_process(delta: float) -> void:
 		return
 	var horizontal := Vector2(_body.velocity.x, _body.velocity.z).length()
 	var air := not _body.is_on_floor()
-	if not air:
+	if air:
+		_air_time += delta
+		if _one_shot == "land":
+			_one_shot = ""                  # jumped again before the knees straightened
+	else:
 		_used_double = false
 		_long_jump = false
+		if _air_time > 0.25 and _one_shot == "" and _names.has("land"):
+			_start_one_shot("land")          # touched down: bend the knees, then straighten
+		_air_time = 0.0
 	if _one_shot != "":
 		_anim.speed_scale = 1.0
 		return
@@ -217,7 +225,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			want = "long_jump" if _long_jump else ("jump" if _body.velocity.y > 0.5 else "fall")
 	elif _crouching:
-		want = "crouch"
+		want = "crouch_walk" if horizontal > 0.3 and _names.has("crouch_walk") else "crouch"   # on the knees when moving
 	elif horizontal > 0.3:
 		want = "run" if (sprint or horizontal > run_speed) else "walk"
 	_play(want)
@@ -226,6 +234,8 @@ func _physics_process(delta: float) -> void:
 			_anim.speed_scale = minf(horizontal / (walk_stride * _size), max_anim_speed)
 		"run":
 			_anim.speed_scale = minf(horizontal / (run_stride * _size), max_anim_speed)
+		"crouch_walk":
+			_anim.speed_scale = minf(horizontal / (walk_stride * 0.35 * _size), max_anim_speed)
 		_:
 			_anim.speed_scale = 1.0
 

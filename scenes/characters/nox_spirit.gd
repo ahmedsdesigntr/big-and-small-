@@ -20,6 +20,8 @@ const DISSOLVE_SHADER := preload("res://scenes/characters/fx/dissolve.gdshader")
 @export var move_threshold := 0.6      ## spirit speed (m/s) that switches hover -> fly
 @export var moved_distance := 0.5      ## body ended further than this from where it left = it "jumped"
 @export var ghost_alpha := 0.45
+@export var lean_max := 0.5            ## radians (about 29 degrees): how far she leans toward where she moves
+@export var spin_speed := 1.4          ## turns per second while she rises or sinks
 @export var vanish_after := 0.3        ## seconds after Nox's death animation starts: the body starts turning to smoke and dust
 @export var death_dissolve_time := 1.6 ## how long she takes to disappear (revive() gathers the dust and forms her again)
 
@@ -39,6 +41,9 @@ var _tween: Tween
 var _noise: NoiseTexture2D
 var _dust_tex: GradientTexture2D
 var _pivot: Node3D
+var _rig: Node3D
+var _base_yaw := 0.0
+var _spin := 0.0
 var _anim: AnimationPlayer
 var _anim_names := {}
 var _anim_current := ""
@@ -88,19 +93,24 @@ func _process(delta: float) -> void:
 	if _pivot == null or not (_state == State.DISSOLVING or _state == State.SPIRIT):
 		return
 	var vel: Vector3 = _lira.spirit.velocity
-	var flat := Vector2(vel.x, vel.z)
 	var moving := vel.length() > move_threshold
-	if moving:
-		if flat.length() > 0.3:
-			var yaw := atan2(-vel.x, -vel.z)
-			_pivot.rotation.y = lerp_angle(_pivot.rotation.y, yaw, 1.0 - exp(-10.0 * delta))
-		var pitch := clampf(atan2(vel.y, flat.length()) * 0.6, -0.7, 0.7)
-		_pivot.rotation.x = lerpf(_pivot.rotation.x, pitch, 1.0 - exp(-8.0 * delta))
+	# She keeps facing the way her body faced and leans toward where she drifts (forward/back/left/right).
+	var local := Basis(Vector3.UP, _base_yaw).inverse() * vel
+	var top: float = _lira.SPIRIT_SPEED
+	var pitch := -clampf(-local.z / top, -1.0, 1.0) * lean_max     # forward = lean forward
+	var roll := -clampf(local.x / top, -1.0, 1.0) * lean_max       # right = lean right
+	_pivot.rotation.y = _base_yaw
+	_pivot.rotation.x = lerpf(_pivot.rotation.x, pitch, 1.0 - exp(-7.0 * delta))
+	_pivot.rotation.z = lerpf(_pivot.rotation.z, roll, 1.0 - exp(-7.0 * delta))
+	# Going up or down she spins on her own axis; when she stops she finishes the turn.
+	if absf(vel.y) > 0.5:
+		_spin += TAU * spin_speed * delta * signf(vel.y)
 	else:
-		_pivot.rotation.x = lerpf(_pivot.rotation.x, 0.0, 1.0 - exp(-6.0 * delta))
+		_spin = lerpf(_spin, roundf(_spin / TAU) * TAU, 1.0 - exp(-5.0 * delta))
+	_rig.rotation.y = _spin
 	_update_countdown()
 	if _anim_current != "spirit_emerge" or not _anim.is_playing():
-		_play("spirit_fly" if moving else "spirit_idle")
+		_play("spirit_idle")
 	_mist.emitting = moving
 
 
@@ -116,6 +126,7 @@ func _build_spirit_visual() -> void:
 	var rig := NOX_SCENE.instantiate()
 	rig.position = Vector3(0, -0.30, 0)        # her hips sit on the spirit's centre
 	_pivot.add_child(rig)
+	_rig = rig
 	var ghost: Array[MeshInstance3D] = []
 	_collect(rig, ghost)
 	for m in ghost:
@@ -268,7 +279,10 @@ func _start_dissolve() -> void:
 	_kill_tween()
 	_origin = _lira.global_position
 	_state = State.DISSOLVING
-	_pivot.rotation = Vector3.ZERO
+	_base_yaw = _lira.global_rotation.y
+	_spin = 0.0
+	_rig.rotation.y = 0.0
+	_pivot.rotation = Vector3(0.0, _base_yaw, 0.0)
 	_pivot.scale = Vector3.ONE * 0.4
 	_anim_current = ""
 	_play("spirit_emerge")
