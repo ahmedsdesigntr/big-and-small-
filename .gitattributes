@@ -1,0 +1,14 @@
+# Same line endings on every machine (Godot's own default)
+* text=auto eol=lf
+
+# Binary assets: never diff or merge
+*.png binary
+*.jpg binary
+*.glb binary
+*.blend binary
+*.fbx binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
