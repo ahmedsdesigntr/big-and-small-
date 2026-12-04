@@ -1,5 +1,5 @@
 extends Node
-## Plays Kaya's animations. It only reads the parent CharacterBody3D (velocity, is_on_floor),
+## Plays a character's animations (Kaya, Nox/Lira: any glb with the same animation names). It only reads the parent CharacterBody3D (velocity, is_on_floor),
 ## so player.gd needs no change. Add it as a child of any scene that instances kaya.glb.
 ##
 ## Automatic: idle, walk, run (fast), jump, fall, long_jump (second jump in the air).
@@ -9,11 +9,13 @@ extends Node
 ##   die()  revive()               dead pose stays until revive()
 ## Test keys (debug_keys): B button, O door, C hold crouch, K die/revive, Shift run.
 
-const WALK_STRIDE := 1.8  ## metres per walk cycle; speed_scale = speed / this, so feet don't slide
-const RUN_STRIDE := 2.4
 const FADE := 0.15        ## seconds of blending between animations
 const JUMP_KEYS := [KEY_SPACE, KEY_ENTER]
 
+@export var walk_stride := 1.8        ## metres per walk cycle; speed_scale = speed / this, so feet don't slide
+@export var run_stride := 2.4         ## metres per run cycle
+@export var max_anim_speed := 3.0     ## cap for speed_scale (very fast characters would blur)
+@export var gravity := 20.0           ## used by the double jump (player.gd's GRAVITY)
 @export var run_speed := 3.6          ## above this horizontal speed (m/s) the run animation plays
 @export var sprint := false           ## true forces the run animation (e.g. a sprint button)
 @export var double_jump := false      ## true: a second jump press in the air (extra hop + long_jump animation)
@@ -86,7 +88,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and event.physical_keycode == JUMP_KEYS[mini(_body.device, JUMP_KEYS.size() - 1)]:
 		_used_double = true
 		_long_jump = true
-		_body.velocity.y = sqrt(2.0 * _body.GRAVITY * double_jump_height)
+		_body.velocity.y = sqrt(2.0 * gravity * double_jump_height)
 	if not debug_keys:
 		return
 	match event.physical_keycode:
@@ -134,9 +136,9 @@ func _physics_process(_delta: float) -> void:
 	_play(want)
 	match want:
 		"walk":
-			_anim.speed_scale = horizontal / (WALK_STRIDE * _size)
+			_anim.speed_scale = minf(horizontal / (walk_stride * _size), max_anim_speed)
 		"run":
-			_anim.speed_scale = horizontal / (RUN_STRIDE * _size)
+			_anim.speed_scale = minf(horizontal / (run_stride * _size), max_anim_speed)
 		_:
 			_anim.speed_scale = 1.0
 

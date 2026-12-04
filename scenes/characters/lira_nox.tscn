@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/lira.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/characters/nox.glb" id="2_nox"]
+[ext_resource type="Script" path="res://scenes/characters/kaya_anim.gd" id="3_anim"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_lira"]
+radius = 0.15
+height = 0.5
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lira"]
+radius = 0.15
+height = 0.5
+
+[node name="Lira" type="CharacterBody3D"]
+script = ExtResource("1_player")
+device = 1
+speed = 6.0
+jump_height = 2.0
+camera_distance = 2.5
+focus_height = 0.35
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("CapsuleShape3D_lira")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+visible = false
+mesh = SubResource("CapsuleMesh_lira")
+
+[node name="Model" parent="." instance=ExtResource("2_nox")]
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+light_color = Color(0.5, 0.8, 1, 1)
+light_energy = 1.5
+omni_range = 2.5
+
+[node name="Animator" type="Node" parent="."]
+script = ExtResource("3_anim")
+walk_stride = 0.55
+run_stride = 0.75
+max_anim_speed = 2.5
+run_speed = 3.5
