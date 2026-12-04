@@ -14,7 +14,7 @@ device = 0
 speed = 3.0
 jump_height = 1.0
 can_push_heavy = true
-camera_distance = 10.0
+camera_distance = 8.0
 focus_height = 4.5
 
 [node name="Collision" type="CollisionShape3D" parent="."]

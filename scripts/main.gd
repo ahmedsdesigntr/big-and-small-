@@ -1,9 +1,9 @@
 extends Node
 ## The game: loads the rooms in order, counts pages, shows cards, and runs the camera.
 ## Two camera modes (Tab switches while playing):
-##   fixed: each room's own RoomCamera, both players on one screen (the plan's view)
-##   split: the screen splits, each player gets a camera behind them (camera_rig.gd)
-## Walls in the group "cutaway" (the side facing the fixed camera) are hidden in fixed mode.
+##   split (default): the screen splits, each player gets a camera behind them (camera_rig.gd), like It Takes Two
+##   fixed: each room's own RoomCamera, both players on one screen
+## Walls in the group "cutaway" (the room's front side) are always hidden, so cameras can look in from outside.
 ## Test keys while playing: 1-7 jump to that room.
 # shortcut: this is a minimal GameManager; Person 2's GameManager (fades, page drawings, voice, menus) replaces it.
 
@@ -19,7 +19,7 @@ const ROOMS := [
 const CARD_TIME := 6.0
 const NEXT_ROOM_DELAY := 3.0
 
-@export var split_screen := false
+@export var split_screen := true
 @export var start_room := 0
 @export var debug_keys := true
 
@@ -98,7 +98,7 @@ func _apply_camera() -> void:
 		_screens.queue_free()
 		_screens = null
 	for wall in get_tree().get_nodes_in_group("cutaway"):
-		wall.visible = split_screen
+		wall.visible = false
 	var room_cam: Camera3D = room.get_node("RoomCamera")
 	room_cam.current = not split_screen
 	if not split_screen:

@@ -1,6 +1,7 @@
 extends Node3D
 ## One player's camera in split screen: sits behind the player, right stick turns it.
-## A SpringArm3D pulls the camera in when a wall gets between it and the player.
+## A SpringArm3D pulls the camera in when a wall gets between it and the player
+## (except the room's open front: walls in the group "cutaway", hidden in every camera mode).
 ## main.gd creates one rig per player and sets `target`.
 
 const TURN_SPEED := 2.6              ## radians per second at full stick
@@ -14,7 +15,7 @@ const TURN_KEYS := [[KEY_Z, KEY_X], [KEY_J, KEY_L]]
 
 var target: CharacterBody3D
 var yaw := 0.0
-var pitch := -0.35
+var pitch := -0.45
 var camera: Camera3D
 
 
@@ -24,6 +25,8 @@ func _ready() -> void:
 	arm.spring_length = target.camera_distance
 	arm.collision_mask = WALL_MASK
 	arm.margin = 0.2
+	for wall in get_tree().get_nodes_in_group("cutaway"):
+		arm.add_excluded_object(wall.get_rid())  # the camera may sit outside the open front of the room
 	add_child(arm)
 	camera = Camera3D.new()
 	camera.current = true

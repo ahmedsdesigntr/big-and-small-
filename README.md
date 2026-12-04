@@ -10,10 +10,10 @@ Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev list
 1. **Godot 4.7.2**'yi kurun (standart sürüm, .NET değil); hepimiz **aynı** sürümde olmalıyız: https://godotengine.org/download
 2. `git clone https://github.com/ahmedsdesigntr/big-and-small-.git`
 3. Godot Project Manager → **Import** → klonlanan klasördeki `project.godot` dosyasını seçin.
-4. **F5**'e basın. Oyun 1. odayla (kilitli yatak odası) açılır.
+4. **F5**'e basın. Oyun 1. odayla (kilitli yatak odası), It Takes Two gibi bölünmüş ekranda açılır: sol yarı Kaya, sağ yarı Lira.
 
 Oyun içinde:
-- **Tab**: sabit oda kamerası ↔ bölünmüş ekran (her oyuncunun arkasında kendi kamerası). Takım hangisinin iyi olduğuna oynayarak karar verir.
+- **Tab**: bölünmüş ekran ↔ sabit oda kamerası (tek ekran, yalnız gerekirse).
 - **1–7**: o odaya atla (test için). Oda bitince oyun 3 saniye sonra sonraki odaya geçer.
 - Eski test odası: `scenes/rooms/room_00_test.tscn`'yi açıp **F6**.
 
@@ -112,4 +112,4 @@ Bir oda = bir sahne dosyası (`room_01.tscn`, `room_02.tscn`...), böylece iki k
 ## Ölçek
 
 1 Godot birimi = 1 metre. Kaya 5 m, Lira 0,5 m, İblis yaklaşık 7 m. Kaya'nın kapıları 6 m, tüneller 0,8 m, parmaklık aralığı 0,15 m, omuz kolları yaklaşık 6 m, fırlatma hedefleri 7–8 m.
-Her odada sabit bir `RoomCamera` var. Kameraya bakan ön duvarlar `cutaway` grubunda: sabit kamerada gizlenir, bölünmüş ekranda görünür. Ardışık bölümler yan yana dizilir, böylece sabit kameradan hiçbir yer duvar arkasında kalmaz.
+Her odada sabit bir `RoomCamera` var (Tab ile). Odaların ön duvarları `cutaway` grubunda: her zaman gizli ve kameralar içinden geçebilir, böylece oyuncunun arkasındaki kamera odaya dışarıdan bakabilir. Ardışık bölümler yan yana dizilir, böylece sabit kameradan hiçbir yer duvar arkasında kalmaz.
