@@ -4,16 +4,17 @@
 [ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.jpg" id="e2"]
 [ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_rough_1k.jpg" id="e3"]
 [ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/GothicBed_01/GothicBed_01_1k.gltf" id="e4"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/wooden_candlestick/wooden_candlestick_1k.gltf" id="e5"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/fancy_picture_frame_01/fancy_picture_frame_01_1k.gltf" id="e6"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ArmChair_01/ArmChair_01_1k.gltf" id="e7"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ClassicNightstand_01/ClassicNightstand_01_1k.gltf" id="e8"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/vintage_grandfather_clock_01/vintage_grandfather_clock_01_1k.gltf" id="e9"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf" id="e10"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf" id="e11"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/vintage_suitcase/vintage_suitcase_1k.gltf" id="e12"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ornate_mirror_01/ornate_mirror_01_1k.gltf" id="e13"]
-[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/Rockingchair_01/Rockingchair_01_1k.gltf" id="e14"]
+[ext_resource type="Script" path="res://scenes/rooms/hot_fire.gd" id="e5"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/wooden_candlestick/wooden_candlestick_1k.gltf" id="e6"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/fancy_picture_frame_01/fancy_picture_frame_01_1k.gltf" id="e7"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ArmChair_01/ArmChair_01_1k.gltf" id="e8"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ClassicNightstand_01/ClassicNightstand_01_1k.gltf" id="e9"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/vintage_grandfather_clock_01/vintage_grandfather_clock_01_1k.gltf" id="e10"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf" id="e11"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf" id="e12"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/vintage_suitcase/vintage_suitcase_1k.gltf" id="e13"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ornate_mirror_01/ornate_mirror_01_1k.gltf" id="e14"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/Rockingchair_01/Rockingchair_01_1k.gltf" id="e15"]
 
 [sub_resource type="FastNoiseLite" id="r1"]
 frequency = 0.015
@@ -347,39 +348,70 @@ top_radius = 0.18
 bottom_radius = 0.18
 height = 1.6
 
-[sub_resource type="SphereMesh" id="x60"]
+[sub_resource type="BoxShape3D" id="c60"]
+size = Vector3(2.4, 2.8, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="m61"]
+albedo_color = Color(1, 0.7, 0.3, 1)
+roughness = 0.9
+emission_enabled = true
+emission = Color(1, 0.5, 0.1, 1)
+emission_energy_multiplier = 6
+shading_mode = 0
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="ParticleProcessMaterial" id="r62"]
+emission_shape = 3
+emission_box_extents = Vector3(1.2, 0.6, 0.3)
+direction = Vector3(0, 1, 1)
+spread = 40.0
+initial_velocity_min = 2.5
+initial_velocity_max = 5.0
+gravity = Vector3(0, -6, 0)
+scale_min = 0.6
+scale_max = 1.4
+
+[sub_resource type="QuadMesh" id="r63"]
+material = SubResource("m61")
+size = Vector2(0.08, 0.08)
+
+[sub_resource type="BoxShape3D" id="c64"]
+size = Vector3(3.4, 2.6, 1.6)
+
+[sub_resource type="SphereMesh" id="x65"]
 material = SubResource("m15")
 radius = 0.05
 height = 0.1
 radial_segments = 12
 rings = 6
 
-[sub_resource type="SphereMesh" id="x61"]
+[sub_resource type="SphereMesh" id="x66"]
 material = SubResource("m10")
 radius = 0.06
 height = 0.12
 radial_segments = 12
 rings = 6
 
-[sub_resource type="BoxMesh" id="x62"]
+[sub_resource type="BoxMesh" id="x67"]
 material = SubResource("m20")
 size = Vector3(0.45, 0.01, 0.6)
 
-[sub_resource type="BoxMesh" id="x63"]
+[sub_resource type="BoxMesh" id="x68"]
 material = SubResource("m24")
 size = Vector3(0.04, 0.05, 3.6)
 
-[sub_resource type="BoxMesh" id="x64"]
+[sub_resource type="BoxMesh" id="x69"]
 material = SubResource("m8")
 size = Vector3(0.2, 0.5, 0.3)
 
-[sub_resource type="CylinderMesh" id="x65"]
+[sub_resource type="CylinderMesh" id="x70"]
 material = SubResource("m22")
 top_radius = 0.07
 bottom_radius = 0.08
 height = 0.4
 
-[sub_resource type="ParticleProcessMaterial" id="r66"]
+[sub_resource type="ParticleProcessMaterial" id="r71"]
 emission_shape = 3
 emission_box_extents = Vector3(2.6, 3, 4)
 direction = Vector3(0, 1, 0)
@@ -390,11 +422,11 @@ gravity = Vector3(0, -0.015, 0)
 scale_min = 0.5
 scale_max = 1.4
 
-[sub_resource type="QuadMesh" id="r67"]
+[sub_resource type="QuadMesh" id="r72"]
 material = SubResource("m28")
 size = Vector2(0.035, 0.035)
 
-[sub_resource type="Animation" id="a68"]
+[sub_resource type="Animation" id="a73"]
 resource_name = "idle"
 length = 8.0
 loop_mode = 1
@@ -447,60 +479,60 @@ tracks/3/keys = {
 "values": [Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(1, 0.05, 1), Vector3(1, 1, 1), Vector3(1, 1, 1)]
 }
 
-[sub_resource type="AnimationLibrary" id="l69"]
+[sub_resource type="AnimationLibrary" id="l74"]
 _data = {
-&"idle": SubResource("a68")
+&"idle": SubResource("a73")
 }
 
-[sub_resource type="BoxShape3D" id="c70"]
+[sub_resource type="BoxShape3D" id="c75"]
 size = Vector3(2.206, 2.769, 1.991)
 
-[sub_resource type="BoxShape3D" id="c71"]
-size = Vector3(0.340, 7.600, 0.340)
-
-[sub_resource type="BoxShape3D" id="c72"]
-size = Vector3(0.340, 7.600, 0.340)
-
-[sub_resource type="BoxShape3D" id="c73"]
-size = Vector3(0.340, 7.600, 0.340)
-
-[sub_resource type="BoxShape3D" id="c74"]
-size = Vector3(0.340, 7.600, 0.340)
-
-[sub_resource type="BoxShape3D" id="c75"]
-size = Vector3(2.205, 0.950, 0.652)
-
 [sub_resource type="BoxShape3D" id="c76"]
-size = Vector3(3.572, 5.365, 1.511)
+size = Vector3(0.340, 7.600, 0.340)
 
 [sub_resource type="BoxShape3D" id="c77"]
-size = Vector3(1.100, 5.257, 1.024)
+size = Vector3(0.340, 7.600, 0.340)
 
 [sub_resource type="BoxShape3D" id="c78"]
-size = Vector3(0.944, 7.020, 0.350)
+size = Vector3(0.340, 7.600, 0.340)
 
 [sub_resource type="BoxShape3D" id="c79"]
-size = Vector3(0.944, 7.020, 0.350)
+size = Vector3(0.340, 7.600, 0.340)
 
 [sub_resource type="BoxShape3D" id="c80"]
-size = Vector3(0.300, 7.000, 1.200)
+size = Vector3(2.205, 0.950, 0.652)
 
 [sub_resource type="BoxShape3D" id="c81"]
-size = Vector3(0.800, 3.000, 0.900)
+size = Vector3(3.572, 5.365, 1.511)
 
 [sub_resource type="BoxShape3D" id="c82"]
-size = Vector3(0.800, 3.000, 0.900)
+size = Vector3(1.100, 5.257, 1.024)
 
 [sub_resource type="BoxShape3D" id="c83"]
-size = Vector3(4.400, 0.300, 1.600)
+size = Vector3(0.944, 7.020, 0.350)
 
 [sub_resource type="BoxShape3D" id="c84"]
-size = Vector3(4.800, 0.250, 1.200)
+size = Vector3(0.944, 7.020, 0.350)
 
 [sub_resource type="BoxShape3D" id="c85"]
-size = Vector3(1.841, 2.766, 2.384)
+size = Vector3(0.300, 7.000, 1.200)
 
 [sub_resource type="BoxShape3D" id="c86"]
+size = Vector3(0.800, 3.000, 0.900)
+
+[sub_resource type="BoxShape3D" id="c87"]
+size = Vector3(0.800, 3.000, 0.900)
+
+[sub_resource type="BoxShape3D" id="c88"]
+size = Vector3(4.400, 0.300, 1.600)
+
+[sub_resource type="BoxShape3D" id="c89"]
+size = Vector3(4.800, 0.250, 1.200)
+
+[sub_resource type="BoxShape3D" id="c90"]
+size = Vector3(1.841, 2.766, 2.384)
+
+[sub_resource type="BoxShape3D" id="c91"]
 size = Vector3(4.021, 1.420, 0.598)
 
 [node name="Room01Decor" type="Node3D"]
@@ -714,15 +746,53 @@ omni_range = 9
 omni_attenuation = 1.4
 shadow_enabled = false
 
-[node name="CandleM0" parent="." instance=ExtResource("e5")]
+[node name="FireBlock" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.4, -6.3)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="FireBlock"]
+shape = SubResource("c60")
+
+[node name="BurnFlash" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1, -4.8)
+light_color = Color(1, 0.5, 0.15, 1)
+light_energy = 0.0
+omni_range = 7
+omni_attenuation = 1.4
+shadow_enabled = false
+
+[node name="BurnSparks" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.8, -5.6)
+emitting = false
+one_shot = true
+explosiveness = 0.9
+amount = 40
+lifetime = 0.9
+visibility_aabb = AABB(-4, -2, -4, 8, 6, 8)
+process_material = SubResource("r62")
+draw_pass_1 = SubResource("r63")
+
+[node name="HotFire" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.3, -5)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("e5")
+light_path = NodePath("../BurnFlash")
+sparks_path = NodePath("../BurnSparks")
+
+[node name="Shape" type="CollisionShape3D" parent="HotFire"]
+shape = SubResource("c64")
+
+[node name="CandleM0" parent="." instance=ExtResource("e6")]
 transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, -4.6, 3.83, -6.1)
 
 [node name="FlameM0" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -4.6, 4.65, -6.1)
-mesh = SubResource("x60")
+mesh = SubResource("x65")
 cast_shadow = 0
 
-[node name="Portrait" parent="." instance=ExtResource("e6")]
+[node name="Portrait" parent="." instance=ExtResource("e7")]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, -3, 5.9, -6.74)
 
 [node name="Eyes" type="Node3D" parent="."]
@@ -730,155 +800,155 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 6.2, -6.6)
 
 [node name="EyeL" type="MeshInstance3D" parent="Eyes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0, 0)
-mesh = SubResource("x61")
+mesh = SubResource("x66")
 cast_shadow = 0
 
 [node name="EyeR" type="MeshInstance3D" parent="Eyes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 0, 0)
-mesh = SubResource("x61")
+mesh = SubResource("x66")
 cast_shadow = 0
 
-[node name="ArmChair" parent="." instance=ExtResource("e7")]
+[node name="ArmChair" parent="." instance=ExtResource("e8")]
 transform = Transform3D(-2.443, 0, 0.8893, 0, 2.6, 0, -0.8893, 0, -2.443, -3.4, 0, -3.6)
 
-[node name="NightstandModel" parent="." instance=ExtResource("e8")]
+[node name="NightstandModel" parent="." instance=ExtResource("e9")]
 transform = Transform3D(1.574e-16, 0, 2.57, 0, 2.57, 0, -2.57, 0, 1.574e-16, -9, 0, 1.8)
 
-[node name="ClockModel" parent="." instance=ExtResource("e9")]
+[node name="ClockModel" parent="." instance=ExtResource("e10")]
 transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, 3.45, 0, -6.25)
 
-[node name="Bookshelf" parent="." instance=ExtResource("e10")]
+[node name="Bookshelf" parent="." instance=ExtResource("e11")]
 transform = Transform3D(1.592e-16, 0, 2.6, 0, 2.6, 0, -2.6, 0, 1.592e-16, -9.05, 0, 5)
 
-[node name="BooksA" parent="." instance=ExtResource("e11")]
+[node name="BooksA" parent="." instance=ExtResource("e12")]
 transform = Transform3D(1.368, 0, 3.759, 0, 4, 0, -3.759, 0, 1.368, -7.4, 0, 6)
 
-[node name="Suitcase" parent="." instance=ExtResource("e12")]
+[node name="Suitcase" parent="." instance=ExtResource("e13")]
 transform = Transform3D(2.266, 0, 1.057, 0, 2.5, 0, -1.057, 0, 2.266, -5.4, 0, 6.1)
 
-[node name="WallMirror" parent="." instance=ExtResource("e13")]
+[node name="WallMirror" parent="." instance=ExtResource("e14")]
 transform = Transform3D(2.755e-16, 0, 4.5, 0, 4.5, 0, -4.5, 0, 2.755e-16, -9.75, 5.2, 3.3)
 
 [node name="RockChair" type="Node3D" parent="."]
 transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 2.4, 0, 5.6)
 
-[node name="Chair" parent="RockChair" instance=ExtResource("e14")]
+[node name="Chair" parent="RockChair" instance=ExtResource("e15")]
 transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 0, -0.26, 0)
 
 [node name="Paper0_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.4566, 0, 0.8897, 0, 1, 0, -0.8897, 0, -0.4566, -6.211, 0.015, 3.081)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper0_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.4095, 0, 0.9123, 0, 1, 0, -0.9123, 0, 0.4095, -6.513, 0.017, 3.543)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper1_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.9931, 0, 0.1175, 0, 1, 0, -0.1175, 0, 0.9931, -3.03, 0.015, 4.509)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper1_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.9597, 0, 0.2811, 0, 1, 0, -0.2811, 0, 0.9597, -2.58, 0.017, 3.984)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper2_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.9253, 0, 0.3792, 0, 1, 0, -0.3792, 0, 0.9253, 0.4094, 0.015, 6.592)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper2_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.9865, 0, 0.1635, 0, 1, 0, -0.1635, 0, -0.9865, 0.1679, 0.017, 6.353)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper3_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.9972, 0, 0.07453, 0, 1, 0, -0.07453, 0, -0.9972, -0.9075, 0.015, -4.624)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper3_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.6139, 0, 0.7894, 0, 1, 0, -0.7894, 0, 0.6139, -1.544, 0.017, -4.07)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper4_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.566, 0, 0.8244, 0, 1, 0, -0.8244, 0, 0.566, 2.973, 0.015, -3.959)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper4_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.2536, 0, 0.9673, 0, 1, 0, -0.9673, 0, -0.2536, 3.779, 0.017, -3.883)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper5_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.1494, 0, 0.9888, 0, 1, 0, -0.9888, 0, -0.1494, -4.333, 0.015, 5.347)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper5_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.7979, 0, 0.6028, 0, 1, 0, -0.6028, 0, 0.7979, -5.025, 0.017, 4.972)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper6_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.5513, 0, 0.8343, 0, 1, 0, -0.8343, 0, 0.5513, 2.016, 0.015, 1.113)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper6_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.5884, 0, 0.8086, 0, 1, 0, -0.8086, 0, 0.5884, 1.903, 0.017, 1.144)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper7_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.7201, 0, 0.6939, 0, 1, 0, -0.6939, 0, 0.7201, -6.847, 0.015, 4.839)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper7_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.924, 0, 0.3823, 0, 1, 0, -0.3823, 0, -0.924, -7.111, 0.017, 4.63)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper8_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.9981, 0, 0.06224, 0, 1, 0, -0.06224, 0, -0.9981, 4.875, 0.015, 5.146)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper8_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.7228, 0, 0.6911, 0, 1, 0, -0.6911, 0, -0.7228, 4.142, 0.017, 5.302)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper9_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.9924, 0, 0.1229, 0, 1, 0, -0.1229, 0, 0.9924, -0.8176, 0.015, -2.213)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
 [node name="Paper9_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.2274, 0, 0.9738, 0, 1, 0, -0.9738, 0, -0.2274, -0.1981, 0.017, -1.883)
-mesh = SubResource("x62")
+mesh = SubResource("x67")
 cast_shadow = 1
 
-[node name="Candle0" parent="." instance=ExtResource("e5")]
+[node name="Candle0" parent="." instance=ExtResource("e6")]
 transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, -9.4, 1.8, 1.25)
 
 [node name="Flame0" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -9.4, 2.62, 1.25)
-mesh = SubResource("x60")
+mesh = SubResource("x65")
 cast_shadow = 0
 
-[node name="Candle1" parent="." instance=ExtResource("e5")]
+[node name="Candle1" parent="." instance=ExtResource("e6")]
 transform = Transform3D(3.031, 0, 1.75, 0, 3.5, 0, -1.75, 0, 3.031, -8.65, 1.8, 1.15)
 
 [node name="Flame1" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -8.65, 2.62, 1.15)
-mesh = SubResource("x60")
+mesh = SubResource("x65")
 cast_shadow = 0
 
 [node name="CandleLight" type="OmniLight3D" parent="."]
@@ -891,7 +961,7 @@ shadow_enabled = true
 
 [node name="DoorLeak" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.78, 0.03, -1)
-mesh = SubResource("x63")
+mesh = SubResource("x68")
 cast_shadow = 1
 
 [node name="DoorLeakLight" type="OmniLight3D" parent="."]
@@ -904,16 +974,16 @@ shadow_enabled = false
 
 [node name="Sconce0" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.72, 3.2, -3.5)
-mesh = SubResource("x64")
+mesh = SubResource("x69")
 cast_shadow = 1
 
 [node name="SconceCandle0" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 3.65, -3.5)
-mesh = SubResource("x65")
+mesh = SubResource("x70")
 
 [node name="SconceFlame0" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 12.6, 3.92, -3.5)
-mesh = SubResource("x60")
+mesh = SubResource("x65")
 cast_shadow = 0
 
 [node name="SconceLight0" type="OmniLight3D" parent="."]
@@ -926,16 +996,16 @@ shadow_enabled = false
 
 [node name="Sconce1" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.72, 3.2, 2)
-mesh = SubResource("x64")
+mesh = SubResource("x69")
 cast_shadow = 1
 
 [node name="SconceCandle1" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 3.65, 2)
-mesh = SubResource("x65")
+mesh = SubResource("x70")
 
 [node name="SconceFlame1" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 12.6, 3.92, 2)
-mesh = SubResource("x60")
+mesh = SubResource("x65")
 cast_shadow = 0
 
 [node name="SconceLight1" type="OmniLight3D" parent="."]
@@ -946,7 +1016,7 @@ omni_range = 6
 omni_attenuation = 1.4
 shadow_enabled = false
 
-[node name="Mirror" parent="." instance=ExtResource("e13")]
+[node name="Mirror" parent="." instance=ExtResource("e14")]
 transform = Transform3D(3.062e-16, 0, -5, 0, 5, 0, 5, 0, 3.062e-16, 12.78, 4.8, -0.7)
 
 [node name="Dust" type="GPUParticles3D" parent="."]
@@ -955,12 +1025,12 @@ amount = 180
 lifetime = 12.0
 preprocess = 12.0
 visibility_aabb = AABB(-4, -4, -6, 8, 8, 12)
-process_material = SubResource("r66")
-draw_pass_1 = SubResource("r67")
+process_material = SubResource("r71")
+draw_pass_1 = SubResource("r72")
 
 [node name="Haunt" type="AnimationPlayer" parent="."]
 libraries = {
-&"": SubResource("l69")
+&"": SubResource("l74")
 }
 autoplay = &"idle"
 
@@ -970,7 +1040,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="ArmChairBody"]
-shape = SubResource("c70")
+shape = SubResource("c75")
 
 [node name="BedPost0Body" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.75, 3.8, -6.4)
@@ -978,7 +1048,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="BedPost0Body"]
-shape = SubResource("c71")
+shape = SubResource("c76")
 
 [node name="BedPost1Body" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 3.8, -6.4)
@@ -986,7 +1056,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="BedPost1Body"]
-shape = SubResource("c72")
+shape = SubResource("c77")
 
 [node name="BedPost2Body" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.75, 3.8, -0.3)
@@ -994,7 +1064,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="BedPost2Body"]
-shape = SubResource("c73")
+shape = SubResource("c78")
 
 [node name="BedPost3Body" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 3.8, -0.3)
@@ -1002,7 +1072,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="BedPost3Body"]
-shape = SubResource("c74")
+shape = SubResource("c79")
 
 [node name="BooksABody" type="StaticBody3D" parent="."]
 transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -6.976, 0.4748, 5.063)
@@ -1010,7 +1080,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="BooksABody"]
-shape = SubResource("c75")
+shape = SubResource("c80")
 
 [node name="BookshelfBody" type="StaticBody3D" parent="."]
 transform = Transform3D(-4.371e-08, 0, 1, 0, 1, 0, -1, 0, -4.371e-08, -9.05, 2.682, 5)
@@ -1018,7 +1088,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="BookshelfBody"]
-shape = SubResource("c76")
+shape = SubResource("c81")
 
 [node name="ClockModelBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 2.629, -6.19)
@@ -1026,7 +1096,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="ClockModelBody"]
-shape = SubResource("c77")
+shape = SubResource("c82")
 
 [node name="DrapeFLBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 3.7, -0.35)
@@ -1034,7 +1104,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="DrapeFLBody"]
-shape = SubResource("c78")
+shape = SubResource("c83")
 
 [node name="DrapeFRBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.1, 3.7, -0.35)
@@ -1042,7 +1112,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="DrapeFRBody"]
-shape = SubResource("c79")
+shape = SubResource("c84")
 
 [node name="DrapeSideBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 3.7, -5.6)
@@ -1050,7 +1120,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="DrapeSideBody"]
-shape = SubResource("c80")
+shape = SubResource("c85")
 
 [node name="FireJambLBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 1.5, -6.3)
@@ -1058,7 +1128,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="FireJambLBody"]
-shape = SubResource("c81")
+shape = SubResource("c86")
 
 [node name="FireJambRBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.5, -6.3)
@@ -1066,7 +1136,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="FireJambRBody"]
-shape = SubResource("c82")
+shape = SubResource("c87")
 
 [node name="HearthBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.15, -6)
@@ -1074,7 +1144,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="HearthBody"]
-shape = SubResource("c83")
+shape = SubResource("c88")
 
 [node name="MantelBody" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.7, -6.2)
@@ -1082,7 +1152,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="MantelBody"]
-shape = SubResource("c84")
+shape = SubResource("c89")
 
 [node name="RockChairBody" type="StaticBody3D" parent="."]
 transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 2.384, 1.307, 5.555)
@@ -1090,7 +1160,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="RockChairBody"]
-shape = SubResource("c85")
+shape = SubResource("c90")
 
 [node name="SuitcaseBody" type="StaticBody3D" parent="."]
 transform = Transform3D(0.9063, 0, 0.4227, 0, 1, 0, -0.4227, 0, 0.9063, -5.408, 0.7096, 6.078)
@@ -1098,4 +1168,4 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="SuitcaseBody"]
-shape = SubResource("c86")
+shape = SubResource("c91")
