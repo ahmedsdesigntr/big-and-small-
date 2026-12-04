@@ -175,22 +175,22 @@ func _move_spirit(delta: float) -> void:
 ## Inside iron or a room wall (layer 3) there is no spot: the jump is refused.
 func _free_spot_near(pos: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
-	var col: CollisionShape3D = $Collision
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = col.shape
-	query.transform = Transform3D(Basis(), pos + col.position)
-	query.collision_mask = IRON_MASK
-	if not space.intersect_shape(query, 1).is_empty():
-		return Vector3.INF
+	var point := PhysicsPointQueryParameters3D.new()
+	point.position = spirit.global_position
+	point.collision_mask = IRON_MASK
+	if not space.intersect_point(point, 1).is_empty():
+		return Vector3.INF  # the spirit itself is inside a wall or iron
 	# first choice: the nearest spot on the ground beside the furniture
-	for r in [0.3, 0.6, 0.9, 1.2, 1.6, 2.0, 2.5, 3.0, 3.5]:
-		for i in 16:
-			var p: Vector3 = pos + Vector3(cos(i * TAU / 16.0), 0.0, sin(i * TAU / 16.0)) * r
-			if not _is_free(p):
-				continue
-			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 30.0, collision_mask, [get_rid()]))
-			if down and _is_free(down.position + Vector3.UP * LAND_LIFT):
-				return down.position + Vector3.UP * LAND_LIFT
+	# (first pass: ground close below the spirit, so a spirit on a balcony doesn't drop her to the floor)
+	for max_drop in [1.5, 30.0]:
+		for r in [0.3, 0.6, 0.9, 1.2, 1.6, 2.0, 2.5, 3.0, 3.5]:
+			for i in 16:
+				var p: Vector3 = pos + Vector3(cos(i * TAU / 16.0), 0.0, sin(i * TAU / 16.0)) * r
+				if not _is_free(p):
+					continue
+				var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * max_drop, collision_mask, [get_rid()]))
+				if down and _is_free(down.position + Vector3.UP * LAND_LIFT):
+					return down.position + Vector3.UP * LAND_LIFT
 	# last resort: on top of it
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 3.0, pos, collision_mask, [get_rid()]))
 	if hit and _is_free(hit.position + Vector3.UP * LAND_LIFT):
