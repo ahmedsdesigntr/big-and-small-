@@ -1,7 +1,7 @@
 # big-and-small-
 game jam oyunumuz marajel takimi
 
-**Giant & Fairy**: a 2-player co-op 3D puzzle game. Bor the Giant and Lira the Fairy, from two races at war, are locked in Mavren's villa and must work together to escape and end the war.
+**Giant & Fairy**: a 2-player co-op 3D puzzle game. Kaya the Giant and Lira the Fairy, from two races at war, are locked in Mavren's villa and must work together to escape and end the war.
 
 Full plan (story, 9 stages + final, roles, 40-hour schedule, per-person task lists): https://claude.ai/artifact/Vo4p1ajKkFG7Lci8U4U2kt
 
@@ -14,7 +14,7 @@ Full plan (story, 9 stages + final, roles, 40-hour schedule, per-person task lis
 
 ## Test room controls
 
-| | Bor, the Giant (orange) | Lira, the Fairy (blue) |
+| | Kaya, the Giant (3D model) | Lira, the Fairy (blue) |
 | --- | --- | --- |
 | Controller | 1st PS controller | 2nd PS controller |
 | Move | Left stick / WASD | Left stick / arrow keys |
@@ -23,9 +23,9 @@ Full plan (story, 9 stages + final, roles, 40-hour schedule, per-person task lis
 | Spirit back | | R1 / `,` : spirit returns, body stays |
 
 What to try in the test room:
-- The grey block is 1.5 m tall: Lira can jump onto it, Bor can't.
+- The grey block is 1.5 m tall: Lira can jump onto it, Kaya can't.
 - The fence in the middle: wooden **bars** stop both bodies, but Lira's spirit flies through them. The dark **iron** wall stops the spirit too.
-- A glowing tile on Bor's side is only visible while Lira's spirit is out (spirit sight).
+- A glowing tile on Kaya's side is only visible while Lira's spirit is out (spirit sight).
 - The spirit lasts 4 seconds and reaches 8 m. Her body won't jump into a wall.
 
 If Steam is open, Steam Input may grab the controllers: close Steam while testing.
@@ -67,4 +67,4 @@ One room = one scene file (`room_01.tscn`, `room_02.tscn`...), so two people nev
 
 ## Scale
 
-1 Godot unit = 1 metre. Bor 3 m tall, Lira 1 m, Mavren 2 m. A room is about 16 × 9 m of floor, seen by a fixed camera about 50° down.
+1 Godot unit = 1 metre. Kaya 3 m tall, Lira 1 m, Mavren 2 m. A room is about 16 × 9 m of floor, seen by a fixed camera about 50° down.

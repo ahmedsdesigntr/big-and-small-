@@ -1,6 +1,6 @@
 extends CharacterBody3D
-## Shared by Bor and Lira: movement, jump, buttons. Each character's own moves live in
-## bor.gd / lira.gd, which extend this script and override _on_button().
+## Shared by Kaya and Lira: movement, jump, buttons. Each character's own moves live in
+## kaya.gd / lira.gd, which extend this script and override _on_button().
 ## `device` picks the controller: 0 = first PS controller plugged in, 1 = second.
 ## Keyboard fallback for testing without controllers (see KEYS).
 
@@ -46,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_button(button)
 
 
-## Override in bor.gd / lira.gd for character moves; call super(button) to keep jumping.
+## Override in kaya.gd / lira.gd for character moves; call super(button) to keep jumping.
 func _on_button(button: String) -> void:
 	if button == "jump" and not frozen:
 		_jump_queued = true
