@@ -8,19 +8,80 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/exit.tscn" id="6_exit"]
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="7_kaya"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="8_lira"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_01_decor.tscn" id="9_decor"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_diff_1k.jpg" id="t_old_wooden_floor_03_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_nor_gl_1k.jpg" id="t_old_wooden_floor_03_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_rough_1k.jpg" id="t_old_wooden_floor_03_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_diff_1k.jpg" id="t_decrepit_wallpaper_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_nor_gl_1k.jpg" id="t_decrepit_wallpaper_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_rough_1k.jpg" id="t_decrepit_wallpaper_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_diff_1k.jpg" id="t_dirty_carpet_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_nor_gl_1k.jpg" id="t_dirty_carpet_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_rough_1k.jpg" id="t_dirty_carpet_rough"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/GothicCabinet_01/GothicCabinet_01_1k.gltf" id="m_cabinet"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.08, 0.07, 0.12, 1)
+background_color = Color(0.015, 0.015, 0.03, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.5, 0.6, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.42, 0.45, 0.65, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 2
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.04
+fog_enabled = true
+fog_light_color = Color(0.05, 0.06, 0.1, 1)
+fog_density = 0.008
+adjustment_enabled = true
+adjustment_contrast = 1.12
+adjustment_saturation = 0.78
+
+[sub_resource type="FastNoiseLite" id="grime_noise"]
+frequency = 0.015
+fractal_octaves = 5
+
+[sub_resource type="Gradient" id="grime_ramp"]
+colors = PackedColorArray(0.45, 0.45, 0.45, 1, 1, 1, 1, 1)
+
+[sub_resource type="NoiseTexture2D" id="grime"]
+width = 512
+height = 512
+seamless = true
+color_ramp = SubResource("grime_ramp")
+noise = SubResource("grime_noise")
+
+[sub_resource type="FastNoiseLite" id="plank_noise"]
+frequency = 0.05
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="planks"]
+width = 512
+height = 512
+seamless = true
+color_ramp = SubResource("grime_ramp")
+noise = SubResource("plank_noise")
 
 [sub_resource type="StandardMaterial3D" id="floor"]
-albedo_color = Color(0.5, 0.34, 0.22, 1)
+albedo_color = Color(0.75, 0.62, 0.55, 1)
+albedo_texture = ExtResource("t_old_wooden_floor_03_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_old_wooden_floor_03_nor_gl")
+roughness_texture = ExtResource("t_old_wooden_floor_03_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.22, 0.22, 0.22)
 
 [sub_resource type="StandardMaterial3D" id="wall"]
-albedo_color = Color(0.8, 0.74, 0.64, 1)
+albedo_color = Color(0.7, 0.62, 0.72, 1)
+albedo_texture = ExtResource("t_decrepit_wallpaper_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_decrepit_wallpaper_nor_gl")
+roughness_texture = ExtResource("t_decrepit_wallpaper_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.2, 0.2, 0.2)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
@@ -93,7 +154,11 @@ size = Vector3(0.4, 7.5, 2)
 size = Vector3(0.4, 7.5, 2)
 
 [sub_resource type="StandardMaterial3D" id="bed"]
-albedo_color = Color(0.55, 0.15, 0.2, 1)
+albedo_color = Color(0.5, 0.5, 0.5, 1)
+albedo_texture = SubResource("grime")
+uv1_triplanar = true
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+roughness = 1.0
 
 [sub_resource type="BoxMesh" id="bm11"]
 material = SubResource("bed")
@@ -103,7 +168,8 @@ size = Vector3(4, 1.4, 6.8)
 size = Vector3(4, 1.4, 6.8)
 
 [sub_resource type="StandardMaterial3D" id="pillow"]
-albedo_color = Color(0.9, 0.88, 0.8, 1)
+albedo_color = Color(0.58, 0.56, 0.52, 1)
+roughness = 1.0
 
 [sub_resource type="BoxMesh" id="bm12"]
 material = SubResource("pillow")
@@ -123,7 +189,14 @@ size = Vector3(1.6, 1.8, 1.6)
 size = Vector3(1.6, 1.8, 1.6)
 
 [sub_resource type="StandardMaterial3D" id="rug"]
-albedo_color = Color(0.25, 0.3, 0.55, 1)
+albedo_color = Color(0.75, 0.45, 0.45, 1)
+albedo_texture = ExtResource("t_dirty_carpet_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dirty_carpet_nor_gl")
+roughness_texture = ExtResource("t_dirty_carpet_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.3, 0.3, 0.3)
 
 [sub_resource type="BoxMesh" id="bm14"]
 material = SubResource("rug")
@@ -290,6 +363,7 @@ collision_mask = 0
 shape = SubResource("bs11")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Bed"]
+visible = false
 mesh = SubResource("bm11")
 
 [node name="Pillow" type="StaticBody3D" parent="Build"]
@@ -301,6 +375,7 @@ collision_mask = 0
 shape = SubResource("bs12")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Pillow"]
+visible = false
 mesh = SubResource("bm12")
 
 [node name="Nightstand" type="StaticBody3D" parent="Build"]
@@ -312,6 +387,7 @@ collision_mask = 0
 shape = SubResource("bs13")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Nightstand"]
+visible = false
 mesh = SubResource("bm13")
 
 [node name="Rug" type="MeshInstance3D" parent="Build"]
@@ -372,16 +448,16 @@ message = "Soğuk bir baş selamı… Oda 1 tamam."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)
-light_color = Color(0.7, 0.75, 1, 1)
-light_energy = 0.5
+light_color = Color(0.55, 0.62, 1, 1)
+light_energy = 0.3
 shadow_enabled = true
 
 [node name="Lamp" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8.5, 3, 1.8)
 light_color = Color(1, 0.8, 0.55, 1)
-light_energy = 2.0
+light_energy = 0.6
 omni_range = 10
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="CageGlow" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 2, 3)
@@ -395,7 +471,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 9.5, 5, 0)
 light_color = Color(1, 0.8, 0.55, 1)
 light_energy = 1.5
 omni_range = 12
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("7_kaya")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 2)
@@ -406,3 +482,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 0.15, 3)
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.7071, 0.7071, -0, -0.7071, 0.7071, 1.5, 15, 14)
 fov = 60
+
+[node name="Decor" parent="." instance=ExtResource("9_decor")]
+
+[node name="CabinetModel" parent="Wardrobe" instance=ExtResource("m_cabinet")]
+transform = Transform3D(-2.6, 0, 0, 0, 1.9, 0, 0, 0, -1.45, 0, 0.853, 0)
+
+[node name="BodyMesh" parent="Wardrobe" index="0"]
+visible = false
+
+[editable path="Wardrobe"]
