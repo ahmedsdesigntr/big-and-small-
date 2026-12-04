@@ -18,24 +18,27 @@ const FALL_LIMIT := -10.0           ## below this height the character respawns
 const TURN_SPEED := 12.0            ## how fast the body turns to face where it walks
 const RUN_FACTOR := 1.6             ## speed while running (R2 / L3)
 const CROUCH_FACTOR := 0.4          ## speed while crouching (L1)
-const DEATH_TIME := 1.2             ## seconds of the death pose before the room restarts
+const DEATH_TIME := 1.2             ## shortest wait before the room restarts after a death
+const DEATH_HOLD := 0.5             ## extra seconds on the last frame of the death animation
 ## PS button -> action name. Cross = A, Circle = B, Square = X, Triangle = Y in Godot's naming.
 ## Touchpad (restart) and Options (pause) are handled by main.gd for both players.
 ## Held, not pressed: L1 = crouch, R2 or L3 = run (see crouching() / running()).
+## Share (Create on PS5): this player gives up and dies; the room starts over after the death animation.
 const BUTTONS := {
 	JOY_BUTTON_A: "jump",
 	JOY_BUTTON_B: "action",
 	JOY_BUTTON_X: "use",
 	JOY_BUTTON_Y: "gesture",
+	JOY_BUTTON_BACK: "die",
 	JOY_BUTTON_RIGHT_SHOULDER: "back",
 }
 const KEYS := [
 	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S,
 		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F, "gesture": KEY_R,
-		"crouch": KEY_C, "run": KEY_SHIFT},
+		"crouch": KEY_C, "run": KEY_SHIFT, "die": KEY_K},
 	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN,
 		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH, "gesture": KEY_M,
-		"crouch": KEY_N, "run": KEY_B},
+		"crouch": KEY_N, "run": KEY_B, "die": KEY_O},
 ]
 
 ## While frozen the body ignores the stick and jump (Lira's body while her spirit is out).
@@ -65,7 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.device == device and event.pressed:
 		button = BUTTONS.get(event.button_index, "")
 	elif event is InputEventKey and event.pressed and not event.echo and device < KEYS.size():
-		for name: String in ["jump", "action", "back", "use", "gesture"]:
+		for name: String in ["jump", "action", "back", "use", "gesture", "die"]:
 			if event.physical_keycode == KEYS[device][name]:
 				button = name
 	if button != "":
@@ -82,6 +85,8 @@ func _on_button(button: String) -> void:
 		get_tree().call_group("usable", "try_use", self)
 	elif button == "gesture" and not frozen:
 		get_tree().call_group("exit", "gesture", self)
+	elif button == "die":
+		die()
 
 
 ## The exit gesture (nod / fist bump / high five).
@@ -143,13 +148,22 @@ func die() -> void:
 	if anim:
 		anim.die()
 	Input.start_joy_vibration(device, 0.8, 0.8, 0.4)
-	await get_tree().create_timer(DEATH_TIME, false).timeout
+	await get_tree().create_timer(death_wait(), false).timeout
 	if not is_inside_tree():
 		return
 	if get_tree().get_nodes_in_group("hud").is_empty():
 		_revive_here()  # no game around it (test rooms): just start over at the spawn
 	else:
 		get_tree().call_group("hud", "restart_room", Settings.t("fell"))
+
+
+## How long a death plays before the room starts over: the whole death animation, then a short hold.
+func death_wait() -> float:
+	var model := get_node_or_null("Model")
+	var player: AnimationPlayer = model.find_child("AnimationPlayer", true, false) if model else null
+	if player and player.has_animation("dead"):
+		return maxf(DEATH_TIME, player.get_animation("dead").length + DEATH_HOLD)
+	return DEATH_TIME
 
 
 func _revive_here() -> void:

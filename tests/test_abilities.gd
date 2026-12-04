@@ -18,6 +18,7 @@ func _initialize() -> void:
 	await _flaps()
 	await _glide_and_updraft()
 	await _run_crouch_press()
+	await _give_up()
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 
@@ -154,6 +155,41 @@ func _run_crouch_press() -> void:
 	lira._on_button("use")
 	await _frames(2)
 	_check("pulling a lever plays the press animation", lira.get_node("Animator")._one_shot == "press_button")
+
+
+## Share (Create): that player dies, the whole death animation plays, then the room starts over.
+func _give_up() -> void:
+	var r := await _room(0)
+	var kaya = r.get_node("Kaya")
+	var lira = r.get_node("Lira")
+	var anim: AnimationPlayer = kaya.get_node("Model").find_child("AnimationPlayer", true, false)
+	var e := InputEventJoypadButton.new()
+	e.button_index = JOY_BUTTON_BACK
+	e.device = 0
+	e.pressed = true
+	Input.parse_input_event(e)
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
+	await _frames(10)
+	_check("Share on controller 1: Kaya dies, Lira doesn't", kaya.dead and not lira.dead)
+	_check("Kaya's death animation plays", String(anim.current_animation).begins_with("dead"))
+	var wait: float = kaya.death_wait()
+	_check("the room waits for the whole death animation (%.1f s)" % wait, wait >= anim.get_animation("dead").length)
+	await _frames(int((wait - 0.4) * 60))
+	_check("the room doesn't restart before the animation ends", main.room == r)
+	for i in 90:
+		await physics_frame
+		if main.room != r:
+			break
+	_check("after the death animation the room starts over", main.room != r and is_instance_valid(main.room))
+	r = main.room
+	await _frames(10)
+	_key(KEY_O, true)
+	await _frames(2)
+	_key(KEY_O, false)
+	await _frames(5)
+	_check("O on the keyboard: Lira gives up", r.get_node("Lira").dead and not r.get_node("Kaya").dead)
 
 
 func _speed_with(p: Node3D, keys: Array) -> float:

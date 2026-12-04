@@ -141,8 +141,11 @@ func _room_4(r: Node3D) -> void:
 	_check("4: a fragile tile collapses under Kaya", not r.get_node("Tile41").visible)
 	await _frames(40)
 	_check("4: Kaya falls into the pit and dies", kaya.dead)
-	await _frames(90)
-	_check("4: after the death pose the room starts over", main.room != r and is_instance_valid(main.room))
+	for i in 240:
+		await physics_frame
+		if main.room != r:
+			break
+	_check("4: after the death animation the room starts over", main.room != r and is_instance_valid(main.room))
 
 
 func _room_5(r: Node3D) -> void:

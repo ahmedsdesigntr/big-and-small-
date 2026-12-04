@@ -36,6 +36,7 @@ Oyun içinde:
 | İt | Ağır şeylere doğru yürü | (itemez) |
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
+| Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
@@ -63,7 +64,7 @@ Test odasında denenecekler:
 - Kaya tarafındaki parlayan taş yalnız Lira'nın ruhu dışarıdayken görünür (ruh gözü).
 - Ruh 5 saniye sürer, 8 m'ye kadar gider ve gövdenin 3 m üstüne kadar çıkabilir (Lira'nın kendi erişimi kadar: fırlatma/omuz bulmacaları bozulmaz). Lira'nın bedeni bir duvarın içine ya da zemini olmayan havaya sıçramaz.
 
-Ölme: çukura ya da boşluğa düşen karakter ölme pozuna geçer, 1,2 sn sonra oda baştan başlar (planda can yok).
+Ölme: çukura ya da boşluğa düşen (ya da Share'e basan) karakter ölüm animasyonunu baştan sona oynatır (Kaya ~3 sn, Lira ~2,4 sn), sonra oda baştan başlar (planda can yok).
 Kol çekerken ve sayfa alırken karakter "düğmeye basma" animasyonunu oynatır.
 Oyun açılınca ekranda hangi kolun hangi karaktere bağlı olduğu yazar ("kol yok, klavye" yazıyorsa Godot o kolu görmüyor).
 Animasyon kodundaki eski klavye test tuşları (B, O, C, K, Shift) kapalı; ikinizi birden etkilemiyorlar.
