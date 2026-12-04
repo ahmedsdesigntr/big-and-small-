@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+
+[sub_resource type="StandardMaterial3D" id="tile"]
+albedo_color = Color(0.62, 0.6, 0.55, 1)
+
+[sub_resource type="StandardMaterial3D" id="rune"]
+albedo_color = Color(0.4, 0.85, 1, 1)
+emission_enabled = true
+emission = Color(0.4, 0.85, 1, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="BoxMesh" id="M_BodyMesh_0"]
+material = SubResource("tile")
+size = Vector3(3, 0.3, 3)
+
+[sub_resource type="BoxShape3D" id="S_BodyShape_1"]
+size = Vector3(3, 0.3, 3)
+[sub_resource type="BoxMesh" id="M_Rune"]
+material = SubResource("rune")
+size = Vector3(2, 0.04, 2)
+
+[node name="SafeTile" type="StaticBody3D"]
+collision_layer = 5
+collision_mask = 0
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("M_BodyMesh_0")
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("S_BodyShape_1")
+
+[node name="Rune" type="MeshInstance3D" parent="." groups=["spirit_only"]]
+visible = false
+mesh = SubResource("M_Rune")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)

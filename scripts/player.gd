@@ -8,7 +8,7 @@ extends CharacterBody3D
 @export var device := 0
 @export var speed := 4.0            ## metres per second
 @export var jump_height := 1.0      ## metres
-@export var can_push_heavy := false ## Kaya: true. Pushes "pushable" pieces (wardrobe, crates)
+@export var can_push_heavy := false ## Kaya: true. Pushes crates, counts as "heavy"
 @export var camera_distance := 4.0  ## metres the split-screen camera sits behind
 @export var focus_height := 1.0     ## the camera looks at this height above the feet
 
@@ -41,6 +41,8 @@ var _jump_queued := false
 func _ready() -> void:
 	_spawn = global_position
 	add_to_group("player")
+	if can_push_heavy:
+		add_to_group("heavy")  # presses heavy plates, breaks fragile floors
 
 
 func _unhandled_input(event: InputEvent) -> void:

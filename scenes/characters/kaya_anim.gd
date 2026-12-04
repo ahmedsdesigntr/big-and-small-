@@ -21,6 +21,7 @@ const JUMP_KEYS := [KEY_SPACE, KEY_ENTER]
 @export var debug_keys := true        ## B / O / C / K / Shift test keys; turn off for the real game
 
 @onready var _body := get_parent() as CharacterBody3D
+@onready var _size: float = _body.get_node("Model").scale.x  ## the model is scaled up to 5 m; strides grow with it
 @onready var _anim: AnimationPlayer = _body.get_node("Model").find_child("AnimationPlayer", true, false)
 
 var _names := {}          ## "walk" -> real animation name in the glb
@@ -133,9 +134,9 @@ func _physics_process(_delta: float) -> void:
 	_play(want)
 	match want:
 		"walk":
-			_anim.speed_scale = horizontal / WALK_STRIDE
+			_anim.speed_scale = horizontal / (WALK_STRIDE * _size)
 		"run":
-			_anim.speed_scale = horizontal / RUN_STRIDE
+			_anim.speed_scale = horizontal / (RUN_STRIDE * _size)
 		_:
 			_anim.speed_scale = 1.0
 

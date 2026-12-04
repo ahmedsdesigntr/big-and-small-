@@ -5,23 +5,24 @@
 [ext_resource type="Script" path="res://scenes/characters/kaya_anim.gd" id="3_anim"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_kaya"]
-radius = 0.8
-height = 3.0
+radius = 1.3
+height = 5.0
 
 [node name="Kaya" type="CharacterBody3D"]
 script = ExtResource("1_player")
 device = 0
 speed = 3.0
-jump_height = 0.5
+jump_height = 1.0
 can_push_heavy = true
-camera_distance = 6.5
-focus_height = 2.6
+camera_distance = 10.0
+focus_height = 4.5
 
 [node name="Collision" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 shape = SubResource("CapsuleShape3D_kaya")
 
 [node name="Model" parent="." instance=ExtResource("2_kaya")]
+transform = Transform3D(1.634, 0, 0, 0, 1.634, 0, 0, 0, 1.634, 0, 0, 0)
 
 [node name="Animator" type="Node" parent="."]
 script = ExtResource("3_anim")

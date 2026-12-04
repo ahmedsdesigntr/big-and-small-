@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/parts/crystal.gd" id="1_s"]
+
+[sub_resource type="StandardMaterial3D" id="crystal"]
+albedo_color = Color(0.7, 0.3, 1, 1)
+emission_enabled = true
+emission = Color(0.7, 0.3, 1, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="BoxMesh" id="M_BodyMesh_0"]
+material = SubResource("crystal")
+size = Vector3(0.8, 1.6, 0.8)
+
+[sub_resource type="BoxShape3D" id="S_BodyShape_1"]
+size = Vector3(0.8, 1.6, 0.8)
+
+[node name="Crystal" type="StaticBody3D"]
+script = ExtResource("1_s")
+collision_layer = 1
+collision_mask = 0
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("M_BodyMesh_0")
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("S_BodyShape_1")

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/parts/cracked.gd" id="1_s"]
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.22, 0.23, 0.26, 1)
+metallic = 0.8
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="M_BodyMesh_0"]
+material = SubResource("iron")
+size = Vector3(1.2, 0.8, 0.8)
+
+[sub_resource type="BoxShape3D" id="S_BodyShape_1"]
+size = Vector3(1.2, 0.8, 0.8)
+
+[node name="CrackedBox" type="StaticBody3D"]
+script = ExtResource("1_s")
+collision_layer = 1
+collision_mask = 0
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("M_BodyMesh_0")
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("S_BodyShape_1")

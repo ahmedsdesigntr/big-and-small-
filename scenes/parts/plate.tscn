@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/parts/plate.gd" id="1_s"]
+
+[sub_resource type="StandardMaterial3D" id="plate"]
+albedo_color = Color(0.7, 0.6, 0.3, 1)
+metallic = 0.6
+
+[sub_resource type="BoxMesh" id="M_PadMesh_1"]
+material = SubResource("plate")
+size = Vector3(2.4, 0.15, 2.4)
+
+[sub_resource type="BoxShape3D" id="S_Zone_2"]
+size = Vector3(2.4, 1, 2.4)
+
+[node name="Plate" type="Area3D"]
+script = ExtResource("1_s")
+
+[node name="Pad" type="Node3D" parent="."]
+
+[node name="PadMesh" type="MeshInstance3D" parent="Pad"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, 0)
+mesh = SubResource("M_PadMesh_1")
+
+[node name="Zone" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("S_Zone_2")

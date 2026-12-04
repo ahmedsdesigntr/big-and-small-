@@ -11,7 +11,7 @@ signal spirit_changed(is_out: bool)
 const SPIRIT_SPEED := 8.0
 const SPIRIT_RANGE := 8.0       ## metres from the body, sideways
 const SPIRIT_TIME := 4.0        ## seconds
-const SPIRIT_LIFT := 0.6        ## the spirit floats this much above the body's feet
+const SPIRIT_LIFT := 0.3        ## the spirit floats this much above the body's feet
 const IRON_MASK := 4            ## physics layer 3 = iron and room walls: the spirit can't pass
 const LAND_LIFT := 0.1          ## body lands a little above the spot, then falls onto it
 
@@ -76,7 +76,7 @@ func jump_to_spirit() -> bool:
 ## While the spirit is out, her camera follows the spirit.
 func camera_focus() -> Vector3:
 	if frozen:
-		return spirit.global_position + Vector3.UP * 0.4
+		return spirit.global_position + Vector3.UP * 0.2
 	return super()
 
 
@@ -125,7 +125,7 @@ func _make_spirit() -> CharacterBody3D:
 
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = 0.3
+	sphere.radius = 0.15
 	shape.shape = sphere
 	s.add_child(shape)
 

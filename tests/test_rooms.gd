@@ -1,0 +1,205 @@
+extends SceneTree
+## Headless check of all 7 rooms through the real game scene. From the project folder:
+##   <godot console exe> --headless --path . --script res://tests/test_rooms.gd
+## Moves that Person 1 hasn't built yet (throw, ground pound, brace, shoulder, glide) are
+## stood in for by calling the pieces directly (smash(), hold(), teleporting Lira).
+
+var _failed := 0
+var main
+
+
+func _initialize() -> void:
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await _frames(5)
+	for i in 7:
+		main.load_room(i)
+		await _frames(20)
+		_check("room %d: cameras, players, exit" % (i + 1),
+				main.room.has_node("RoomCamera") and main.room.has_node("Kaya") and main.room.has_node("Lira"))
+		await call("_room_%d" % (i + 1), main.room)
+	main.set_split_screen(true)
+	await _frames(5)
+	_check("split screen makes two player cameras", main.find_child("KayaCamera", true, false) != null and main.find_child("LiraCamera", true, false) != null)
+	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
+	quit(1 if _failed else 0)
+
+
+func _room_1(r: Node3D) -> void:
+	var kaya = r.get_node("Kaya")
+	var lira = r.get_node("Lira")
+	var wardrobe: Node3D = r.get_node("Wardrobe")
+	_check("1: cage holds Lira", lira.move_and_collide(Vector3(0, 0, 2), true) != null)
+	var z0 := wardrobe.global_position.z
+	kaya.global_position = Vector3(4.9, 0.1, 3.0)
+	await _hold(KEY_W, 120)
+	_check("1: Kaya pushes the wardrobe off the door", wardrobe.global_position.z < z0 - 2.5)
+	lira.send_spirit()
+	lira.spirit.global_position = Vector3(5.2, 0.3, 4.5)
+	_check("1: spirit passes the barred vent", lira.spirit.move_and_collide(Vector3(2, 0, 0), true) == null)
+	lira.spirit.global_position = Vector3(7.5, 0.3, 4.5)
+	_check("1: Lira's body follows through the vent", lira.jump_to_spirit())
+	lira.global_position = Vector3(7.0, 0.1, 2.6)
+	await _frames(3)
+	lira._on_button("use")
+	await _frames(60)
+	_check("1: lever opens the door", r.get_node("Door").is_open)
+	await _finish(r, Vector3(-8, 0.1, 1.8), Vector3(10, 0.1, 4))
+
+
+func _room_2(r: Node3D) -> void:
+	var lira = r.get_node("Lira")
+	_check("2: the right book has a hidden rune", not r.get_node("BookRune").visible)
+	lira.global_position = Vector3(-5.5, 7.1, -6.4)   # stands in for Kaya's throw
+	await _frames(3)
+	lira._on_button("use")
+	await _frames(40)
+	_check("2: a wrong book opens nothing", not r.get_node("HiddenDoor").is_open)
+	lira.global_position = Vector3(-3, 7.1, -6.4)
+	await _frames(3)
+	lira._on_button("use")
+	await _frames(60)
+	_check("2: the right book opens the hidden door", r.get_node("HiddenDoor").is_open)
+	await _finish(r, Vector3(12, 0.1, -2.5), Vector3(10, 0.1, 3))
+
+
+func _room_3(r: Node3D) -> void:
+	var shafts := [r.get_node("Shaft0"), r.get_node("Shaft1"), r.get_node("Shaft2")]
+	_check("3: all three shafts start blocked", shafts.all(func(s): return s.blocked))
+	r.get_node("ShaftCrateA").global_position = Vector3(-3, 0.1, 3)
+	r.get_node("ShaftRubble").smash()   # stands in for the ground pound
+	await _frames(5)
+	_check("3: moving the crate and smashing the rubble opens two shafts", not shafts[0].blocked and not shafts[1].blocked)
+	var lira = r.get_node("Lira")
+	lira.global_position = Vector3(10, 11.1, -1)
+	await _frames(3)
+	lira._on_button("use")
+	await _frames(150)
+	var hit = r.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(Vector3(-9.5, 20, 1.5), Vector3(-9.5, -5, 1.5)))
+	_check("3: the lever lowers the bridge into the stair gap", not hit.is_empty() and absf(hit.position.y - 3.6) < 0.6)
+	await _finish(r, Vector3(5, 8.1, -6.5), Vector3(8.5, 8.1, -6))
+
+
+func _room_4(r: Node3D) -> void:
+	var kaya = r.get_node("Kaya")
+	var lira = r.get_node("Lira")
+	lira.global_position = Vector3(-7.5, 0.2, 0)
+	await _frames(20)
+	_check("4: Lira stands on a fragile tile", r.get_node("Tile01").visible and lira.global_position.y > -0.5)
+	lira.global_position = Vector3(-3, 0.1, 6.5)
+	kaya.global_position = Vector3(4.5, 0.3, 3)
+	await _frames(20)
+	_check("4: a rune tile holds Kaya", kaya.global_position.y > -0.5)
+	kaya.global_position = Vector3(-4.5, 0.3, 0)
+	await _frames(10)
+	_check("4: a fragile tile collapses under Kaya", not r.get_node("Tile11").visible)
+	await _frames(60)
+	r.get_node("CrackedPots").smash()   # stands in for the ground pound
+	lira.global_position = Vector3(13, 0.1, 4.5)
+	await _frames(10)
+	_check("4: Lira is too light for the heavy plate", not r.get_node("GardenGate").is_open)
+	lira.global_position = Vector3(12, 0.1, -6)
+	await _frames(10)
+	r.get_node("Crate").global_position = Vector3(13, 0.1, 4.5)   # stands in for Kaya pushing it
+	await _frames(60)
+	_check("4: a crate on the heavy plate opens the garden gate", r.get_node("GardenGate").is_open)
+	await _finish(r, Vector3(17.5, 0.1, 0), Vector3(19, 0.1, 5.5))
+
+
+func _room_5(r: Node3D) -> void:
+	var lira = r.get_node("Lira")
+	var g1 = r.get_node("Gate1")
+	var g2 = r.get_node("Gate2")
+	lira.global_position = Vector3(-6.5, 0.1, 0)
+	lira.send_spirit()
+	lira.spirit.global_position = Vector3(-6.5, 0.3, 0)
+	_check("5: iron stops the spirit", lira.spirit.move_and_collide(Vector3(3, 0, 0), true) != null)
+	lira.recall_spirit()
+	g1.hold()
+	await _frames(40)
+	_check("5: held gate lets Lira under", lira.move_and_collide(Vector3(3, 0, 0), true) == null)
+	g2.hold()
+	g2.release()
+	await _frames(40)
+	_check("5: a released gate drops again", not g2.is_open)
+	lira.global_position = Vector3(7.5, 0.1, -8.6)
+	await _frames(3)
+	lira._on_button("use")
+	g2.release()
+	await _frames(40)
+	_check("5: the side-room lever locks gate 2 open", g2.is_open)
+	await _finish(r, Vector3(11.5, 0.1, 0), Vector3(12, 0.1, 1.5))
+
+
+func _room_6(r: Node3D) -> void:
+	var lira = r.get_node("Lira")
+	lira.global_position = Vector3(-2.4, 4.0, -0.8)
+	await _frames(3)
+	lira._on_button("use")
+	_check("6: the high lever is out of Lira's reach alone", not r.get_node("Bookcase").is_open)
+	lira.global_position = Vector3(-1.0, 5.0, -0.8)   # stands in for riding on Kaya's shoulder
+	await _frames(3)
+	lira._on_button("use")
+	await _frames(60)
+	_check("6: shoulder lever slides the bookcase", r.get_node("Bookcase").is_open)
+	_check("6: the page hides inside the iron box", not r.get_node("Page").visible)
+	lira.global_position = Vector3(9, 0.1, -5.6)
+	await _frames(3)
+	lira._on_button("use")
+	await _frames(60)
+	_check("6: Lira's lever opens Kaya's door", r.get_node("Door").is_open)
+	r.get_node("SealBox").smash()   # stands in for the ground pound
+	await _frames(2)
+	_check("6: smashing the box shows the page", r.get_node("Page").visible)
+	await _finish(r, Vector3(13, 0.1, -3), Vector3(15, 0.1, 4))
+
+
+func _room_7(r: Node3D) -> void:
+	var shield: Node3D = r.get_node("Shield")
+	r.get_node("CrystalFloor").smash()
+	r.get_node("CrystalHigh").smash()
+	_check("7: shield holds while a crystal is left", shield.visible)
+	var lira = r.get_node("Lira")
+	lira.global_position = Vector3(-11, 0.1, 0)
+	await _frames(3)
+	lira._on_button("use")
+	_check("7: three broken crystals drop the shield", not shield.visible)
+
+
+## Take the page, then put both players in the exit.
+func _finish(r: Node3D, page_spot: Vector3, exit_spot: Vector3) -> void:
+	var lira = r.get_node("Lira")
+	var kaya = r.get_node("Kaya")
+	lira.global_position = page_spot
+	await _frames(3)
+	lira._on_button("use")
+	kaya.global_position = exit_spot + Vector3(-1.2, 0.1, 0)
+	lira.global_position = exit_spot + Vector3(1.2, 0.1, 0)
+	await _frames(10)
+	_check("%s: page taken, both at the exit end the room" % r.name, r.get_node("Exit").done)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _hold(key: Key, frames: int) -> void:
+	_key(key, true)
+	await _frames(frames)
+	_key(key, false)
+	await _frames(20)
+
+
+func _key(key: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = key
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _check(what: String, ok: bool) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok:
+		_failed += 1

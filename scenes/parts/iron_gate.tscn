@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/parts/iron_gate.gd" id="1_s"]
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.22, 0.23, 0.26, 1)
+metallic = 0.8
+roughness = 0.4
+
+[sub_resource type="BoxShape3D" id="S_Shape_0"]
+size = Vector3(8, 7, 0.4)
+
+[sub_resource type="BoxMesh" id="M_Bar0_1"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar1_2"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar2_3"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar3_4"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar4_5"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar5_6"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar6_7"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar7_8"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar8_9"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar9_10"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar10_11"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar11_12"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar12_13"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_Bar13_14"]
+material = SubResource("iron")
+size = Vector3(0.15, 7, 0.15)
+
+[sub_resource type="BoxMesh" id="M_RailTop_15"]
+material = SubResource("iron")
+size = Vector3(8, 0.3, 0.3)
+
+[sub_resource type="BoxMesh" id="M_RailMid_16"]
+material = SubResource("iron")
+size = Vector3(8, 0.3, 0.3)
+
+[node name="IronGate" type="AnimatableBody3D"]
+script = ExtResource("1_s")
+collision_layer = 5
+collision_mask = 0
+sync_to_physics = false
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+shape = SubResource("S_Shape_0")
+
+[node name="Bar0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.90, 3.5, 0)
+mesh = SubResource("M_Bar0_1")
+
+[node name="Bar1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.30, 3.5, 0)
+mesh = SubResource("M_Bar1_2")
+
+[node name="Bar2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.70, 3.5, 0)
+mesh = SubResource("M_Bar2_3")
+
+[node name="Bar3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.10, 3.5, 0)
+mesh = SubResource("M_Bar3_4")
+
+[node name="Bar4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.50, 3.5, 0)
+mesh = SubResource("M_Bar4_5")
+
+[node name="Bar5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.90, 3.5, 0)
+mesh = SubResource("M_Bar5_6")
+
+[node name="Bar6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.30, 3.5, 0)
+mesh = SubResource("M_Bar6_7")
+
+[node name="Bar7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.30, 3.5, 0)
+mesh = SubResource("M_Bar7_8")
+
+[node name="Bar8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.90, 3.5, 0)
+mesh = SubResource("M_Bar8_9")
+
+[node name="Bar9" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.50, 3.5, 0)
+mesh = SubResource("M_Bar9_10")
+
+[node name="Bar10" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.10, 3.5, 0)
+mesh = SubResource("M_Bar10_11")
+
+[node name="Bar11" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.70, 3.5, 0)
+mesh = SubResource("M_Bar11_12")
+
+[node name="Bar12" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.30, 3.5, 0)
+mesh = SubResource("M_Bar12_13")
+
+[node name="Bar13" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.90, 3.5, 0)
+mesh = SubResource("M_Bar13_14")
+
+[node name="RailTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.85, 0)
+mesh = SubResource("M_RailTop_15")
+
+[node name="RailMid" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+mesh = SubResource("M_RailMid_16")

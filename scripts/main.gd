@@ -1,46 +1,64 @@
 extends Node
-## The game: loads a room and splits the screen. Left half follows Kaya, right half Lira.
-## Both halves look into the same 3D world (sub-viewports share the main window's world).
-## Also the on-screen card for clues and messages: call_group("hud", "show_card", text).
+## The game: loads the rooms in order, counts pages, shows cards, and runs the camera.
+## Two camera modes (Tab switches while playing):
+##   fixed: each room's own RoomCamera, both players on one screen (the plan's view)
+##   split: the screen splits, each player gets a camera behind them (camera_rig.gd)
+## Walls in the group "cutaway" (the side facing the fixed camera) are hidden in fixed mode.
+## Test keys while playing: 1-7 jump to that room.
+# shortcut: this is a minimal GameManager; Person 2's GameManager (fades, page drawings, voice, menus) replaces it.
 
-@export var room_scene: PackedScene
+const ROOMS := [
+	"res://scenes/rooms/room_01.tscn",  # bedroom
+	"res://scenes/rooms/room_02.tscn",  # library
+	"res://scenes/rooms/room_03.tscn",  # courtyard (interlude)
+	"res://scenes/rooms/room_04.tscn",  # greenhouse
+	"res://scenes/rooms/room_05.tscn",  # iron gallery
+	"res://scenes/rooms/room_06.tscn",  # Mavren's study
+	"res://scenes/rooms/room_07.tscn",  # ballroom
+]
+const CARD_TIME := 6.0
+const NEXT_ROOM_DELAY := 3.0
 
-const CARD_TIME := 5.0
+@export var split_screen := false
+@export var start_room := 0
+@export var debug_keys := true
 
 var room: Node3D
+var room_index := 0
+var pages: Array[int] = []
+var _screens: CanvasLayer
 var _card: Label
 var _card_left := 0.0
 
 
 func _ready() -> void:
 	add_to_group("hud")
-	room = room_scene.instantiate()
+	_make_card()
+	load_room(start_room)
+
+
+func load_room(index: int) -> void:
+	if room:
+		room.queue_free()
+		remove_child(room)
+	room_index = clampi(index, 0, ROOMS.size() - 1)
+	room = load(ROOMS[room_index]).instantiate()
 	add_child(room)
+	var exit := room.get_node_or_null("Exit")
+	if exit:
+		exit.completed.connect(_on_room_done)
+	_apply_camera()
 
-	var screens := CanvasLayer.new()
-	add_child(screens)
-	var split := HBoxContainer.new()
-	split.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	split.add_theme_constant_override("separation", 6)
-	split.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screens.add_child(split)
-	for player_name in ["Kaya", "Lira"]:
-		split.add_child(_make_screen(room.get_node(player_name)))
 
-	var top := CanvasLayer.new()
-	top.layer = 2
-	add_child(top)
-	_card = Label.new()
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_card.offset_bottom = -60
-	_card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card.add_theme_font_size_override("font_size", 34)
-	_card.add_theme_color_override("font_outline_color", Color.BLACK)
-	_card.add_theme_constant_override("outline_size", 10)
-	_card.visible = false
-	top.add_child(_card)
+func set_split_screen(on: bool) -> void:
+	split_screen = on
+	_apply_camera()
+
+
+func page_found(number: int, text: String) -> void:
+	if number not in pages:
+		pages.append(number)
+	show_card("Sayfa %d/6\n%s" % [number, text])
 
 
 func show_card(text: String) -> void:
@@ -59,6 +77,45 @@ func _process(delta: float) -> void:
 		_card.visible = _card_left > 0.0
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if event.physical_keycode == KEY_TAB:
+		set_split_screen(not split_screen)
+	elif debug_keys and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_7:
+		load_room(event.physical_keycode - KEY_1)
+
+
+func _on_room_done() -> void:
+	var done_room := room
+	await get_tree().create_timer(NEXT_ROOM_DELAY).timeout
+	if room == done_room and room_index + 1 < ROOMS.size():  # not if someone jumped rooms meanwhile
+		load_room(room_index + 1)
+
+
+func _apply_camera() -> void:
+	if _screens:
+		_screens.queue_free()
+		_screens = null
+	for wall in get_tree().get_nodes_in_group("cutaway"):
+		wall.visible = split_screen
+	var room_cam: Camera3D = room.get_node("RoomCamera")
+	room_cam.current = not split_screen
+	if not split_screen:
+		for player_name in ["Kaya", "Lira"]:
+			room.get_node(player_name).view_yaw = room_cam.global_rotation.y
+		return
+	_screens = CanvasLayer.new()
+	add_child(_screens)
+	var split := HBoxContainer.new()
+	split.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	split.add_theme_constant_override("separation", 6)
+	split.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screens.add_child(split)
+	for player_name in ["Kaya", "Lira"]:
+		split.add_child(_make_screen(room.get_node(player_name)))
+
+
 func _make_screen(player: CharacterBody3D) -> SubViewportContainer:
 	var box := SubViewportContainer.new()
 	box.stretch = true
@@ -71,3 +128,22 @@ func _make_screen(player: CharacterBody3D) -> SubViewportContainer:
 	rig.target = player
 	view.add_child(rig)
 	return box
+
+
+func _make_card() -> void:
+	var top := CanvasLayer.new()
+	top.layer = 2
+	add_child(top)
+	_card = Label.new()
+	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card.offset_bottom = -50
+	_card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card.custom_minimum_size.x = 1400
+	_card.add_theme_font_size_override("font_size", 30)
+	_card.add_theme_color_override("font_outline_color", Color.BLACK)
+	_card.add_theme_constant_override("outline_size", 10)
+	_card.visible = false
+	top.add_child(_card)

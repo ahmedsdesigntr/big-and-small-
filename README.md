@@ -1,7 +1,7 @@
 # big-and-small-
 game jam oyunumuz marajel takimi
 
-**Giant & Fairy (Dev ve Peri)**: 2 kişilik co-op 3D bulmaca oyunu. Savaştaki iki ırktan Dev Kaya ve Peri Lira, Mavren'in villasına kilitlenir; kaçmak ve savaşı bitirmek için birlikte çalışmak zorundadırlar.
+**Giant & Fairy (Dev ve Peri)**: 2 kişilik co-op 3D bulmaca oyunu. Doğuştan düşman Dev Kaya ve Peri Lira, Mavren'in büyülü evine kilitlenir; kaçmak için birlikte çalışıp eski bir kitabın 6 kayıp sayfasını bulmaları gerekir.
 
 Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev listeleri): https://claude.ai/artifact/Vo4p1ajKkFG7Lci8U4U2kt
 
@@ -10,12 +10,16 @@ Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev list
 1. **Godot 4.7.2**'yi kurun (standart sürüm, .NET değil); hepimiz **aynı** sürümde olmalıyız: https://godotengine.org/download
 2. `git clone https://github.com/ahmedsdesigntr/big-and-small-.git`
 3. Godot Project Manager → **Import** → klonlanan klasördeki `project.godot` dosyasını seçin.
-4. **F5**'e basın. Oyun bölünmüş ekranda 1. aşamayla (kilitli yatak odası) açılır: sol yarı Kaya, sağ yarı Lira.
-   Eski test odası için `scenes/rooms/room_00_test.tscn`'yi açıp **F6**'ya basın.
+4. **F5**'e basın. Oyun 1. odayla (kilitli yatak odası) açılır.
+
+Oyun içinde:
+- **Tab**: sabit oda kamerası ↔ bölünmüş ekran (her oyuncunun arkasında kendi kamerası). Takım hangisinin iyi olduğuna oynayarak karar verir.
+- **1–7**: o odaya atla (test için). Oda bitince oyun 3 saniye sonra sonraki odaya geçer.
+- Eski test odası: `scenes/rooms/room_00_test.tscn`'yi açıp **F6**.
 
 ## Kontroller
 
-| | Kaya, Dev (3D model) | Lira, Peri (mavi) |
+| | Kaya, Dev (5 m, 3D model) | Lira, Peri (0,5 m, parlayan mavi) |
 | --- | --- | --- |
 | Kol | 1. PS kolu | 2. PS kolu |
 | Yürü (kameranın baktığı yöne göre) | Sol çubuk / WASD | Sol çubuk / ok tuşları |
@@ -26,7 +30,19 @@ Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev list
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
 
-1. aşamanın çözümü: Lira ruhunu kafesin parmaklıklarından geçirip dışarı sıçrar. Kaya dolabı kapının önünden iter. Lira ruhunu soldaki parmaklıklı pencereden koridora geçirir, bedeni de oraya sıçrar ve kapının yanındaki kolu çeker. İpucu komodinin üstünde. İkisi koridordaki yeşil çıkışa girince aşama biter.
+## Odalar (plana göre, gri kutularla)
+
+| Dosya | Oda | Çözüm |
+| --- | --- | --- |
+| `room_01` | Kilitli yatak odası | Lira ruhla kafesten çıkar; Kaya dolabı kapıdan iter; Lira ruhla parmaklıklı menfezden koridora geçip kolu çeker; sayfa komodinde |
+| `room_02` | Kütüphane | Kaya Lira'yı 7 m'lik balkona fırlatır; 6 kitaptan rünü olanı (ruh gözüyle görünür) çekince gizli kapı açılır; sayfa gizli rafta |
+| `room_03` | Avlu (ara bölüm) | Alçak çıkıntılarda kanat; Kaya sandıkları iter, molozu yere vurur; Lira sıcak hava sütunlarıyla pencere çıkıntısına çıkıp köprüyü indirir; sayfa tablonun altında |
+| `room_04` | Sera | Çukurun üstündeki taşlardan yalnız rünlü olanlar Kaya'yı taşır; Kaya saksı duvarını yıkar; sandığı ağır plakaya iter, bahçe kapısı açılır; sayfa mezarlarda |
+| `room_05` | Demir galeri | Kaya 1. demir kapıyı tutar; 2. kapıyı tutarken Lira parmaklıklı yan odaya geçip kapıyı açık kilitleyen kolu çeker; sayfa sonda |
+| `room_06` | Mavren'in çalışma odası | 6 m'lik kol omuzdan çekilir, kitaplık kayar; Lira çukur + parmaklık yolundan masaya gider, Kaya'nın kapısını açar; Kaya demir kutuyu kırar, sayfa çıkar |
+| `room_07` | Balo salonu | 3 kristal (yerde, tavanda + sıcak hava, parmaklık arkasında) kırılınca İblis'in kalkanı iner. İblis şimdilik kırmızı bir kutu; avize ve 4 sıçrama noktası hazır |
+
+Henüz olmayan yetenekler (fırlatma, yere vurma, destek, omuz, kanat/süzülme, çıkış hareketi) 1. kişinin işi. Parçalar onları bekliyor: yere vurma `smash()`, destek `hold()/release()` çağırır; süzülme için Lira'da `is_gliding()` olmalı.
 
 Test odasında denenecekler:
 - Gri blok 1,5 m yüksekliğinde: Lira üstüne zıplayabilir, Kaya zıplayamaz.
@@ -51,18 +67,27 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i kapat
 | --- | --- |
 | `bars.tscn` | 3 m geniş, 2,5 m yüksek. Bedenler geçemez, Lira'nın ruhu geçer |
 | `iron_wall.tscn` | 3 m geniş, 2,5 m yüksek. Bedenleri ve ruhu durdurur |
-| `wardrobe.tscn` | Yalnız Kaya'nın itebildiği ağır dolap (`pushable.gd`; sandıklar için de kullanılır) |
-| `lever.tscn` | Kare ile çekilir, `toggled(true)` gönderir. `who`: "any", "Kaya" ya da "Lira" |
-| `door.tscn` | `trigger`'a bir kol bağlayın; kol çekilince açılır. `lift`: kaç metre kalkar (eksi: yere gömülür) |
-| `clue.tscn` | Kare ile alınır, `text` ekranda kart olarak çıkar |
-| `exit.tscn` | İkisi birden içine girince aşama biter, `message` ekranda çıkar |
+| `wardrobe.tscn`, `crate.tscn` | Ağır: yalnız Kaya iter. Ağır plakaya basar, kırılgan zemini çökertir; sandık sıcak hava bacasını tıkar |
+| `lever.tscn`, `book_lever.tscn` | Kare ile çekilir, `toggled(true)` gönderir. `who`: "any", "Kaya" ya da "Lira" |
+| `plate.tscn`, `plate_heavy.tscn` | Basılıyken `toggled(true)`. Ağır olana yalnız Kaya ya da sandık basabilir |
+| `door.tscn`, `bookcase.tscn` | `trigger`'a bir kol/plaka bağlayın; açılınca `open_offset` kadar kayar (kapı yere gömülür, kitaplık yana kayar) |
+| `iron_gate.tscn` | Bedeni ve ruhu durdurur. `hold()` / `release()` (Kaya'nın desteği); `trigger` gelirse açık kilitlenir |
+| `cracked_wall.tscn`, `rubble.tscn`, `cracked_box.tscn` | Yere vurma `smash()` çağırınca kırılır |
+| `fragile_floor.tscn`, `safe_tile.tscn` | Kırılgan taş Kaya'nın altında çöker, 3 sn sonra geri gelir. Sağlam taşın rünü yalnız ruh gözüyle görünür |
+| `rune.tscn` | Yalnız Lira'nın ruhu dışarıdayken görünen işaret |
+| `tunnel_wall.tscn` | 0,8 m'lik delikli duvar: Lira geçer, Kaya geçemez |
+| `shaft.tscn` | Sıcak hava bacası, `height` kadar yükseltir; üstünde sandık/moloz varken çalışmaz |
+| `page.tscn` | Kitabın sayfası: Kare ile alınır, `number` ve `text` ekrana gelir. `revealed_by`: kırılınca görünür |
+| `exit.tscn` | `page` alınmışsa ve ikisi birden içindeyse oda biter |
+| `crystal.tscn`, `shield.gd` | Kristal kırılınca (yere vurma ya da Kare) `toggled`; kalkan bütün kristalleri bekler |
+| `pit.gd` | Çukurun dibi: düşen başlangıç noktasına döner |
 
 ## Testler
 
 İki otomatik test var. Proje klasöründen:
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_spirit.gd` (ruh yürüyüşü)
-`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_room_01.gd` (1. aşama baştan sona)
-Her kontrol için PASS/FAIL yazar. `player.gd`, `lira.gd`, parçalar ya da `room_01` değişince çalıştırın.
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_rooms.gd` (7 odanın hepsi)
+Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)
 
@@ -74,9 +99,12 @@ Her kontrol için PASS/FAIL yazar. `player.gd`, `lira.gd`, parçalar ya da `room
 | `scenes/rooms/`, `art/environment/` | 4. kişi: bölüm kurucu ve test |
 | `story/`, `ui/`, `audio/` | 5. kişi: hikâye, arayüz ve ses |
 
+`scripts/main.gd` şimdilik küçük bir GameManager (oda sırası, sayfa sayacı, kart, kamera modu); 2. kişinin GameManager'ı onun yerine geçecek.
+
 Kurallar: başlamadan önce pull yapın, küçük ve sık commit edin, `.godot/` klasörünü asla commit etmeyin (zaten yok sayılıyor).
 Bir oda = bir sahne dosyası (`room_01.tscn`, `room_02.tscn`...), böylece iki kişi aynı odayı düzenlemez.
 
 ## Ölçek
 
-1 Godot birimi = 1 metre. Kaya 3 m, Lira 1 m, Mavren 2 m. Duvarlar 5 m yüksek, böylece arkadaki kameralar odanın içinde kalır. Bölünmüş ekran: her oyuncunun arkasında kendi kamerası var (`scripts/camera_rig.gd`); `main.gd` hangi odanın açılacağını seçer.
+1 Godot birimi = 1 metre. Kaya 5 m, Lira 0,5 m, İblis yaklaşık 7 m. Kaya'nın kapıları 6 m, tüneller 0,8 m, parmaklık aralığı 0,15 m, omuz kolları yaklaşık 6 m, fırlatma hedefleri 7–8 m.
+Her odada sabit bir `RoomCamera` var. Kameraya bakan ön duvarlar `cutaway` grubunda: sabit kamerada gizlenir, bölünmüş ekranda görünür. Ardışık bölümler yan yana dizilir, böylece sabit kameradan hiçbir yer duvar arkasında kalmaz.
