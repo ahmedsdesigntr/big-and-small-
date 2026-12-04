@@ -10,17 +10,23 @@ Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev list
 1. **Godot 4.7.2**'yi kurun (standart sürüm, .NET değil); hepimiz **aynı** sürümde olmalıyız: https://godotengine.org/download
 2. `git clone https://github.com/ahmedsdesigntr/big-and-small-.git`
 3. Godot Project Manager → **Import** → klonlanan klasördeki `project.godot` dosyasını seçin.
-4. **F5**'e basın. Test odası açılır.
+4. **F5**'e basın. Oyun bölünmüş ekranda 1. aşamayla (kilitli yatak odası) açılır: sol yarı Kaya, sağ yarı Lira.
+   Eski test odası için `scenes/rooms/room_00_test.tscn`'yi açıp **F6**'ya basın.
 
-## Test odası kontrolleri
+## Kontroller
 
 | | Kaya, Dev (3D model) | Lira, Peri (mavi) |
 | --- | --- | --- |
 | Kol | 1. PS kolu | 2. PS kolu |
-| Yürü | Sol çubuk / WASD | Sol çubuk / ok tuşları |
+| Yürü (kameranın baktığı yöne göre) | Sol çubuk / WASD | Sol çubuk / ok tuşları |
+| Kamerayı çevir | Sağ çubuk / Z, X | Sağ çubuk / J, L |
 | Zıpla | Çarpı / Boşluk | Çarpı / Enter |
+| Kullan (kol çek, ipucu al) | Kare / F | Kare / `/` |
+| İt | Ağır şeylere doğru yürü | (itemez) |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
+
+1. aşamanın çözümü: Lira ruhunu kafesin parmaklıklarından geçirip dışarı sıçrar. Kaya dolabı kapının önünden iter. Lira ruhunu soldaki parmaklıklı pencereden koridora geçirir, bedeni de oraya sıçrar ve kapının yanındaki kolu çeker. İpucu komodinin üstünde. İkisi koridordaki yeşil çıkışa girince aşama biter.
 
 Test odasında denenecekler:
 - Gri blok 1,5 m yüksekliğinde: Lira üstüne zıplayabilir, Kaya zıplayamaz.
@@ -35,7 +41,7 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i kapat
 | Katman | Ne için |
 | --- | --- |
 | 1 | Bedenler için katı olan her şey (zemin, duvar, parmaklık, sandık) |
-| 3 | Demir: Lira'nın ruhunu da durdurur. Demir parçalar 1 + 3 katmanlarını kullanır |
+| 3 | Ruhu ve kamerayı da durdurur: oda duvarları, zemin, kapılar, demir. Bunlar 1 + 3 katmanlarını kullanır (collision_layer = 5) |
 
 `spirit_only` grubundaki node'lar gizli başlar ve yalnız Lira'nın ruhu dışarıdayken görünür.
 
@@ -45,12 +51,18 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i kapat
 | --- | --- |
 | `bars.tscn` | 3 m geniş, 2,5 m yüksek. Bedenler geçemez, Lira'nın ruhu geçer |
 | `iron_wall.tscn` | 3 m geniş, 2,5 m yüksek. Bedenleri ve ruhu durdurur |
+| `wardrobe.tscn` | Yalnız Kaya'nın itebildiği ağır dolap (`pushable.gd`; sandıklar için de kullanılır) |
+| `lever.tscn` | Kare ile çekilir, `toggled(true)` gönderir. `who`: "any", "Kaya" ya da "Lira" |
+| `door.tscn` | `trigger`'a bir kol bağlayın; kol çekilince açılır. `lift`: kaç metre kalkar (eksi: yere gömülür) |
+| `clue.tscn` | Kare ile alınır, `text` ekranda kart olarak çıkar |
+| `exit.tscn` | İkisi birden içine girince aşama biter, `message` ekranda çıkar |
 
 ## Testler
 
-Lira'nın ruh yürüyüşünün otomatik bir testi var. Proje klasöründen:
-`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_spirit.gd`
-Her kontrol için PASS/FAIL yazar. `player.gd` ya da `lira.gd`'yi değiştirdikten sonra çalıştırın.
+İki otomatik test var. Proje klasöründen:
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_spirit.gd` (ruh yürüyüşü)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_room_01.gd` (1. aşama baştan sona)
+Her kontrol için PASS/FAIL yazar. `player.gd`, `lira.gd`, parçalar ya da `room_01` değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)
 
@@ -67,4 +79,4 @@ Bir oda = bir sahne dosyası (`room_01.tscn`, `room_02.tscn`...), böylece iki k
 
 ## Ölçek
 
-1 Godot birimi = 1 metre. Kaya 3 m, Lira 1 m, Mavren 2 m. Bir oda yaklaşık 16 × 9 m zemin, yaklaşık 50° aşağı bakan sabit bir kamerayla görülür.
+1 Godot birimi = 1 metre. Kaya 3 m, Lira 1 m, Mavren 2 m. Duvarlar 5 m yüksek, böylece arkadaki kameralar odanın içinde kalır. Bölünmüş ekran: her oyuncunun arkasında kendi kamerası var (`scripts/camera_rig.gd`); `main.gd` hangi odanın açılacağını seçer.

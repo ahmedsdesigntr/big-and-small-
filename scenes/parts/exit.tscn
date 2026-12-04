@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/parts/exit.gd" id="1_exit"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_exit"]
+transparency = 1
+albedo_color = Color(0.4, 1, 0.5, 0.35)
+emission_enabled = true
+emission = Color(0.3, 1, 0.45, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_exit"]
+material = SubResource("StandardMaterial3D_exit")
+size = Vector3(3, 0.05, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_exit"]
+size = Vector3(3, 2.5, 3)
+
+[node name="Exit" type="Area3D"]
+script = ExtResource("1_exit")
+
+[node name="Zone" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+shape = SubResource("BoxShape3D_exit")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("BoxMesh_exit")

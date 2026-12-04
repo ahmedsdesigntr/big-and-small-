@@ -3,7 +3,7 @@ extends "res://scripts/player.gd"
 ## Circle (action): her spirit leaves the body; the stick now steers the spirit.
 ## Circle again: her body jumps to where the spirit is (refused if that spot is inside something).
 ## R1 (back) or after SPIRIT_TIME: the spirit returns and the body stays where it was.
-## Bars (layer 1) block bodies only; iron (layer 3) blocks the spirit too.
+## Bars (layer 1) block bodies only; iron and room walls (layer 3) block the spirit too.
 ## While the spirit is out, nodes in the group "spirit_only" are visible (spirit sight).
 
 signal spirit_changed(is_out: bool)
@@ -12,7 +12,7 @@ const SPIRIT_SPEED := 8.0
 const SPIRIT_RANGE := 8.0       ## metres from the body, sideways
 const SPIRIT_TIME := 4.0        ## seconds
 const SPIRIT_LIFT := 0.6        ## the spirit floats this much above the body's feet
-const IRON_MASK := 4            ## physics layer 3 = iron
+const IRON_MASK := 4            ## physics layer 3 = iron and room walls: the spirit can't pass
 const LAND_LIFT := 0.1          ## body lands a little above the spot, then falls onto it
 
 var spirit: CharacterBody3D
@@ -73,6 +73,13 @@ func jump_to_spirit() -> bool:
 	return true
 
 
+## While the spirit is out, her camera follows the spirit.
+func camera_focus() -> Vector3:
+	if frozen:
+		return spirit.global_position + Vector3.UP * 0.4
+	return super()
+
+
 func respawn() -> void:
 	if frozen:
 		recall_spirit()
@@ -85,7 +92,7 @@ func _move_spirit(delta: float) -> void:
 		recall_spirit()
 		return
 	var stick := move_input()
-	spirit.velocity = Vector3(stick.x, 0.0, stick.y) * SPIRIT_SPEED
+	spirit.velocity = move_dir(stick) * SPIRIT_SPEED
 	spirit.move_and_slide()
 	# Keep the spirit within SPIRIT_RANGE of the body, measured sideways only.
 	var flat := spirit.global_position - global_position
