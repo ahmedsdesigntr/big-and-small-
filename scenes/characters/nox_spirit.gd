@@ -45,6 +45,10 @@ var _anim_current := ""
 var _mist: GPUParticles3D
 var _ghost_mats: Array[ShaderMaterial] = []
 var _ring: MeshInstance3D
+var _timer_box: PanelContainer
+var _timer_label: Label
+var _timer_bar: ProgressBar
+var _timer_style: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -120,6 +124,7 @@ func _build_spirit_visual() -> void:
 		m.material_override = gm
 	_ring = _make_ring()
 	spirit.add_child(_ring)
+	_build_timer_ui()
 	_anim = rig.find_child("AnimationPlayer", true, false)
 	for n in _anim.get_animation_list():
 		var key := String(n).trim_suffix("_loop")
@@ -134,6 +139,7 @@ func _build_spirit_visual() -> void:
 ## Countdown: a ring around the spirit shrinks with the time left; the last 1.2 s the ghost turns orange and blinks.
 func _update_countdown() -> void:
 	var f: float = _lira.spirit_fraction()
+	_update_timer_ui(f)
 	_ring.visible = true
 	_ring.scale = Vector3.ONE * lerpf(0.2, 1.0, f)
 	var urgency := clampf(1.0 - f / 0.24, 0.0, 1.0)          # 0.24 of 5 s = the last 1.2 s
@@ -143,6 +149,72 @@ func _update_countdown() -> void:
 		gm.set_shader_parameter("tint", tint)
 		gm.set_shader_parameter("alpha", ghost_alpha + urgency * 0.25 * blink)
 	(_ring.material_override as StandardMaterial3D).albedo_color = Color(tint.r, tint.g, tint.b, 0.55 + 0.3 * urgency * blink)
+
+
+## Small panel in Lira's half of the screen while the spirit is out: seconds left and a bar.
+func _build_timer_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 3
+	add_child(layer)
+	_timer_box = PanelContainer.new()
+	_timer_box.visible = false
+	_timer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_style = StyleBoxFlat.new()
+	_timer_style.bg_color = Color(0.04, 0.07, 0.12, 0.72)
+	_timer_style.set_corner_radius_all(12)
+	_timer_style.set_border_width_all(2)
+	_timer_style.border_color = Color(0.55, 0.92, 1.0, 0.9)
+	_timer_style.content_margin_left = 16
+	_timer_style.content_margin_right = 16
+	_timer_style.content_margin_top = 8
+	_timer_style.content_margin_bottom = 10
+	_timer_box.add_theme_stylebox_override("panel", _timer_style)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_box.add_child(col)
+	var title := Label.new()
+	title.text = String(Settings.t("spirit_time"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0))
+	col.add_child(title)
+	_timer_label = Label.new()
+	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_timer_label.add_theme_font_size_override("font_size", 40)
+	_timer_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_timer_label.add_theme_constant_override("outline_size", 6)
+	col.add_child(_timer_label)
+	_timer_bar = ProgressBar.new()
+	_timer_bar.show_percentage = false
+	_timer_bar.min_value = 0.0
+	_timer_bar.max_value = 1.0
+	_timer_bar.custom_minimum_size = Vector2(150, 10)
+	col.add_child(_timer_bar)
+	layer.add_child(_timer_box)
+
+
+func _update_timer_ui(f: float) -> void:
+	if _timer_box == null:
+		return
+	var out := _state == State.DISSOLVING or _state == State.SPIRIT
+	_timer_box.visible = out
+	if not out:
+		return
+	var seconds: float = f * float(_lira.SPIRIT_TIME)
+	var urgency := clampf(1.0 - f / 0.24, 0.0, 1.0)
+	var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
+	var c := Color(0.65, 0.95, 1.0).lerp(Color(1.0, 0.5, 0.25), urgency)
+	_timer_label.text = "%.1f" % seconds
+	_timer_label.add_theme_color_override("font_color", c)
+	_timer_bar.value = f
+	_timer_style.border_color = Color(c.r, c.g, c.b, 0.55 + 0.4 * urgency * blink)
+	# sits at the top of Lira's half of the screen (or the middle when the screen isn't split)
+	var win := _timer_box.get_viewport().get_visible_rect().size
+	var cx := win.x * 0.5
+	if Settings.split_screen:
+		cx = win.x * (0.25 if Settings.swapped else 0.75)
+	_timer_box.position = Vector2(cx - _timer_box.size.x * 0.5, 24.0)
 
 
 func _make_ring() -> MeshInstance3D:

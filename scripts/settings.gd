@@ -10,6 +10,7 @@ const LANGUAGES := ["tr", "en"]
 const TEXTS := {
 	"tr": {
 		"title": "Dev ve Peri",
+		"spirit_time": "RUH",
 		"start": "Başla",
 		"levels": "Bölüm seç",
 		"characters": "Karakter seçimi",
@@ -43,6 +44,7 @@ const TEXTS := {
 	},
 	"en": {
 		"title": "Giant & Fairy",
+		"spirit_time": "SPIRIT",
 		"start": "Start",
 		"levels": "Choose room",
 		"characters": "Characters",
