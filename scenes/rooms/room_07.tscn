@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/shaft.tscn" id="2_shaft"]
 [ext_resource type="PackedScene" path="res://scenes/parts/bars.tscn" id="3_bars"]
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="4_kaya"]
-[ext_resource type="PackedScene" path="res://scenes/characters/lira.tscn" id="5_lira"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="5_lira"]
 [ext_resource type="Script" path="res://scenes/parts/shield.gd" id="s1"]
 
 [sub_resource type="Environment" id="env"]

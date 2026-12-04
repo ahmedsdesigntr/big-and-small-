@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/page.tscn" id="4_page"]
 [ext_resource type="PackedScene" path="res://scenes/parts/exit.tscn" id="5_exit"]
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="6_kaya"]
-[ext_resource type="PackedScene" path="res://scenes/characters/lira.tscn" id="7_lira"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="7_lira"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
