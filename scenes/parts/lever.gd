@@ -17,5 +17,7 @@ func try_use(player: Node3D) -> void:
 	if pulled or not overlaps_body(player) or (who != "any" and player.name != who):
 		return
 	pulled = true
+	if player.has_method("play_press"):
+		player.play_press()
 	$Handle.rotation.x = -$Handle.rotation.x
 	toggled.emit(true)

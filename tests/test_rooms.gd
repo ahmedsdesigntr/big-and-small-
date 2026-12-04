@@ -100,10 +100,6 @@ func _room_4(r: Node3D) -> void:
 	kaya.global_position = Vector3(4.5, 0.3, 3)
 	await _frames(20)
 	_check("4: a rune tile holds Kaya", kaya.global_position.y > -0.5)
-	kaya.global_position = Vector3(-4.5, 0.3, 0)
-	await _frames(10)
-	_check("4: a fragile tile collapses under Kaya", not r.get_node("Tile11").visible)
-	await _frames(60)
 	r.get_node("CrackedPots").smash()   # stands in for the ground pound
 	lira.global_position = Vector3(13, 0.1, 4.5)
 	await _frames(10)
@@ -114,6 +110,13 @@ func _room_4(r: Node3D) -> void:
 	await _frames(60)
 	_check("4: a crate on the heavy plate opens the garden gate", r.get_node("GardenGate").is_open)
 	await _finish(r, Vector3(17.5, 0.1, 0), Vector3(19, 0.1, 5.5))
+	kaya.global_position = Vector3(-4.5, 0.3, 0)
+	await _frames(10)
+	_check("4: a fragile tile collapses under Kaya", not r.get_node("Tile11").visible)
+	await _frames(40)
+	_check("4: Kaya falls into the pit and dies", kaya.dead)
+	await _frames(90)
+	_check("4: after the death pose the room starts over", main.room != r and is_instance_valid(main.room))
 
 
 func _room_5(r: Node3D) -> void:

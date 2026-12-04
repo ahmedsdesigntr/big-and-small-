@@ -16,8 +16,12 @@ const GRAVITY := 20.0
 const DEADZONE := 0.2
 const FALL_LIMIT := -10.0           ## below this height the character respawns
 const TURN_SPEED := 12.0            ## how fast the body turns to face where it walks
+const RUN_FACTOR := 1.6             ## speed while running (R2 / L3)
+const CROUCH_FACTOR := 0.4          ## speed while crouching (L1)
+const DEATH_TIME := 1.2             ## seconds of the death pose before the room restarts
 ## PS button -> action name. Cross = A, Circle = B, Square = X, Triangle = Y in Godot's naming.
 ## Touchpad (restart) and Options (pause) are handled by main.gd for both players.
+## Held, not pressed: L1 = crouch, R2 or L3 = run (see crouching() / running()).
 const BUTTONS := {
 	JOY_BUTTON_A: "jump",
 	JOY_BUTTON_B: "action",
@@ -27,13 +31,17 @@ const BUTTONS := {
 }
 const KEYS := [
 	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S,
-		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F, "gesture": KEY_R},
+		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F, "gesture": KEY_R,
+		"crouch": KEY_C, "run": KEY_SHIFT},
 	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN,
-		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH, "gesture": KEY_M},
+		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH, "gesture": KEY_M,
+		"crouch": KEY_N, "run": KEY_B},
 ]
 
 ## While frozen the body ignores the stick and jump (Lira's body while her spirit is out).
 var frozen := false
+## Fell into a pit or off the world: the death pose plays, then the room starts over.
+var dead := false
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
 ## Set by Kaya while he holds this player over his head or carries her on his shoulder;
@@ -79,18 +87,23 @@ func _on_button(button: String) -> void:
 ## The exit gesture (nod / fist bump / high five).
 # shortcut: plays the press_button clip until Person 3's gesture animations exist.
 func play_gesture() -> void:
-	var anim := get_node_or_null("Animator")
-	if anim:
-		anim.press_button()
+	play_press()
 
 
 func _physics_process(delta: float) -> void:
 	if carrier:
 		return
 	var dir := move_dir(Vector2.ZERO if frozen else move_input())
+	var crouch := crouching() and not frozen
+	var run := running() and not crouch and not frozen
+	var anim := get_node_or_null("Animator")
+	if anim and not dead:
+		anim.crouch(crouch and is_on_floor())
+		anim.sprint = run
+	var pace := speed * (RUN_FACTOR if run else 1.0) * (CROUCH_FACTOR if crouch else 1.0)
 	if not launched:
-		velocity.x = dir.x * speed
-		velocity.z = dir.z * speed
+		velocity.x = dir.x * pace
+		velocity.z = dir.z * pace
 
 	if is_on_floor():
 		if _jump_queued:
@@ -107,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), TURN_SPEED * delta)
 	if global_position.y < FALL_LIMIT:
-		respawn()
+		die()
 
 
 func respawn() -> void:
@@ -116,6 +129,59 @@ func respawn() -> void:
 	global_position = _spawn
 	velocity = Vector3.ZERO
 	launched = false
+
+
+## Falling into a pit or out of the world. The plan has no health: the room starts over.
+func die() -> void:
+	if dead:
+		return
+	dead = true
+	frozen = true
+	if carrier:
+		carrier.let_go(self)
+	var anim := get_node_or_null("Animator")
+	if anim:
+		anim.die()
+	Input.start_joy_vibration(device, 0.8, 0.8, 0.4)
+	await get_tree().create_timer(DEATH_TIME, false).timeout
+	if not is_inside_tree():
+		return
+	if get_tree().get_nodes_in_group("hud").is_empty():
+		_revive_here()  # no game around it (test rooms): just start over at the spawn
+	else:
+		get_tree().call_group("hud", "restart_room", "Düştünüz! Oda baştan başlıyor.")
+
+
+func _revive_here() -> void:
+	dead = false
+	frozen = false
+	respawn()
+	var anim := get_node_or_null("Animator")
+	if anim:
+		anim.revive()
+
+
+## One-shot "press" animation for pulling levers and taking pages.
+func play_press() -> void:
+	var anim := get_node_or_null("Animator")
+	if anim:
+		anim.press_button()
+
+
+## True while the crouch button (L1 / C / N) is held.
+func crouching() -> bool:
+	return _held(JOY_BUTTON_LEFT_SHOULDER, "crouch")
+
+
+## True while the run button (R2 / L3 / Shift / B) is held.
+func running() -> bool:
+	return Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT) > 0.5 or _held(JOY_BUTTON_LEFT_STICK, "run")
+
+
+func _held(button: JoyButton, key_name: String) -> bool:
+	if Input.is_joy_button_pressed(device, button):
+		return true
+	return device < KEYS.size() and Input.is_physical_key_pressed(KEYS[device][key_name])
 
 
 ## Thrown (by Kaya): fly with this velocity until landing.

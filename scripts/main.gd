@@ -37,6 +37,20 @@ func _ready() -> void:
 	add_to_group("hud")
 	_make_card()
 	load_room(start_room)
+	Input.joy_connection_changed.connect(func(_id: int, _on: bool) -> void: show_controllers())
+	show_controllers()
+
+
+## Which controller drives whom; shown at start and whenever a controller is plugged in or out.
+func show_controllers() -> void:
+	var pads := Input.get_connected_joypads()
+	var lines: Array[String] = []
+	for who in [["Kaya", 0], ["Lira", 1]]:
+		var device: int = who[1]
+		var pad := ("kol %d: %s" % [device + 1, Input.get_joy_name(device)]) if device in pads else "kol yok, klavye"
+		lines.append("%s: %s" % [who[0], pad])
+	show_card("
+".join(lines))
 
 
 func load_room(index: int) -> void:
@@ -55,9 +69,9 @@ func load_room(index: int) -> void:
 
 
 ## Touchpad: the room starts over (its page has to be found again).
-func restart_room() -> void:
+func restart_room(message := "Oda baştan başladı.") -> void:
 	load_room(room_index)
-	show_card("Oda baştan başladı.")
+	show_card(message)
 
 
 func toggle_pause() -> void:

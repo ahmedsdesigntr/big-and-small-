@@ -15,6 +15,7 @@ func _initialize() -> void:
 	await _throw_lira_to_balcony()
 	await _flaps()
 	await _glide_and_updraft()
+	await _run_crouch_press()
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 
@@ -131,6 +132,39 @@ func _glide_and_updraft() -> void:
 	await _frames(180)
 	_check("gliding in an open hot air shaft carries Lira up", lira.global_position.y > 8.0)
 	_key(KEY_ENTER, false)
+
+
+func _run_crouch_press() -> void:
+	var r := await _room(6)   # ballroom: room to walk
+	var kaya = r.get_node("Kaya")
+	kaya.global_position = Vector3(-12, 0.1, 7)
+	kaya.view_yaw = 0.0
+	await _frames(10)
+	var walk := await _speed_with(kaya, [KEY_D])
+	var run := await _speed_with(kaya, [KEY_D, KEY_SHIFT])
+	var crouch := await _speed_with(kaya, [KEY_D, KEY_C])
+	_check("Shift/R2 runs faster, C/L1 crouches slower", run > walk * 1.4 and crouch < walk * 0.6)
+	_check("the test keys don't touch the other player", not r.get_node("Lira").get_node("Animator")._crouching)
+	r = await _room(0)   # bedroom
+	var lira = r.get_node("Lira")
+	lira.global_position = Vector3(7.0, 0.1, 2.6)
+	await _frames(3)
+	lira._on_button("use")
+	await _frames(2)
+	_check("pulling a lever plays the press animation", lira.get_node("Animator")._one_shot == "press_button")
+
+
+func _speed_with(p: Node3D, keys: Array) -> float:
+	for k in keys:
+		_key(k, true)
+	await _frames(15)
+	var a := p.global_position
+	await _frames(30)
+	var v := a.distance_to(p.global_position) / 0.5
+	for k in keys:
+		_key(k, false)
+	await _frames(15)
+	return v
 
 
 func _frames(n: int) -> void:

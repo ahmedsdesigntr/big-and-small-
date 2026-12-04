@@ -23,6 +23,8 @@ func try_use(player: Node3D) -> void:
 	if is_taken or not visible or not overlaps_body(player):
 		return
 	is_taken = true
+	if player.has_method("play_press"):
+		player.play_press()
 	hide()
 	set_deferred("monitoring", false)
 	get_tree().call_group("hud", "page_found", number, text)

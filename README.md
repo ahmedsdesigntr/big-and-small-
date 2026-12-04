@@ -33,6 +33,8 @@ Oyun içinde:
 | Omuza bin / in | | Üçgen / M (Kaya'nın yanında; tekrar ya da Çarpı: in) |
 | Çıkış hareketi | Üçgen / R (çıkışta, ikiniz 0,5 sn içinde) | Üçgen / M (çıkışta) |
 | İt | Ağır şeylere doğru yürü | (itemez) |
+| Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
+| Çömel (basılı tut) | L1 / C | L1 / N |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
@@ -59,7 +61,12 @@ Test odasında denenecekler:
 - Kaya tarafındaki parlayan taş yalnız Lira'nın ruhu dışarıdayken görünür (ruh gözü).
 - Ruh 4 saniye sürer ve 8 m'ye kadar gider. Lira'nın bedeni bir duvarın içine sıçramaz.
 
-Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i kapatın.
+Ölme: çukura ya da boşluğa düşen karakter ölme pozuna geçer, 1,2 sn sonra oda baştan başlar (planda can yok).
+Kol çekerken ve sayfa alırken karakter "düğmeye basma" animasyonunu oynatır.
+Oyun açılınca ekranda hangi kolun hangi karaktere bağlı olduğu yazar ("kol yok, klavye" yazıyorsa Godot o kolu görmüyor).
+Animasyon kodundaki eski klavye test tuşları (B, O, C, K, Shift) kapalı; ikinizi birden etkilemiyorlar.
+
+Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve DS4Windows'u) kapatın.
 
 ## Fizik katmanları (parça yapanlar için)
 
