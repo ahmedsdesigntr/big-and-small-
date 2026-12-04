@@ -1,7 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/characters/giant.tscn" id="1_giant"]
-[ext_resource type="PackedScene" path="res://scenes/characters/minion.tscn" id="2_minion"]
+[ext_resource type="PackedScene" path="res://scenes/characters/bor.tscn" id="1_bor"]
+[ext_resource type="PackedScene" path="res://scenes/characters/lira.tscn" id="2_lira"]
+[ext_resource type="PackedScene" path="res://scenes/parts/bars.tscn" id="3_bars"]
+[ext_resource type="PackedScene" path="res://scenes/parts/iron_wall.tscn" id="4_iron"]
 
 [sub_resource type="Environment" id="Environment_room"]
 background_mode = 1
@@ -25,6 +27,16 @@ size = Vector3(3, 1.5, 3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_step"]
 size = Vector3(3, 1.5, 3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rune"]
+albedo_color = Color(0.5, 0.9, 1, 1)
+emission_enabled = true
+emission = Color(0.4, 0.85, 1, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_rune"]
+material = SubResource("StandardMaterial3D_rune")
+size = Vector3(1, 0.05, 1)
 
 [node name="Room00Test" type="Node3D"]
 
@@ -57,8 +69,24 @@ shape = SubResource("BoxShape3D_step")
 [node name="Mesh" type="MeshInstance3D" parent="Step"]
 mesh = SubResource("BoxMesh_step")
 
-[node name="Giant" parent="." instance=ExtResource("1_giant")]
+[node name="Bor" parent="." instance=ExtResource("1_bor")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0)
 
-[node name="Minion" parent="." instance=ExtResource("2_minion")]
+[node name="Lira" parent="." instance=ExtResource("2_lira")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 0)
+
+; Fence down the middle: bars (Lira's spirit passes, bodies don't) and one iron wall (blocks the spirit too).
+[node name="BarsA" parent="." instance=ExtResource("3_bars")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -3)
+
+[node name="BarsB" parent="." instance=ExtResource("3_bars")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
+
+[node name="Iron" parent="." instance=ExtResource("4_iron")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 3)
+
+; Spirit rune: only visible while Lira's spirit is out.
+[node name="Rune" type="MeshInstance3D" parent="." groups=["spirit_only"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.03, 2)
+visible = false
+mesh = SubResource("BoxMesh_rune")

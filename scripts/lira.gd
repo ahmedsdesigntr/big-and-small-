@@ -1,0 +1,142 @@
+extends "res://scripts/player.gd"
+## Lira, the Fairy.
+## Circle (action): her spirit leaves the body; the stick now steers the spirit.
+## Circle again: her body jumps to where the spirit is (refused if that spot is inside something).
+## R1 (back) or after SPIRIT_TIME: the spirit returns and the body stays where it was.
+## Bars (layer 1) block bodies only; iron (layer 3) blocks the spirit too.
+## While the spirit is out, nodes in the group "spirit_only" are visible (spirit sight).
+
+signal spirit_changed(is_out: bool)
+
+const SPIRIT_SPEED := 8.0
+const SPIRIT_RANGE := 8.0       ## metres from the body, sideways
+const SPIRIT_TIME := 4.0        ## seconds
+const SPIRIT_LIFT := 0.6        ## the spirit floats this much above the body's feet
+const IRON_MASK := 4            ## physics layer 3 = iron
+const LAND_LIFT := 0.1          ## body lands a little above the spot, then falls onto it
+
+var spirit: CharacterBody3D
+var _spirit_left := 0.0
+
+
+func _ready() -> void:
+	super()
+	spirit = _make_spirit()
+	add_child(spirit)
+
+
+func _on_button(button: String) -> void:
+	if button == "action":
+		if frozen:
+			jump_to_spirit()
+		else:
+			send_spirit()
+	elif button == "back":
+		if frozen:
+			recall_spirit()
+	else:
+		super(button)
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	if frozen:
+		_move_spirit(delta)
+
+
+func send_spirit() -> void:
+	frozen = true
+	_spirit_left = SPIRIT_TIME
+	spirit.global_position = global_position + Vector3.UP * SPIRIT_LIFT
+	spirit.velocity = Vector3.ZERO
+	spirit.visible = true
+	get_tree().call_group("spirit_only", "show")
+	spirit_changed.emit(true)
+
+
+func recall_spirit() -> void:
+	frozen = false
+	spirit.visible = false
+	get_tree().call_group("spirit_only", "hide")
+	spirit_changed.emit(false)
+
+
+## Returns true if the body moved.
+func jump_to_spirit() -> bool:
+	var target := spirit.global_position + Vector3.UP * (LAND_LIFT - SPIRIT_LIFT)
+	if not _is_free(target):
+		return false
+	global_position = target
+	velocity = Vector3.ZERO
+	recall_spirit()
+	Input.start_joy_vibration(device, 0.3, 0.6, 0.15)
+	return true
+
+
+func respawn() -> void:
+	if frozen:
+		recall_spirit()
+	super()
+
+
+func _move_spirit(delta: float) -> void:
+	_spirit_left -= delta
+	if _spirit_left <= 0.0:
+		recall_spirit()
+		return
+	var stick := move_input()
+	spirit.velocity = Vector3(stick.x, 0.0, stick.y) * SPIRIT_SPEED
+	spirit.move_and_slide()
+	# Keep the spirit within SPIRIT_RANGE of the body, measured sideways only.
+	var flat := spirit.global_position - global_position
+	flat.y = 0.0
+	if flat.length() > SPIRIT_RANGE:
+		var edge := global_position + flat.normalized() * SPIRIT_RANGE
+		spirit.global_position = Vector3(edge.x, spirit.global_position.y, edge.z)
+
+
+## True if Lira's collision shape fits at `pos` without touching anything solid.
+func _is_free(pos: Vector3) -> bool:
+	var col: CollisionShape3D = $Collision
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = col.shape
+	query.transform = Transform3D(Basis(), pos + col.position)
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+# shortcut: the spirit is built in code from Lira's mesh; swap for Person 3's spirit model later.
+func _make_spirit() -> CharacterBody3D:
+	var s := CharacterBody3D.new()
+	s.name = "Spirit"
+	s.top_level = true
+	s.visible = false
+	s.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	s.collision_layer = 0
+	s.collision_mask = IRON_MASK
+
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.3
+	shape.shape = sphere
+	s.add_child(shape)
+
+	var body_mesh: MeshInstance3D = $Mesh
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = body_mesh.mesh
+	mesh.position = body_mesh.position - Vector3.UP * SPIRIT_LIFT
+	var glow := StandardMaterial3D.new()
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_color = Color(0.6, 0.9, 1.0, 0.45)
+	glow.emission_enabled = true
+	glow.emission = Color(0.5, 0.85, 1.0)
+	glow.emission_energy_multiplier = 2.0
+	mesh.material_override = glow
+	s.add_child(mesh)
+
+	var light := OmniLight3D.new()  # the spirit lights dark rooms (the cellar)
+	light.light_color = Color(0.6, 0.9, 1.0)
+	light.omni_range = 4.0
+	s.add_child(light)
+	return s

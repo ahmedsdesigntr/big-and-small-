@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/lira.gd" id="1_player"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lira"]
+albedo_color = Color(0.2, 0.5, 0.95, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_lira"]
+material = SubResource("StandardMaterial3D_lira")
+radius = 0.35
+height = 1.0
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lira"]
+radius = 0.35
+height = 1.0
+
+[node name="Lira" type="CharacterBody3D"]
+script = ExtResource("1_player")
+device = 1
+speed = 6.0
+jump_height = 2.0
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("CapsuleShape3D_lira")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("CapsuleMesh_lira")
