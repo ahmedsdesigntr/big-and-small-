@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="7_kaya"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="8_lira"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/room_01_decor.tscn" id="9_decor"]
+[ext_resource type="PackedScene" path="res://scenes/parts/plate_heavy.tscn" id="p_plate_heavy"]
 [ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_diff_1k.jpg" id="t_old_wooden_floor_03_diff"]
 [ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_nor_gl_1k.jpg" id="t_old_wooden_floor_03_nor_gl"]
 [ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_rough_1k.jpg" id="t_old_wooden_floor_03_rough"]
@@ -345,7 +346,8 @@ height = 1.0
 
 [node name="Door" parent="." instance=ExtResource("2_door")]
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 6, 0, -1)
-trigger = NodePath("../Lever")
+triggers = Array[NodePath]([NodePath("../Lever"), NodePath("../WardrobePlate")])
+locked_hint = "door_needs_more"
 
 [node name="Wardrobe" parent="." instance=ExtResource("3_wardrobe")]
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 4.9, 0, -1)
@@ -492,3 +494,7 @@ transform = Transform3D(-2.6, 0, 0, 0, 1.9, 0, 0, 0, -1.45, 0, 0.853, 0)
 visible = false
 
 [editable path="Wardrobe"]
+
+; The door also needs the wardrobe pushed all the way onto this heavy plate at the other end of the wall.
+[node name="WardrobePlate" parent="." instance=ExtResource("p_plate_heavy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0, 5)
