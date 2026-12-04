@@ -21,21 +21,21 @@
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.015, 0.012, 0.02, 1)
+background_color = Color(0.06, 0.025, 0.02, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.5, 0.42, 0.45, 1)
-ambient_light_energy = 0.45
+ambient_light_color = Color(0.8, 0.5, 0.36, 1)
+ambient_light_energy = 0.8
 tonemap_mode = 2
 tonemap_white = 6.0
 glow_enabled = true
 glow_intensity = 0.7
 glow_bloom = 0.04
 fog_enabled = true
-fog_light_color = Color(0.06, 0.05, 0.08, 1)
-fog_density = 0.008
+fog_light_color = Color(0.3, 0.12, 0.06, 1)
+fog_density = 0.006
 adjustment_enabled = true
-adjustment_contrast = 1.12
-adjustment_saturation = 0.8
+adjustment_contrast = 1.08
+adjustment_saturation = 1.0
 
 [sub_resource type="StandardMaterial3D" id="floor"]
 albedo_color = Color(0.75, 0.62, 0.55, 1)
@@ -318,6 +318,7 @@ shape = SubResource("bs10")
 mesh = SubResource("bm10")
 
 [node name="BalconyShelf" type="MeshInstance3D" parent="Build"]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2, 9, -7.7)
 mesh = SubResource("bm11")
 
@@ -330,6 +331,7 @@ collision_mask = 0
 shape = SubResource("bs12")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Shelf0"]
+visible = false
 mesh = SubResource("bm12")
 
 [node name="Shelf1" type="StaticBody3D" parent="Build"]
@@ -341,6 +343,7 @@ collision_mask = 0
 shape = SubResource("bs13")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Shelf1"]
+visible = false
 mesh = SubResource("bm13")
 
 [node name="Shelf2" type="StaticBody3D" parent="Build"]
@@ -352,6 +355,7 @@ collision_mask = 0
 shape = SubResource("bs14")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Shelf2"]
+visible = false
 mesh = SubResource("bm14")
 
 [node name="Book0" parent="." instance=ExtResource("1_book_lever")]
@@ -435,8 +439,8 @@ message = "Soğuk bir baş selamı… Oda 2 tamam."
 
 [node name="WarmA" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 5, 0)
-light_color = Color(1, 0.8, 0.55, 1)
-light_energy = 2.0
+light_color = Color(1, 0.62, 0.38, 1)
+light_energy = 2.6
 omni_range = 14
 shadow_enabled = false
 
