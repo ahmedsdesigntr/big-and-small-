@@ -9,6 +9,7 @@ var screen := ""               ## "main", "pause", "settings", "characters", "le
 var _back := ""                ## the screen Circle returns to ("" = none)
 var _list: VBoxContainer
 var _title: Label
+var _logo: TextureRect
 var _help: Label
 var _shade: ColorRect
 
@@ -26,6 +27,12 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 28)
 	column.custom_minimum_size.x = 720
 	center.add_child(column)
+	_logo = TextureRect.new()
+	_logo.texture = preload("res://ui/logo.png")
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.custom_minimum_size = Vector2(900, 360)
+	column.add_child(_logo)
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 72)
@@ -47,6 +54,8 @@ func open(which: String) -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_title.text = Settings.t("title") if which in ["main", "pause"] else Settings.t(which)
+	_logo.visible = which == "main"   # the logo on the main menu; other screens show their name
+	_title.visible = which != "main"
 	_help.text = Settings.t("menu_help")
 	_shade.color = Color(0.04, 0.03, 0.06, 0.75 if main.room else 1.0)
 	match which:
