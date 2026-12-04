@@ -5,6 +5,15 @@ extends CharacterBody3D
 
 const GRAVITY := 20.0
 const STOP := 12.0   ## how quickly it stops once nobody pushes
+const LOST_BELOW := -10.0   ## fell out of the world (pit, thrown over a wall): back to where it started
+
+var _home := Vector3.ZERO
+var _home_basis := Basis.IDENTITY
+
+
+func _ready() -> void:
+	_home = global_position
+	_home_basis = global_basis
 
 
 func launch(v: Vector3) -> void:
@@ -17,6 +26,11 @@ func push(v: Vector3, _delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if global_position.y < LOST_BELOW or absf(global_position.x - _home.x) > 60.0 \
+			or absf(global_position.z - _home.z) > 60.0:
+		global_transform = Transform3D(_home_basis, _home)
+		velocity = Vector3.ZERO
+		return
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
