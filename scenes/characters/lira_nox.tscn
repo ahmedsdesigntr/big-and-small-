@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/lira.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/characters/nox.glb" id="2_nox"]
 [ext_resource type="Script" path="res://scenes/characters/kaya_anim.gd" id="3_anim"]
+[ext_resource type="Script" path="res://scenes/characters/nox_spirit.gd" id="4_spirit"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_lira"]
 radius = 0.15
@@ -43,3 +44,6 @@ walk_stride = 0.55
 run_stride = 0.75
 max_anim_speed = 2.5
 run_speed = 3.5
+
+[node name="SpiritFX" type="Node" parent="."]
+script = ExtResource("4_spirit")

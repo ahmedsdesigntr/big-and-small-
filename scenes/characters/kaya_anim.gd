@@ -2,7 +2,8 @@ extends Node
 ## Plays a character's animations (Kaya, Nox/Lira: any glb with the same animation names). It only reads the parent CharacterBody3D (velocity, is_on_floor),
 ## so player.gd needs no change. Add it as a child of any scene that instances kaya.glb.
 ##
-## Automatic: idle, walk, run (fast), jump, fall, long_jump (second jump in the air).
+## Automatic: idle, walk, run (fast), jump, fall, long_jump (second jump in the air),
+## flap and glide (Lira: wing beat / holding jump while falling).
 ## Called from other scripts (e.g. kaya.get_node("Animator").press_button()):
 ##   press_button()  open_door()   one-shot, then back to normal
 ##   crouch(true/false)            hold the crouch pose
@@ -33,6 +34,8 @@ var _crouching := false
 var _dead := false
 var _long_jump := false
 var _used_double := false
+var _last_flaps := 99
+var _flap_time := 0.0
 var _shift_speed := 0.0
 
 
@@ -115,7 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_body.speed = _shift_speed
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	var horizontal := Vector2(_body.velocity.x, _body.velocity.z).length()
@@ -126,9 +129,21 @@ func _physics_process(_delta: float) -> void:
 	if _one_shot != "":
 		_anim.speed_scale = 1.0
 		return
+	# Lira only: a wing beat (flaps_left went down) and gliding (hold jump while falling).
+	var flaps = _body.get("flaps_left")
+	if flaps != null:
+		if flaps < _last_flaps:
+			_flap_time = 0.4
+		_last_flaps = flaps
+	_flap_time = maxf(_flap_time - delta, 0.0)
 	var want := "idle"
 	if air:
-		want = "long_jump" if _long_jump else ("jump" if _body.velocity.y > 0.5 else "fall")
+		if _flap_time > 0.0 and _names.has("flap"):
+			want = "flap"
+		elif _body.has_method("is_gliding") and _body.is_gliding() and _names.has("glide"):
+			want = "glide"
+		else:
+			want = "long_jump" if _long_jump else ("jump" if _body.velocity.y > 0.5 else "fall")
 	elif _crouching:
 		want = "crouch"
 	elif horizontal > 0.3:
