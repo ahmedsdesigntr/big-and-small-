@@ -113,7 +113,7 @@ func open(which: String) -> void:
 	match which:
 		"main":
 			_back = ""
-			_button("start", func() -> void: main.start_game(0))
+			_button("start", func() -> void: main.play_intro())
 			_button("levels", func() -> void: open("levels"))
 			_button("characters", func() -> void: open("characters"))
 			_button("settings", func() -> void: open("settings"))
