@@ -13,7 +13,7 @@ config_version=5
 config/name="Big and Small"
 config/description="Co-op game jam game: a Giant and a Minion help each other through rooms."
 run/main_scene="res://scenes/rooms/room_00_test.tscn"
-config/features=PackedStringArray("4.5", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [display]
 

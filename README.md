@@ -7,7 +7,7 @@ Full plan (mechanics, rooms, roles, 40-hour schedule): https://claude.ai/artifac
 
 ## Setup (everyone)
 
-1. Install **Godot 4** (standard version, not .NET), all of us on the **same** version: https://godotengine.org/download
+1. Install **Godot 4.7.2** (standard version, not .NET), all of us on this **same** version: https://godotengine.org/download
 2. `git clone https://github.com/ahmedsdesigntr/big-and-small-.git`
 3. Godot Project Manager → **Import** → pick `project.godot` in the cloned folder.
 4. Press **F5**. The test room opens.
