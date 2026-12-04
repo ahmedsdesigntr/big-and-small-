@@ -367,111 +367,119 @@ height = 1.4
 
 [sub_resource type="BoxMesh" id="x59"]
 material = SubResource("m5")
-size = Vector3(16.0, 0.2, 0.35)
+size = Vector3(15.8, 0.1, 0.62)
 
 [sub_resource type="BoxMesh" id="x60"]
-material = SubResource("m6")
-size = Vector3(0.18, 7.0, 0.18)
+material = SubResource("m4")
+size = Vector3(0.12, 0.4, 0.5)
 
 [sub_resource type="BoxMesh" id="x61"]
-material = SubResource("m6")
-size = Vector3(0.18, 4.2, 0.18)
+material = SubResource("m5")
+size = Vector3(16.0, 0.2, 0.35)
 
 [sub_resource type="BoxMesh" id="x62"]
 material = SubResource("m6")
-size = Vector3(0.18, 2.4, 0.18)
+size = Vector3(0.18, 7.0, 0.18)
 
 [sub_resource type="BoxMesh" id="x63"]
 material = SubResource("m6")
+size = Vector3(0.18, 4.2, 0.18)
+
+[sub_resource type="BoxMesh" id="x64"]
+material = SubResource("m6")
+size = Vector3(0.18, 2.4, 0.18)
+
+[sub_resource type="BoxMesh" id="x65"]
+material = SubResource("m6")
 size = Vector3(1.2, 0.1, 0.1)
 
-[sub_resource type="CylinderMesh" id="x64"]
+[sub_resource type="CylinderMesh" id="x66"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.5469895158057153
 
-[sub_resource type="SphereMesh" id="x65"]
+[sub_resource type="SphereMesh" id="x67"]
 material = SubResource("m15")
 radius = 0.07
 height = 0.14
 radial_segments = 12
 rings = 6
 
-[sub_resource type="CylinderMesh" id="x66"]
+[sub_resource type="CylinderMesh" id="x68"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.5818203225198431
 
-[sub_resource type="CylinderMesh" id="x67"]
+[sub_resource type="CylinderMesh" id="x69"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.8770704247638026
 
-[sub_resource type="CylinderMesh" id="x68"]
+[sub_resource type="CylinderMesh" id="x70"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.7883038828750664
 
-[sub_resource type="CylinderMesh" id="x69"]
+[sub_resource type="CylinderMesh" id="x71"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.6701196951904992
 
-[sub_resource type="CylinderMesh" id="x70"]
+[sub_resource type="CylinderMesh" id="x72"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.8996878824292672
 
-[sub_resource type="CylinderMesh" id="x71"]
+[sub_resource type="CylinderMesh" id="x73"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.5231154638221073
 
-[sub_resource type="CylinderMesh" id="x72"]
+[sub_resource type="CylinderMesh" id="x74"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.7420787543073939
 
-[sub_resource type="CylinderMesh" id="x73"]
+[sub_resource type="CylinderMesh" id="x75"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.5517457673945522
 
-[sub_resource type="CylinderMesh" id="x74"]
+[sub_resource type="CylinderMesh" id="x76"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.6235082387158362
 
-[sub_resource type="CylinderMesh" id="x75"]
+[sub_resource type="CylinderMesh" id="x77"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.582816378625646
 
-[sub_resource type="CylinderMesh" id="x76"]
+[sub_resource type="CylinderMesh" id="x78"]
 material = SubResource("m22")
 top_radius = 0.11
 bottom_radius = 0.12
 height = 0.6566711970422887
 
-[sub_resource type="SphereMesh" id="x77"]
+[sub_resource type="SphereMesh" id="x79"]
 material = SubResource("m15")
 radius = 0.05
 height = 0.1
 radial_segments = 12
 rings = 6
 
-[sub_resource type="ParticleProcessMaterial" id="r78"]
+[sub_resource type="ParticleProcessMaterial" id="r80"]
 emission_shape = 3
 emission_box_extents = Vector3(3, 2.5, 4)
 direction = Vector3(0, 1, 0)
@@ -482,11 +490,11 @@ gravity = Vector3(0, 0.02, 0)
 scale_min = 0.5
 scale_max = 1.3
 
-[sub_resource type="QuadMesh" id="r79"]
+[sub_resource type="QuadMesh" id="r81"]
 material = SubResource("m37")
 size = Vector2(0.06, 0.06)
 
-[sub_resource type="ParticleProcessMaterial" id="r80"]
+[sub_resource type="ParticleProcessMaterial" id="r82"]
 emission_shape = 3
 emission_box_extents = Vector3(2.5, 3, 2.5)
 direction = Vector3(0, 1, 0)
@@ -497,15 +505,15 @@ gravity = Vector3(0, -0.015, 0)
 scale_min = 0.5
 scale_max = 1.4
 
-[sub_resource type="QuadMesh" id="r81"]
+[sub_resource type="QuadMesh" id="r83"]
 material = SubResource("m36")
 size = Vector2(0.035, 0.035)
 
-[sub_resource type="BoxMesh" id="x82"]
+[sub_resource type="BoxMesh" id="x84"]
 material = SubResource("m30")
 size = Vector3(0.45, 0.01, 0.6)
 
-[sub_resource type="Animation" id="a83"]
+[sub_resource type="Animation" id="a85"]
 resource_name = "idle"
 length = 6.0
 loop_mode = 1
@@ -534,9 +542,9 @@ tracks/1/keys = {
 "values": [2.0, 1.6, 2.2, 1.8, 2.3, 1.5, 2.1, 1.9, 2.4, 1.7, 2.0]
 }
 
-[sub_resource type="AnimationLibrary" id="l84"]
+[sub_resource type="AnimationLibrary" id="l86"]
 _data = {
-&"idle": SubResource("a83")
+&"idle": SubResource("a85")
 }
 
 [node name="Room02Decor" type="Node3D"]
@@ -807,9 +815,39 @@ mesh = SubResource("x58")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 7.5, -4.05)
 mesh = SubResource("x58")
 
+[node name="LeverLedge" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 7.5, -7.12)
+mesh = SubResource("x59")
+cast_shadow = 1
+
+[node name="LedgeBracket0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 7.25, -7.2)
+mesh = SubResource("x60")
+cast_shadow = 1
+
+[node name="LedgeBracket1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 7.25, -7.2)
+mesh = SubResource("x60")
+cast_shadow = 1
+
+[node name="LedgeBracket2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 7.25, -7.2)
+mesh = SubResource("x60")
+cast_shadow = 1
+
+[node name="LedgeBracket3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 7.25, -7.2)
+mesh = SubResource("x60")
+cast_shadow = 1
+
+[node name="LedgeBracket4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 7.25, -7.2)
+mesh = SubResource("x60")
+cast_shadow = 1
+
 [node name="Handrail" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 8.25, -4.05)
-mesh = SubResource("x59")
+mesh = SubResource("x61")
 cast_shadow = 1
 
 [node name="Ladder" type="Node3D" parent="."]
@@ -817,56 +855,56 @@ transform = Transform3D(0.8829, 0.4695, 2.875e-17, 0, 6.123e-17, -1, -0.4695, 0.
 
 [node name="RailA" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 0)
-mesh = SubResource("x60")
+mesh = SubResource("x62")
 cast_shadow = 1
 
 [node name="RailB" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, -1.4, 0)
-mesh = SubResource("x61")
+mesh = SubResource("x63")
 cast_shadow = 1
 
 [node name="RailBTop" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(0.9703, 0.2419, 0, -0.2419, 0.9703, 0, 0, 0, 1, 0.9, 2.3, 0)
-mesh = SubResource("x62")
+mesh = SubResource("x64")
 cast_shadow = 1
 
 [node name="Rung0" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3, 0)
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="Rung1" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.4, 0)
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="Rung2" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.8, 0)
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="Rung3" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 0)
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="Rung4" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="Rung5" type="MeshInstance3D" parent="Ladder"]
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="Rung6" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="Rung7" type="MeshInstance3D" parent="Ladder"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
-mesh = SubResource("x63")
+mesh = SubResource("x65")
 cast_shadow = 1
 
 [node name="ArmChair" parent="." instance=ExtResource("e7")]
@@ -890,110 +928,110 @@ shadow_enabled = false
 
 [node name="Wax0" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 9.2, -1)
-mesh = SubResource("x64")
+mesh = SubResource("x66")
 
 [node name="Flame0" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -7, 9.573, -1)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax1" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 9.8, 0.5)
-mesh = SubResource("x66")
+mesh = SubResource("x68")
 
 [node name="Flame1" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -5.5, 10.19, 0.5)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax2" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 9, -1.8)
-mesh = SubResource("x67")
+mesh = SubResource("x69")
 
 [node name="Flame2" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -4, 9.539, -1.8)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax3" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 10.1, 1.2)
-mesh = SubResource("x68")
+mesh = SubResource("x70")
 
 [node name="Flame3" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -2.5, 10.59, 1.2)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax4" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 9.4, -0.6)
-mesh = SubResource("x69")
+mesh = SubResource("x71")
 
 [node name="Flame4" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -1, 9.835, -0.6)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax5" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 9.9, 0.4)
-mesh = SubResource("x70")
+mesh = SubResource("x72")
 
 [node name="Flame5" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 0.6, 10.45, 0.4)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax6" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 9.1, -1.4)
-mesh = SubResource("x71")
+mesh = SubResource("x73")
 
 [node name="Flame6" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 2.2, 9.462, -1.4)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax7" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 9.7, 1)
-mesh = SubResource("x72")
+mesh = SubResource("x74")
 
 [node name="Flame7" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 3.6, 10.17, 1)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax8" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 10.3, 2.2)
-mesh = SubResource("x73")
+mesh = SubResource("x75")
 
 [node name="Flame8" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -6.2, 10.68, 2.2)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax9" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 9.5, 2.6)
-mesh = SubResource("x74")
+mesh = SubResource("x76")
 
 [node name="Flame9" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, -3.2, 9.912, 2.6)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax10" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 10.4, 2.4)
-mesh = SubResource("x75")
+mesh = SubResource("x77")
 
 [node name="Flame10" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 1.4, 10.79, 2.4)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="Wax11" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 9.3, -0.4)
-mesh = SubResource("x76")
+mesh = SubResource("x78")
 
 [node name="Flame11" type="MeshInstance3D" parent="Candles"]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 4.4, 9.728, -0.4)
-mesh = SubResource("x65")
+mesh = SubResource("x67")
 cast_shadow = 0
 
 [node name="CandleGlowA" type="OmniLight3D" parent="Candles"]
@@ -1017,7 +1055,7 @@ transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 13.1, 1.2, -3.7)
 
 [node name="SecretFlame0" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 13.1, 2.02, -3.7)
-mesh = SubResource("x77")
+mesh = SubResource("x79")
 cast_shadow = 0
 
 [node name="SecretCandle1" parent="." instance=ExtResource("e10")]
@@ -1025,7 +1063,7 @@ transform = Transform3D(3.5, 0, 0, 0, 3.5, 0, 0, 0, 3.5, 13.1, 1.2, -1.3)
 
 [node name="SecretFlame1" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 2, 0, 0, 0, 1, 13.1, 2.02, -1.3)
-mesh = SubResource("x77")
+mesh = SubResource("x79")
 cast_shadow = 0
 
 [node name="SecretMirror" parent="." instance=ExtResource("e11")]
@@ -1040,8 +1078,8 @@ amount = 70
 lifetime = 8.0
 preprocess = 8.0
 visibility_aabb = AABB(-4, -4, -5, 8, 8, 10)
-process_material = SubResource("r78")
-draw_pass_1 = SubResource("r79")
+process_material = SubResource("r80")
+draw_pass_1 = SubResource("r81")
 
 [node name="Dust" type="GPUParticles3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 4, 1)
@@ -1049,91 +1087,91 @@ amount = 150
 lifetime = 12.0
 preprocess = 12.0
 visibility_aabb = AABB(-5, -5, -5, 10, 10, 10)
-process_material = SubResource("r80")
-draw_pass_1 = SubResource("r81")
+process_material = SubResource("r82")
+draw_pass_1 = SubResource("r83")
 
 [node name="Paper0_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.5318, 0, 0.8468, 0, 1, 0, -0.8468, 0, -0.5318, -7.036, 0.015, 0.6148)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper0_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.9967, 0, 0.08129, 0, 1, 0, -0.08129, 0, -0.9967, -6.897, 0.017, 0.9893)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper1_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.673, 0, 0.7397, 0, 1, 0, -0.7397, 0, -0.673, -2.864, 0.015, 3.119)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper1_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.8059, 0, 0.5921, 0, 1, 0, -0.5921, 0, -0.8059, -3.102, 0.017, 3.648)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper2_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.8492, 0, 0.528, 0, 1, 0, -0.528, 0, -0.8492, 0.7489, 0.015, 0.6344)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper2_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.935, 0, 0.3545, 0, 1, 0, -0.3545, 0, -0.935, -0.156, 0.017, 0.864)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper3_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.9383, 0, 0.346, 0, 1, 0, -0.346, 0, -0.9383, 2.942, 0.015, 3.216)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper3_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.8136, 0, 0.5815, 0, 1, 0, -0.5815, 0, -0.8136, 2.699, 0.017, 3.87)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper4_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.9152, 0, 0.403, 0, 1, 0, -0.403, 0, 0.9152, -1.862, 0.015, -2.377)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper4_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.9672, 0, 0.254, 0, 1, 0, -0.254, 0, 0.9672, -1.336, 0.017, -2.647)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper5_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.7441, 0, 0.6681, 0, 1, 0, -0.6681, 0, 0.7441, 3.965, 0.015, 1.164)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper5_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.8987, 0, 0.4385, 0, 1, 0, -0.4385, 0, -0.8987, 4.435, 0.017, 1.389)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper6_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.8545, 0, 0.5195, 0, 1, 0, -0.5195, 0, -0.8545, 8.863, 0.015, 0.941)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper6_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.5284, 0, 0.849, 0, 1, 0, -0.849, 0, -0.5284, 8.715, 0.017, 0.5788)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper7_0" type="MeshInstance3D" parent="."]
 transform = Transform3D(-0.9191, 0, 0.3939, 0, 1, 0, -0.3939, 0, -0.9191, -8.593, 0.015, -1.756)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Paper7_1" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.9158, 0, 0.4015, 0, 1, 0, -0.4015, 0, 0.9158, -8.783, 0.017, -1.572)
-mesh = SubResource("x82")
+mesh = SubResource("x84")
 cast_shadow = 1
 
 [node name="Haunt" type="AnimationPlayer" parent="."]
 libraries = {
-&"": SubResource("l84")
+&"": SubResource("l86")
 }
 autoplay = &"idle"

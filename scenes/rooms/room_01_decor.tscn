@@ -452,6 +452,57 @@ _data = {
 &"idle": SubResource("a68")
 }
 
+[sub_resource type="BoxShape3D" id="c70"]
+size = Vector3(2.206, 2.769, 1.991)
+
+[sub_resource type="BoxShape3D" id="c71"]
+size = Vector3(0.340, 7.600, 0.340)
+
+[sub_resource type="BoxShape3D" id="c72"]
+size = Vector3(0.340, 7.600, 0.340)
+
+[sub_resource type="BoxShape3D" id="c73"]
+size = Vector3(0.340, 7.600, 0.340)
+
+[sub_resource type="BoxShape3D" id="c74"]
+size = Vector3(0.340, 7.600, 0.340)
+
+[sub_resource type="BoxShape3D" id="c75"]
+size = Vector3(2.205, 0.950, 0.652)
+
+[sub_resource type="BoxShape3D" id="c76"]
+size = Vector3(3.572, 5.365, 1.511)
+
+[sub_resource type="BoxShape3D" id="c77"]
+size = Vector3(1.100, 5.257, 1.024)
+
+[sub_resource type="BoxShape3D" id="c78"]
+size = Vector3(0.944, 7.020, 0.350)
+
+[sub_resource type="BoxShape3D" id="c79"]
+size = Vector3(0.944, 7.020, 0.350)
+
+[sub_resource type="BoxShape3D" id="c80"]
+size = Vector3(0.300, 7.000, 1.200)
+
+[sub_resource type="BoxShape3D" id="c81"]
+size = Vector3(0.800, 3.000, 0.900)
+
+[sub_resource type="BoxShape3D" id="c82"]
+size = Vector3(0.800, 3.000, 0.900)
+
+[sub_resource type="BoxShape3D" id="c83"]
+size = Vector3(4.400, 0.300, 1.600)
+
+[sub_resource type="BoxShape3D" id="c84"]
+size = Vector3(4.800, 0.250, 1.200)
+
+[sub_resource type="BoxShape3D" id="c85"]
+size = Vector3(1.841, 2.766, 2.384)
+
+[sub_resource type="BoxShape3D" id="c86"]
+size = Vector3(4.021, 1.420, 0.598)
+
 [node name="Room01Decor" type="Node3D"]
 
 [node name="PanelBack" type="MeshInstance3D" parent="."]
@@ -694,7 +745,7 @@ transform = Transform3D(-2.443, 0, 0.8893, 0, 2.6, 0, -0.8893, 0, -2.443, -3.4, 
 transform = Transform3D(1.574e-16, 0, 2.57, 0, 2.57, 0, -2.57, 0, 1.574e-16, -9, 0, 1.8)
 
 [node name="ClockModel" parent="." instance=ExtResource("e9")]
-transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, 3.9, 0.28, -6.25)
+transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, 3.45, 0, -6.25)
 
 [node name="Bookshelf" parent="." instance=ExtResource("e10")]
 transform = Transform3D(1.592e-16, 0, 2.6, 0, 2.6, 0, -2.6, 0, 1.592e-16, -9.05, 0, 5)
@@ -703,7 +754,7 @@ transform = Transform3D(1.592e-16, 0, 2.6, 0, 2.6, 0, -2.6, 0, 1.592e-16, -9.05,
 transform = Transform3D(1.368, 0, 3.759, 0, 4, 0, -3.759, 0, 1.368, -7.4, 0, 6)
 
 [node name="Suitcase" parent="." instance=ExtResource("e12")]
-transform = Transform3D(2.266, 0, 1.057, 0, 2.5, 0, -1.057, 0, 2.266, -5.4, 0.86, 6.1)
+transform = Transform3D(2.266, 0, 1.057, 0, 2.5, 0, -1.057, 0, 2.266, -5.4, 0, 6.1)
 
 [node name="WallMirror" parent="." instance=ExtResource("e13")]
 transform = Transform3D(2.755e-16, 0, 4.5, 0, 4.5, 0, -4.5, 0, 2.755e-16, -9.75, 5.2, 3.3)
@@ -912,3 +963,139 @@ libraries = {
 &"": SubResource("l69")
 }
 autoplay = &"idle"
+
+[node name="ArmChairBody" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.9397, 0, 0.3421, 0, 1, 0, -0.3421, 0, -0.9397, -3.431, 1.383, -3.516)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="ArmChairBody"]
+shape = SubResource("c70")
+
+[node name="BedPost0Body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.75, 3.8, -6.4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BedPost0Body"]
+shape = SubResource("c71")
+
+[node name="BedPost1Body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 3.8, -6.4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BedPost1Body"]
+shape = SubResource("c72")
+
+[node name="BedPost2Body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.75, 3.8, -0.3)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BedPost2Body"]
+shape = SubResource("c73")
+
+[node name="BedPost3Body" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 3.8, -0.3)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BedPost3Body"]
+shape = SubResource("c74")
+
+[node name="BooksABody" type="StaticBody3D" parent="."]
+transform = Transform3D(0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.342, -6.976, 0.4748, 5.063)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BooksABody"]
+shape = SubResource("c75")
+
+[node name="BookshelfBody" type="StaticBody3D" parent="."]
+transform = Transform3D(-4.371e-08, 0, 1, 0, 1, 0, -1, 0, -4.371e-08, -9.05, 2.682, 5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="BookshelfBody"]
+shape = SubResource("c76")
+
+[node name="ClockModelBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 2.629, -6.19)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="ClockModelBody"]
+shape = SubResource("c77")
+
+[node name="DrapeFLBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 3.7, -0.35)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="DrapeFLBody"]
+shape = SubResource("c78")
+
+[node name="DrapeFRBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.1, 3.7, -0.35)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="DrapeFRBody"]
+shape = SubResource("c79")
+
+[node name="DrapeSideBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 3.7, -5.6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="DrapeSideBody"]
+shape = SubResource("c80")
+
+[node name="FireJambLBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 1.5, -6.3)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="FireJambLBody"]
+shape = SubResource("c81")
+
+[node name="FireJambRBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.5, -6.3)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="FireJambRBody"]
+shape = SubResource("c82")
+
+[node name="HearthBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.15, -6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="HearthBody"]
+shape = SubResource("c83")
+
+[node name="MantelBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.7, -6.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="MantelBody"]
+shape = SubResource("c84")
+
+[node name="RockChairBody" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, 2.384, 1.307, 5.555)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="RockChairBody"]
+shape = SubResource("c85")
+
+[node name="SuitcaseBody" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9063, 0, 0.4227, 0, 1, 0, -0.4227, 0, 0.9063, -5.408, 0.7096, 6.078)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="SuitcaseBody"]
+shape = SubResource("c86")
