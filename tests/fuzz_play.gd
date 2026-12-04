@@ -31,8 +31,9 @@ func _fuzz_room(room_i: int, seed_: int, frames: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var main = load("res://scenes/main.tscn").instantiate()
-	main.start_room = room_i
 	root.add_child(main)
+	await physics_frame
+	main.load_room(room_i)  # skips the main menu
 	await physics_frame
 	await physics_frame
 	var room: Node3D = main.room
@@ -44,6 +45,11 @@ func _fuzz_room(room_i: int, seed_: int, frames: int) -> void:
 	var last_pos := [players[0].global_position, players[1].global_position]
 	var pressed_dir := [false, false]
 	for f in frames:
+		if main.room != room:  # a fall restarts the room: follow the new one
+			room = main.room
+			players = [room.get_node("Kaya"), room.get_node("Lira")]
+			last_pos = [players[0].global_position, players[1].global_position]
+			crates = get_nodes_in_group("liftable").filter(func(n): return n is CharacterBody3D and not n.is_in_group("player") and room.is_ancestor_of(n))
 		for i in 2:
 			if f % 40 == 0:
 				for k in held_keys[i]:
@@ -58,14 +64,14 @@ func _fuzz_room(room_i: int, seed_: int, frames: int) -> void:
 							held_keys[i].append(k)
 							_key(k, true)
 					pressed_dir[i] = true
-			if rng.randf() < 0.04:
+			if rng.randf() < 0.04 and is_instance_valid(players[i]):
 				players[i]._on_button(BUTTONS[rng.randi_range(0, BUTTONS.size() - 1)])
 		await physics_frame
 		# invariants
 		for i in 2:
+			if not is_instance_valid(players[i]):
+				continue  # the room was just restarted
 			var p: Node3D = players[i]
-			if not is_instance_valid(p):
-				continue
 			var pos := p.global_position
 			if is_nan(pos.x) or is_nan(pos.y) or is_nan(pos.z):
 				_issue(room_i, f, "%s has NaN position" % p.name)
