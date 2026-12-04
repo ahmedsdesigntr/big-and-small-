@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/exit.tscn" id="5_exit"]
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="6_kaya"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="7_lira"]
+[ext_resource type="PackedScene" path="res://scenes/parts/plate_heavy.tscn" id="p_plate_heavy"]
+[ext_resource type="PackedScene" path="res://scenes/parts/crate.tscn" id="p_crate"]
 
 [ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_diff_1k.jpg" id="t_old_wooden_floor_03_diff"]
 [ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_nor_gl_1k.jpg" id="t_old_wooden_floor_03_nor_gl"]
@@ -414,7 +416,9 @@ mesh = SubResource("bm17")
 
 [node name="HiddenDoor" parent="." instance=ExtResource("3_door")]
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 6, 0, -1)
-trigger = NodePath("../Book2")
+triggers = Array[NodePath]([NodePath("../Book2"), NodePath("../FloorTileB"), NodePath("../FloorTileE")])
+blockers = Array[NodePath]([NodePath("../FloorTileA"), NodePath("../FloorTileC"), NodePath("../FloorTileD")])
+locked_hint = "door_stuck"
 
 [node name="SecretShelf" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 13.15, 0.6, -2.5)
@@ -459,13 +463,43 @@ omni_range = 10
 shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("6_kaya")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 0, 2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.8, 0, 2)
 
 [node name="Lira" parent="." instance=ExtResource("7_lira")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2, 0, 3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.6, 0, -0.5)
 
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.7483, 0.6633, -0, -0.6633, 0.7483, 2, 17.12, 14.5)
 fov = 60
 
 [node name="Decor" parent="." instance=ExtResource("9_decor")]
+
+; Floor mosaic puzzle: five heavy tiles look the same; only B and E carry a rune (spirit sight).
+; The hidden door needs the right book AND weight on B and E AND nothing on A, C, D.
+
+[node name="FloorTileA" parent="." instance=ExtResource("p_plate_heavy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 0.3)
+
+[node name="FloorTileB" parent="." instance=ExtResource("p_plate_heavy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0.3)
+
+[node name="FloorTileC" parent="." instance=ExtResource("p_plate_heavy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 0.3)
+
+[node name="FloorTileD" parent="." instance=ExtResource("p_plate_heavy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 3.3)
+
+[node name="FloorTileE" parent="." instance=ExtResource("p_plate_heavy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 3.3)
+
+[node name="TileRuneB" parent="." instance=ExtResource("2_rune")]
+transform = Transform3D(3.6, 0, 0, 0, 1, 0, 0, 0, 3.6, -4, 0.25, 0.3)
+
+[node name="TileRuneE" parent="." instance=ExtResource("2_rune")]
+transform = Transform3D(3.6, 0, 0, 0, 1, 0, 0, 0, 3.6, -1, 0.25, 3.3)
+
+[node name="CrateA" parent="." instance=ExtResource("p_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.1, 4.6)
+
+[node name="CrateB" parent="." instance=ExtResource("p_crate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0.1, 4.6)

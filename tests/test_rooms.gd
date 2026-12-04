@@ -60,17 +60,35 @@ func _room_1(r: Node3D) -> void:
 
 func _room_2(r: Node3D) -> void:
 	var lira = r.get_node("Lira")
-	_check("2: the right book has a hidden rune", not r.get_node("BookRune").visible)
+	var kaya = r.get_node("Kaya")
+	var door = r.get_node("HiddenDoor")
+	_check("2: the right book and the right floor tiles have hidden runes",
+			not r.get_node("BookRune").visible and not r.get_node("TileRuneB").visible)
+	lira.send_spirit()
+	_check("2: spirit sight shows the runes on tiles B and E", r.get_node("TileRuneB").visible and r.get_node("TileRuneE").visible)
+	lira.recall_spirit()
 	lira.global_position = Vector3(-5.5, 7.1, -6.4)   # stands in for Kaya's throw
 	await _frames(3)
 	lira._on_button("use")
 	await _frames(40)
-	_check("2: a wrong book opens nothing", not r.get_node("HiddenDoor").is_open)
+	_check("2: a wrong book opens nothing", not door.is_open)
 	lira.global_position = Vector3(-3, 7.1, -6.4)
 	await _frames(3)
 	lira._on_button("use")
-	await _frames(60)
-	_check("2: the right book opens the hidden door", r.get_node("HiddenDoor").is_open)
+	await _frames(10)
+	_check("2: the right book alone isn't enough, a hint says so", not door.is_open and main.card_text() != "")
+	r.get_node("CrateA").global_position = Vector3(-4, 0.1, 0.3)   # stands in for Kaya carrying crates
+	await _frames(30)
+	_check("2: one crate on a rune tile isn't enough", not door.is_open)
+	r.get_node("CrateB").global_position = Vector3(-1, 0.1, 3.3)
+	await _frames(30)
+	_check("2: book + crates on both rune tiles open the hidden door", door.is_open)
+	kaya.global_position = Vector3(-7, 0.1, 0.3)
+	await _frames(30)
+	_check("2: weight on a wrong tile locks it again", not door.is_open)
+	kaya.global_position = Vector3(3, 0.1, -1)
+	await _frames(40)
+	_check("2: step off the wrong tile and it opens", door.is_open)
 	await _finish(r, Vector3(12, 0.1, -2.5), Vector3(10, 0.1, 3))
 
 
