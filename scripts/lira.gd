@@ -13,7 +13,7 @@ extends "res://scripts/player.gd"
 signal spirit_changed(is_out: bool)
 
 const SPIRIT_SPEED := 8.0
-const SPIRIT_RANGE := 8.0       ## metres from the body, sideways
+const SPIRIT_RANGE := 40.0      ## metres from the body, sideways (room walls are the real limit)
 const SPIRIT_TIME := 4.0        ## seconds
 const SPIRIT_LIFT := 0.3        ## the spirit floats this much above the body's feet
 const IRON_MASK := 4            ## physics layer 3 = iron and room walls: the spirit can't pass
