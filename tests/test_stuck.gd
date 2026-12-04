@@ -8,8 +8,9 @@ var _failed := 0
 
 func _initialize() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
-	main.start_room = 2  # courtyard: has crates
 	root.add_child(main)
+	await _frames(2)
+	main.load_room(2)  # courtyard: has crates (skips the main menu)
 	await _frames(30)
 	var room: Node3D = main.room
 	var kaya = room.get_node("Kaya")
