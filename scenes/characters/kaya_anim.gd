@@ -1,16 +1,36 @@
 extends Node
-## Plays Kaya's idle / walk / jump / fall animations.
-## Read-only helper: it only looks at the parent CharacterBody3D (velocity, is_on_floor),
+## Plays Kaya's animations. It only reads the parent CharacterBody3D (velocity, is_on_floor),
 ## so player.gd needs no change. Add it as a child of any scene that instances kaya.glb.
+##
+## Automatic: idle, walk, run (fast), jump, fall, long_jump (second jump in the air).
+## Called from other scripts (e.g. kaya.get_node("Animator").press_button()):
+##   press_button()  open_door()   one-shot, then back to normal
+##   crouch(true/false)            hold the crouch pose
+##   die()  revive()               dead pose stays until revive()
+## Test keys (debug_keys): B button, O door, C hold crouch, K die/revive, Shift run.
 
-const WALK_STRIDE := 1.8  ## metres Kaya covers per walk cycle; speed_scale = speed / this, so feet don't slide
+const WALK_STRIDE := 1.8  ## metres per walk cycle; speed_scale = speed / this, so feet don't slide
+const RUN_STRIDE := 2.4
 const FADE := 0.15        ## seconds of blending between animations
+const JUMP_KEYS := [KEY_SPACE, KEY_ENTER]
+
+@export var run_speed := 3.6          ## above this horizontal speed (m/s) the run animation plays
+@export var sprint := false           ## true forces the run animation (e.g. a sprint button)
+@export var double_jump := false      ## true: a second jump press in the air (extra hop + long_jump animation)
+@export var double_jump_height := 0.8 ## metres of the second hop
+@export var debug_keys := true        ## B / O / C / K / Shift test keys; turn off for the real game
 
 @onready var _body := get_parent() as CharacterBody3D
 @onready var _anim: AnimationPlayer = _body.get_node("Model").find_child("AnimationPlayer", true, false)
 
-var _names := {}          ## "walk" -> real animation name in the glb ("walk_loop")
+var _names := {}          ## "walk" -> real animation name in the glb
 var _current := ""
+var _one_shot := ""       ## "press_button" / "open_door" while it plays
+var _crouching := false
+var _dead := false
+var _long_jump := false
+var _used_double := false
+var _shift_speed := 0.0
 
 
 func _ready() -> void:
@@ -19,22 +39,115 @@ func _ready() -> void:
 		_names[key] = n
 		if key != String(n):
 			_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	_anim.animation_finished.connect(_on_finished)
 	_play("idle")
 
 
+func press_button() -> void:
+	_start_one_shot("press_button")
+
+
+func open_door() -> void:
+	_start_one_shot("open_door")
+
+
+func crouch(on: bool) -> void:
+	_crouching = on
+
+
+func die() -> void:
+	if _dead:
+		return
+	_dead = true
+	_one_shot = ""
+	_anim.speed_scale = 1.0
+	_play("dead", true)
+
+
+func revive() -> void:
+	_dead = false
+	_long_jump = false
+	_one_shot = ""
+	_play("idle", true)
+
+
+func _start_one_shot(key: String) -> void:
+	if _dead or not _body.is_on_floor():
+		return
+	_one_shot = key
+	_play(key, true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or event.echo:
+		return
+	if event.pressed and double_jump and not _body.is_on_floor() and not _used_double and not _dead \
+			and event.physical_keycode == JUMP_KEYS[mini(_body.device, JUMP_KEYS.size() - 1)]:
+		_used_double = true
+		_long_jump = true
+		_body.velocity.y = sqrt(2.0 * _body.GRAVITY * double_jump_height)
+	if not debug_keys:
+		return
+	match event.physical_keycode:
+		KEY_B:
+			if event.pressed:
+				press_button()
+		KEY_O:
+			if event.pressed:
+				open_door()
+		KEY_C:
+			crouch(event.pressed)
+		KEY_K:
+			if event.pressed:
+				if _dead:
+					revive()
+				else:
+					die()
+		KEY_SHIFT:
+			sprint = event.pressed
+			if event.pressed:
+				_shift_speed = _body.speed
+				_body.speed = _shift_speed * 1.7
+			elif _shift_speed > 0.0:
+				_body.speed = _shift_speed
+
+
 func _physics_process(_delta: float) -> void:
+	if _dead:
+		return
 	var horizontal := Vector2(_body.velocity.x, _body.velocity.z).length()
+	var air := not _body.is_on_floor()
+	if not air:
+		_used_double = false
+		_long_jump = false
+	if _one_shot != "":
+		_anim.speed_scale = 1.0
+		return
 	var want := "idle"
-	if not _body.is_on_floor():
-		want = "jump" if _body.velocity.y > 0.5 else "fall"
+	if air:
+		want = "long_jump" if _long_jump else ("jump" if _body.velocity.y > 0.5 else "fall")
+	elif _crouching:
+		want = "crouch"
 	elif horizontal > 0.3:
-		want = "walk"
+		want = "run" if (sprint or horizontal > run_speed) else "walk"
 	_play(want)
-	_anim.speed_scale = horizontal / WALK_STRIDE if want == "walk" else 1.0
+	match want:
+		"walk":
+			_anim.speed_scale = horizontal / WALK_STRIDE
+		"run":
+			_anim.speed_scale = horizontal / RUN_STRIDE
+		_:
+			_anim.speed_scale = 1.0
 
 
-func _play(key: String) -> void:
-	if key == _current or not _names.has(key):
+func _on_finished(anim_name: StringName) -> void:
+	if _one_shot != "" and anim_name == _names.get(_one_shot):
+		_one_shot = ""
+		_current = ""     # next physics frame picks the right animation again
+
+
+func _play(key: String, force := false) -> void:
+	if (key == _current and not force) or not _names.has(key):
 		return
 	_current = key
 	_anim.play(_names[key], FADE)
