@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scenes/rooms/hot_fire.gd" id="e11"]
 [ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ornate_mirror_01/ornate_mirror_01_1k.gltf" id="e12"]
 [ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/fancy_picture_frame_01/fancy_picture_frame_01_1k.gltf" id="e13"]
+[ext_resource type="Script" path="res://scenes/rooms/giant_margin.gd" id="e14"]
 
 [sub_resource type="FastNoiseLite" id="r1"]
 frequency = 0.015
@@ -2671,6 +2672,9 @@ shape = SubResource("c290")
 [node name="Pile193" type="CollisionShape3D" parent="FurnitureSolid"]
 transform = Transform3D(-0.9112, 0, 0.4119, 0, 1, 0, -0.4119, 0, -0.9112, 8.887, 0.35, -6.369)
 shape = SubResource("c291")
+
+[node name="ArmMargins" type="Node3D" parent="."]
+script = ExtResource("e14")
 
 [node name="GiantBuffer" type="StaticBody3D" parent="."]
 collision_layer = 2

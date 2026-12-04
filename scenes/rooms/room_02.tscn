@@ -118,24 +118,24 @@ size = Vector3(16, 0.8, 0.2)
 
 [sub_resource type="BoxMesh" id="bm8"]
 material = SubResource("wood")
-size = Vector3(0.8, 6.6, 0.8)
+size = Vector3(1.4, 6.6, 1.4)
 
 [sub_resource type="BoxShape3D" id="bs8"]
-size = Vector3(0.8, 6.6, 0.8)
+size = Vector3(1.4, 6.6, 1.4)
 
 [sub_resource type="BoxMesh" id="bm9"]
 material = SubResource("wood")
-size = Vector3(0.8, 6.6, 0.8)
+size = Vector3(1.4, 6.6, 1.4)
 
 [sub_resource type="BoxShape3D" id="bs9"]
-size = Vector3(0.8, 6.6, 0.8)
+size = Vector3(1.4, 6.6, 1.4)
 
 [sub_resource type="BoxMesh" id="bm10"]
 material = SubResource("wood")
-size = Vector3(0.8, 6.6, 0.8)
+size = Vector3(1.4, 6.6, 1.4)
 
 [sub_resource type="BoxShape3D" id="bs10"]
-size = Vector3(0.8, 6.6, 0.8)
+size = Vector3(1.4, 6.6, 1.4)
 
 [sub_resource type="StandardMaterial3D" id="books"]
 albedo_color = Color(0.25, 0.18, 0.15, 1)
