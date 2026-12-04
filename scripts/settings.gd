@@ -27,6 +27,9 @@ const TEXTS := {
 		"volume": "Ses düzeyi",
 		"split_on": "Ekran: Bölünmüş",
 		"split_off": "Ekran: Tek",
+		"motion_on": "Hareket efektleri: Açık",
+		"motion_off": "Hareket efektleri: Kapalı",
+		"team": "Marajel Takımı · Game Jam 2026",
 		"player1": "1. oyuncu (1. kol, klavye sol): %s",
 		"player2": "2. oyuncu (2. kol, klavye sağ): %s",
 		"swap": "Karakterleri değiştir",
@@ -61,6 +64,9 @@ const TEXTS := {
 		"volume": "Volume",
 		"split_on": "Screen: Split",
 		"split_off": "Screen: Shared",
+		"motion_on": "Motion effects: On",
+		"motion_off": "Motion effects: Off",
+		"team": "Team Marajel · Game Jam 2026",
 		"player1": "Player 1 (controller 1, keyboard left): %s",
 		"player2": "Player 2 (controller 2, keyboard right): %s",
 		"swap": "Swap characters",
@@ -83,6 +89,7 @@ var volume := 0.8          ## 0..1
 var muted := false
 var swapped := false       ## true: player 1 (controller 1) plays Lira, player 2 plays Kaya
 var split_screen := true
+var reduce_motion := false  ## true: menus skip the floating logo, sparkles and fades
 var persist := true        ## tests turn this off so they never touch the real settings file
 
 
@@ -94,6 +101,7 @@ func _ready() -> void:
 		muted = cfg.get_value("game", "muted", muted)
 		swapped = cfg.get_value("game", "swapped", swapped)
 		split_screen = cfg.get_value("game", "split_screen", split_screen)
+		reduce_motion = cfg.get_value("game", "reduce_motion", reduce_motion)
 	if language not in LANGUAGES:
 		language = "tr"
 	_apply_sound()
@@ -136,6 +144,11 @@ func set_split_screen(on: bool) -> void:
 	_save()
 
 
+func toggle_motion() -> void:
+	reduce_motion = not reduce_motion
+	_save()
+
+
 func _apply_sound() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	AudioServer.set_bus_mute(0, muted)
@@ -151,4 +164,5 @@ func _save() -> void:
 	cfg.set_value("game", "muted", muted)
 	cfg.set_value("game", "swapped", swapped)
 	cfg.set_value("game", "split_screen", split_screen)
+	cfg.set_value("game", "reduce_motion", reduce_motion)
 	cfg.save(PATH)
