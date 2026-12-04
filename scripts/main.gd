@@ -48,6 +48,14 @@ func _ready() -> void:
 			show_controllers())
 
 
+## Menu "Start": the intro cinematic (scenes/intro), then Room 1. Skippable with Options / Esc.
+func play_intro() -> void:
+	menu.close()
+	var intro: Node = preload("res://scenes/intro/intro.tscn").instantiate()
+	add_child(intro)
+	intro.finished.connect(func() -> void: start_game(0))
+
+
 ## From the menus: a new game from this room.
 func start_game(index: int) -> void:
 	pages.clear()
