@@ -236,8 +236,13 @@ mesh = SubResource("bm10")
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.5, 0, -9.5)
 who = "Lira"
 
+[node name="Lever1" parent="." instance=ExtResource("2_lever")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -3, 0, -3.6)
+who = "Lira"
+
 [node name="Gate1" parent="." instance=ExtResource("3_iron_gate")]
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, -5, 0, 0)
+trigger = NodePath("../Lever1")
 
 [node name="Gate1Top" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 8, 0)

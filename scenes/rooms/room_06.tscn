@@ -362,7 +362,7 @@ transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 0, 0, 4)
 trigger = NodePath("../DeskLever")
 
 [node name="HighLever" parent="." instance=ExtResource("3_lever")]
-transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -0.3, 4.9, -0.8)
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, -0.3, 5.4, -0.8)
 
 [node name="SplitAB0" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 4, 0)

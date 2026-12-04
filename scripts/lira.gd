@@ -7,6 +7,8 @@ extends "res://scripts/player.gd"
 ## While the spirit is out, nodes in the group "spirit_only" are visible (spirit sight).
 ## Cross in the air: a wing flap (up to FLAPS per jump). Cross held while falling: glide.
 ## A gliding Lira rises in hot air shafts (shaft.gd asks is_gliding()).
+## Triangle (gesture): at the exit, the exit gesture; next to Kaya, ride on his shoulder
+##   (Triangle or Cross again: hop off). Her frozen body stays safe up there during a spirit walk.
 
 signal spirit_changed(is_out: bool)
 
@@ -20,6 +22,7 @@ const LAND_LIFT := 0.1          ## body lands a little above the spot, then fall
 const FLAPS := 2               ## extra wing beats per jump
 const FLAP_HEIGHT := 1.0        ## metres each flap adds
 const GLIDE_FALL := 1.5         ## m/s: the fastest she falls while gliding
+const SHOULDER_RANGE := 3.0     ## metres from Kaya's centre to climb onto his shoulder
 
 var spirit: CharacterBody3D
 var flaps_left := FLAPS
@@ -44,8 +47,32 @@ func _on_button(button: String) -> void:
 			recall_spirit()
 	elif button == "jump" and not is_on_floor() and not frozen and not carrier:
 		flap()
+	elif button == "gesture" and not frozen:
+		_triangle()
 	else:
 		super(button)
+
+
+func _triangle() -> void:
+	if carrier:
+		carrier.let_go(self)
+		return
+	for e in get_tree().get_nodes_in_group("exit"):
+		if e.ready_to_leave() and e.overlaps_body(self):
+			super._on_button("gesture")
+			return
+	var kaya := _kaya_nearby()
+	if kaya:
+		kaya.take_rider(self)
+
+
+func _kaya_nearby() -> Node3D:
+	for p in get_tree().get_nodes_in_group("player"):
+		if p != self and p.has_method("take_rider"):
+			var d := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
+			if d <= SHOULDER_RANGE and absf(p.global_position.y - global_position.y) < 1.5:
+				return p
+	return null
 
 
 func _physics_process(delta: float) -> void:
@@ -72,7 +99,8 @@ func flap() -> bool:
 
 ## True while she holds Cross in the air on her way down (or riding hot air).
 func is_gliding() -> bool:
-	return not is_on_floor() and not frozen and carrier == null and jump_held() 			and (velocity.y <= 0.5 or _updraft > 0.0)
+	var falling_or_lifted := velocity.y <= 0.5 or _updraft > 0.0
+	return not is_on_floor() and not frozen and carrier == null and jump_held() and falling_or_lifted
 
 
 ## Called by a hot air shaft every physics frame she glides inside it.
@@ -103,6 +131,8 @@ func jump_to_spirit() -> bool:
 	var target := spirit.global_position + Vector3.UP * (LAND_LIFT - SPIRIT_LIFT)
 	if not _is_free(target):
 		return false
+	if carrier:
+		carrier.let_go(self)
 	global_position = target
 	velocity = Vector3.ZERO
 	recall_spirit()

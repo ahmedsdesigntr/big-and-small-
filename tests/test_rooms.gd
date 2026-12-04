@@ -1,8 +1,9 @@
 extends SceneTree
 ## Headless check of all 7 rooms through the real game scene. From the project folder:
 ##   <godot console exe> --headless --path . --script res://tests/test_rooms.gd
-## Moves that Person 1 hasn't built yet (throw, ground pound, brace, shoulder, glide) are
-## stood in for by calling the pieces directly (smash(), hold(), teleporting Lira).
+## Brace, shoulder ride, the exit gesture, pause and restart use the real buttons. Throws,
+## ground pounds and glides are covered by test_abilities.gd, so here they are stood in for
+## (teleporting Lira, calling smash()).
 
 var _failed := 0
 var main
@@ -18,6 +19,14 @@ func _initialize() -> void:
 		_check("room %d: cameras, players, exit" % (i + 1),
 				main.room.has_node("RoomCamera") and main.room.has_node("Kaya") and main.room.has_node("Lira"))
 		await call("_room_%d" % (i + 1), main.room)
+	main.toggle_pause()
+	_check("Options pauses the game", paused)
+	main.toggle_pause()
+	_check("Options again resumes", not paused)
+	var old_room = main.room
+	main.restart_room()
+	await _frames(5)
+	_check("Touchpad restarts the room", main.room != old_room and is_instance_valid(main.room))
 	main.set_split_screen(true)
 	await _frames(5)
 	_check("split screen makes two player cameras", main.find_child("KayaCamera", true, false) != null and main.find_child("LiraCamera", true, false) != null)
@@ -108,6 +117,7 @@ func _room_4(r: Node3D) -> void:
 
 
 func _room_5(r: Node3D) -> void:
+	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	var g1 = r.get_node("Gate1")
 	var g2 = r.get_node("Gate2")
@@ -116,33 +126,61 @@ func _room_5(r: Node3D) -> void:
 	lira.spirit.global_position = Vector3(-6.5, 0.3, 0)
 	_check("5: iron stops the spirit", lira.spirit.move_and_collide(Vector3(3, 0, 0), true) != null)
 	lira.recall_spirit()
-	g1.hold()
+	kaya.global_position = Vector3(-7.2, 0.1, -2)
+	await _frames(5)
+	kaya._on_button("action")
 	await _frames(40)
-	_check("5: held gate lets Lira under", lira.move_and_collide(Vector3(3, 0, 0), true) == null)
-	g2.hold()
-	g2.release()
+	_check("5: Circle at the gate: Kaya braces it and can't move", kaya.bracing == g1 and g1.is_open and kaya.frozen)
+	_check("5: Lira runs under the braced gate", lira.move_and_collide(Vector3(3, 0, 0), true) == null)
+	_check("5: Kaya is too tall to pass under it", kaya.move_and_collide(Vector3(4, 0, 0), true) != null)
+	lira.global_position = Vector3(-3, 0.1, -2.9)
+	await _frames(3)
+	lira._on_button("use")
+	lira.global_position = Vector3(-1, 0.1, 2.5)   # out of Kaya's way
+	kaya._on_button("action")
+	await _frames(40)
+	_check("5: Lira's lever unlocks gate 1 for Kaya", not kaya.frozen and g1.locked and kaya.move_and_collide(Vector3(4, 0, 0), true) == null)
+	kaya.global_position = Vector3(0.8, 0.1, -2)
+	await _frames(5)
+	kaya._on_button("action")
+	await _frames(5)
+	kaya._on_button("action")
 	await _frames(40)
 	_check("5: a released gate drops again", not g2.is_open)
+	kaya._on_button("action")
 	lira.global_position = Vector3(7.5, 0.1, -8.6)
 	await _frames(3)
 	lira._on_button("use")
-	g2.release()
+	kaya._on_button("action")
 	await _frames(40)
-	_check("5: the side-room lever locks gate 2 open", g2.is_open)
+	_check("5: the side-room lever unlocks gate 2", g2.is_open)
 	await _finish(r, Vector3(11.5, 0.1, 0), Vector3(12, 0.1, 1.5))
 
 
 func _room_6(r: Node3D) -> void:
+	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
-	lira.global_position = Vector3(-2.4, 4.0, -0.8)
-	await _frames(3)
+	lira.global_position = Vector3(-0.5, 4.0, -0.8)   # as high as she gets alone (jump + 2 flaps)
+	await _frames(1)
 	lira._on_button("use")
 	_check("6: the high lever is out of Lira's reach alone", not r.get_node("Bookcase").is_open)
-	lira.global_position = Vector3(-1.0, 5.0, -0.8)   # stands in for riding on Kaya's shoulder
-	await _frames(3)
+	kaya.global_position = Vector3(-1.6, 0.1, -0.8)
+	kaya.rotation.y = -PI / 2   # facing the wall
+	lira.global_position = Vector3(-1.6, 0.1, 1.4)
+	await _frames(20)
+	lira._on_button("gesture")
+	await _frames(5)
+	_check("6: Triangle next to Kaya: Lira rides on his shoulder", lira.carrier == kaya and lira.global_position.y > 4.5)
+	lira.send_spirit()
+	await _frames(10)
+	_check("6: her frozen body stays on his shoulder", lira.carrier == kaya and lira.global_position.y > 4.5)
+	lira.recall_spirit()
 	lira._on_button("use")
 	await _frames(60)
-	_check("6: shoulder lever slides the bookcase", r.get_node("Bookcase").is_open)
+	_check("6: from his shoulder she pulls the high lever", r.get_node("Bookcase").is_open)
+	lira._on_button("gesture")
+	await _frames(20)
+	_check("6: Triangle again: she hops down", lira.carrier == null and lira.global_position.y < 1.0)
 	_check("6: the page hides inside the iron box", not r.get_node("Page").visible)
 	lira.global_position = Vector3(9, 0.1, -5.6)
 	await _frames(3)
@@ -177,7 +215,14 @@ func _finish(r: Node3D, page_spot: Vector3, exit_spot: Vector3) -> void:
 	kaya.global_position = exit_spot + Vector3(-1.2, 0.1, 0)
 	lira.global_position = exit_spot + Vector3(1.2, 0.1, 0)
 	await _frames(10)
-	_check("%s: page taken, both at the exit end the room" % r.name, r.get_node("Exit").done)
+	var exit = r.get_node("Exit")
+	kaya._on_button("gesture")
+	await _frames(60)
+	_check("%s: one gesture alone isn't enough" % r.name, not exit.done)
+	kaya._on_button("gesture")
+	lira._on_button("gesture")
+	await _frames(2)
+	_check("%s: page taken, both at the exit, Triangle together ends the room" % r.name, exit.done)
 
 
 func _frames(n: int) -> void:

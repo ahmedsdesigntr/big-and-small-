@@ -29,7 +29,12 @@ Oyun içinde:
 | Kaldır / yere bırak | Kare / F (yanındaki sandık ya da Lira) | (Kaya'nın elindeyken Çarpı: atla) |
 | Fırlat | Daire / E (kaldırmışken; yerde sarı işaret iniş yerini gösterir) | |
 | Yere vur | R1 / Q (havadaysa önce aşağı çakılır) | |
+| Destek (demir kapıyı tut) | Daire / E (elleri boşken demir kapının yanında; tekrar: bırak) | |
+| Omuza bin / in | | Üçgen / M (Kaya'nın yanında; tekrar ya da Çarpı: in) |
+| Çıkış hareketi | Üçgen / R (çıkışta, ikiniz 0,5 sn içinde) | Üçgen / M (çıkışta) |
 | İt | Ağır şeylere doğru yürü | (itemez) |
+| Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
+| Duraklat | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
 
@@ -41,12 +46,12 @@ Oyun içinde:
 | `room_02` | Kütüphane | Kaya Lira'yı 7 m'lik balkona fırlatır; 6 kitaptan rünü olanı (ruh gözüyle görünür) çekince gizli kapı açılır; sayfa gizli rafta |
 | `room_03` | Avlu (ara bölüm) | Alçak çıkıntılarda kanat; Kaya sandıkları iter, molozu yere vurur; Lira sıcak hava sütunlarıyla pencere çıkıntısına çıkıp köprüyü indirir; sayfa tablonun altında |
 | `room_04` | Sera | Çukurun üstündeki taşlardan yalnız rünlü olanlar Kaya'yı taşır; Kaya saksı duvarını yıkar; sandığı ağır plakaya iter, bahçe kapısı açılır; sayfa mezarlarda |
-| `room_05` | Demir galeri | Kaya 1. demir kapıyı tutar; 2. kapıyı tutarken Lira parmaklıklı yan odaya geçip kapıyı açık kilitleyen kolu çeker; sayfa sonda |
+| `room_05` | Demir galeri | Kaya 1. demir kapıyı tutar, Lira altından geçip öbür taraftaki kolla kapıyı Kaya için açar; 2. kapıyı tutarken Lira parmaklıklı yan odaya geçip o kapıyı açan kolu çeker; sayfa sonda |
 | `room_06` | Mavren'in çalışma odası | 6 m'lik kol omuzdan çekilir, kitaplık kayar; Lira çukur + parmaklık yolundan masaya gider, Kaya'nın kapısını açar; Kaya demir kutuyu kırar, sayfa çıkar |
 | `room_07` | Balo salonu | 3 kristal (yerde, tavanda + sıcak hava, parmaklık arkasında) kırılınca İblis'in kalkanı iner. İblis şimdilik kırmızı bir kutu; avize ve 4 sıçrama noktası hazır |
 
-Hazır yetenekler: yürüme, zıplama, itme, ruh yürüyüşü, ruh gözü, kaldır/fırlat, yere vurma (`smash()` çağırır), kanat çırpma, süzülme (sıcak hava `is_gliding()` + `ride_updraft()` kullanır).
-Kalan yetenekler (1. kişi): destek (demir kapıda `hold()/release()` çağıracak), omuz, çıkış hareketi.
+Plandaki bütün yetenekler hazır: yürüme, zıplama, itme, ruh yürüyüşü, ruh gözü, kaldır/fırlat, yere vurma (`smash()`), kanat çırpma, süzülme (`is_gliding()` + `ride_updraft()`), destek (`hold()/release()`), omuz, çıkış hareketi.
+Çıkış hareketi şimdilik `press_button` animasyonunu oynatır; baş selamı, yumruk tokuşturma ve çak bir beşlik animasyonları gelince `play_gesture()` değişecek.
 
 Test odasında denenecekler:
 - Gri blok 1,5 m yüksekliğinde: Lira üstüne zıplayabilir, Kaya zıplayamaz.
@@ -75,7 +80,7 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i kapat
 | `lever.tscn`, `book_lever.tscn` | Kare ile çekilir, `toggled(true)` gönderir. `who`: "any", "Kaya" ya da "Lira" |
 | `plate.tscn`, `plate_heavy.tscn` | Basılıyken `toggled(true)`. Ağır olana yalnız Kaya ya da sandık basabilir |
 | `door.tscn`, `bookcase.tscn` | `trigger`'a bir kol/plaka bağlayın; açılınca `open_offset` kadar kayar (kapı yere gömülür, kitaplık yana kayar) |
-| `iron_gate.tscn` | Bedeni ve ruhu durdurur. `hold()` / `release()` (Kaya'nın desteği); `trigger` gelirse açık kilitlenir |
+| `iron_gate.tscn` | Bedeni ve ruhu durdurur. Kaya tutunca (`hold()`) 3 m kalkar, Lira geçer; `trigger` gelirse yere gömülür, Kaya da geçer |
 | `cracked_wall.tscn`, `rubble.tscn`, `cracked_box.tscn` | Yere vurma `smash()` çağırınca kırılır |
 | `fragile_floor.tscn`, `safe_tile.tscn` | Kırılgan taş Kaya'nın altında çöker, 3 sn sonra geri gelir. Sağlam taşın rünü yalnız ruh gözüyle görünür |
 | `rune.tscn` | Yalnız Lira'nın ruhu dışarıdayken görünen işaret |

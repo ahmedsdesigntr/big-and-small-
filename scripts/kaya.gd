@@ -6,6 +6,8 @@ extends "res://scripts/player.gd"
 ##   A marker on the ground shows where it will land.
 ## R1 (back): ground pound. On the ground: a shockwave that smash()es cracked pieces and
 ##   crystals within POUND_RADIUS. In the air: he slams down first, then pounds on landing.
+## Circle next to an iron gate (hands empty): brace, he holds the gate up and can't move;
+##   Circle again lets go. Lira can ride on his shoulder (lira.gd asks take_rider()).
 
 const LIFT_RANGE := 3.2       ## metres from Kaya's centre to something he can lift
 const HOLD_HEIGHT := 5.3      ## held things sit this high above his feet
@@ -15,8 +17,13 @@ const POUND_RADIUS := 4.0
 const POUND_REACH_UP := 2.5   ## pieces higher than this above his feet are out of reach
 const SLAM_SPEED := 25.0
 const ARC_MASK := 5           ## layers 1 + 3: what a thrown thing lands on
+const SHOULDER_HEIGHT := 5.0  ## Lira rides this high above his feet
+const SHOULDER_FORWARD := 0.8 ## and this far in front of his centre, so she reaches walls
+const BRACE_REACH := 2.6      ## metres from the gate's plane where he can grab it
 
 var held: Node3D = null
+var rider: Node3D = null      ## Lira on his shoulder
+var bracing: Node3D = null    ## the iron gate he is holding up
 var _slamming := false
 var _marker: MeshInstance3D
 var _held_layers := Vector2i.ZERO
@@ -31,6 +38,8 @@ func _ready() -> void:
 func _on_button(button: String) -> void:
 	match button:
 		"use":
+			if bracing:
+				return
 			if held:
 				drop_held()
 			elif not lift_nearest():
@@ -38,8 +47,13 @@ func _on_button(button: String) -> void:
 		"action":
 			if held:
 				throw_held()
+			elif bracing:
+				stop_bracing()
+			else:
+				brace()
 		"back":
-			ground_pound()
+			if not bracing:
+				ground_pound()
 		_:
 			super(button)
 
@@ -56,6 +70,9 @@ func _physics_process(delta: float) -> void:
 			held.global_position = global_position + Vector3.UP * HOLD_HEIGHT
 			if held is CharacterBody3D:
 				held.velocity = Vector3.ZERO
+	if rider:
+		rider.global_position = global_position + Vector3.UP * SHOULDER_HEIGHT + _facing() * SHOULDER_FORWARD
+		rider.velocity = Vector3.ZERO
 	_marker.visible = held != null
 	if held:
 		_marker.global_position = landing_point()
@@ -67,7 +84,7 @@ func lift_nearest() -> bool:
 	var best_d := LIFT_RANGE
 	var candidates := get_tree().get_nodes_in_group("liftable") + get_tree().get_nodes_in_group("player")
 	for c: Node3D in candidates:
-		if c == self or not c.visible:
+		if c == self or not c.visible or c == rider:
 			continue
 		var d := Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length()
 		if d < best_d and absf(c.global_position.y - global_position.y) < 2.0:
@@ -86,6 +103,49 @@ func lift_nearest() -> bool:
 		best.set_physics_process(false)
 	Input.start_joy_vibration(device, 0.2, 0.3, 0.1)
 	return true
+
+
+## Lira climbs onto his shoulder.
+func take_rider(p: Node3D) -> void:
+	if rider or held == p:
+		return
+	rider = p
+	p.carrier = self
+	p.launched = false
+	p.collision_mask = 0              # she passes through walls up there...
+	add_collision_exception_with(p)   # ...and Kaya doesn't bump into her; levers still see her
+
+
+## Lira hops off (his hands or his shoulder).
+func let_go(p: Node3D) -> void:
+	if p == held:
+		drop_held()
+	elif p == rider:
+		rider = null
+		p.carrier = null
+		p.collision_mask = 1
+		remove_collision_exception_with(p)
+		p.global_position = global_position + _facing().cross(Vector3.UP) * 2.0 + Vector3.UP * 0.2
+
+
+## Grabs the iron gate he stands next to and holds it up. Returns false if none is in reach.
+func brace() -> bool:
+	for gate: Node3D in get_tree().get_nodes_in_group("iron_gate"):
+		var local := gate.to_local(global_position)
+		if absf(local.x) < gate.width / 2.0 + 0.5 and absf(local.z) < BRACE_REACH:
+			bracing = gate
+			frozen = true
+			gate.hold()
+			Input.start_joy_vibration(device, 0.4, 0.6, 0.3)
+			return true
+	return false
+
+
+func stop_bracing() -> void:
+	if bracing:
+		bracing.release()
+	bracing = null
+	frozen = false
 
 
 ## Puts the held thing down in front of Kaya (or lets Lira hop off).

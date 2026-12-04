@@ -1,9 +1,11 @@
 extends AnimatableBody3D
-## Iron gate: stops bodies and Lira's spirit. Kaya holds it up (hold() / release(), called by
-## Person 1's brace move). A trigger (lever) sending toggled(true) locks it open for good.
+## Iron gate: stops bodies and Lira's spirit. Kaya braces it (Circle): hold() raises it LIFT metres,
+## enough for Lira to run under, and release() drops it. A trigger (lever) sending toggled(true)
+## unlocks it for good: it sinks into the floor so Kaya can pass too.
 
 @export var trigger: NodePath
-@export var lift := 3.0      ## metres it rises while held or locked
+@export var lift := 3.0      ## metres it rises while held
+@export var width := 8.0     ## metres; where Kaya can grab it
 @export var time := 0.4
 
 var is_open := false
@@ -12,25 +14,29 @@ var _closed_y := 0.0
 
 
 func _ready() -> void:
+	add_to_group("iron_gate")
 	_closed_y = position.y
 	if not trigger.is_empty():
 		get_node(trigger).toggled.connect(func(on: bool) -> void:
 			if on:
-				locked = true
-				_move(true))
+				unlock())
 
 
 func hold() -> void:
-	_move(true)
+	if not locked:
+		_move_to(lift)
 
 
 func release() -> void:
 	if not locked:
-		_move(false)
+		_move_to(0.0)
 
 
-func _move(up: bool) -> void:
-	if up == is_open:
-		return
-	is_open = up
-	create_tween().tween_property(self, "position:y", _closed_y + (lift if up else 0.0), time)
+func unlock() -> void:
+	locked = true
+	_move_to(-7.2)
+
+
+func _move_to(offset: float) -> void:
+	is_open = offset != 0.0
+	create_tween().tween_property(self, "position:y", _closed_y + offset, time)

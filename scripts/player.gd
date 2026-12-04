@@ -16,25 +16,28 @@ const GRAVITY := 20.0
 const DEADZONE := 0.2
 const FALL_LIMIT := -10.0           ## below this height the character respawns
 const TURN_SPEED := 12.0            ## how fast the body turns to face where it walks
-## PS button -> action name. Cross = A, Circle = B, Square = X in Godot's naming.
+## PS button -> action name. Cross = A, Circle = B, Square = X, Triangle = Y in Godot's naming.
+## Touchpad (restart) and Options (pause) are handled by main.gd for both players.
 const BUTTONS := {
 	JOY_BUTTON_A: "jump",
 	JOY_BUTTON_B: "action",
 	JOY_BUTTON_X: "use",
+	JOY_BUTTON_Y: "gesture",
 	JOY_BUTTON_RIGHT_SHOULDER: "back",
 }
 const KEYS := [
 	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S,
-		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F},
+		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F, "gesture": KEY_R},
 	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN,
-		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH},
+		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH, "gesture": KEY_M},
 ]
 
 ## While frozen the body ignores the stick and jump (Lira's body while her spirit is out).
 var frozen := false
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
-## Set by Kaya while he holds this player over his head; the body then just follows him.
+## Set by Kaya while he holds this player over his head or carries her on his shoulder;
+## the body then just follows him.
 var carrier: Node3D = null
 ## True after being thrown: the body keeps its flying speed until it lands or takes control.
 var launched := false
@@ -54,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.device == device and event.pressed:
 		button = BUTTONS.get(event.button_index, "")
 	elif event is InputEventKey and event.pressed and not event.echo and device < KEYS.size():
-		for name: String in ["jump", "action", "back", "use"]:
+		for name: String in ["jump", "action", "back", "use", "gesture"]:
 			if event.physical_keycode == KEYS[device][name]:
 				button = name
 	if button != "":
@@ -64,11 +67,21 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Override in kaya.gd / lira.gd for character moves; call super(button) to keep jumping and using.
 func _on_button(button: String) -> void:
 	if carrier and button == "jump":
-		carrier.drop_held()  # hop off Kaya's hands
+		carrier.let_go(self)  # hop off Kaya's hands or shoulder
 	elif button == "jump" and not frozen:
 		_jump_queued = true
 	elif button == "use" and not frozen:
 		get_tree().call_group("usable", "try_use", self)
+	elif button == "gesture" and not frozen:
+		get_tree().call_group("exit", "gesture", self)
+
+
+## The exit gesture (nod / fist bump / high five).
+# shortcut: plays the press_button clip until Person 3's gesture animations exist.
+func play_gesture() -> void:
+	var anim := get_node_or_null("Animator")
+	if anim:
+		anim.press_button()
 
 
 func _physics_process(delta: float) -> void:
@@ -99,7 +112,7 @@ func _physics_process(delta: float) -> void:
 
 func respawn() -> void:
 	if carrier:
-		carrier.drop_held()
+		carrier.let_go(self)
 	global_position = _spawn
 	velocity = Vector3.ZERO
 	launched = false

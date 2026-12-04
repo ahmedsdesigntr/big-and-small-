@@ -4,6 +4,7 @@ extends Node
 ##   split (default): the screen splits, each player gets a camera behind them (camera_rig.gd), like It Takes Two
 ##   fixed: each room's own RoomCamera, both players on one screen
 ## Walls in the group "cutaway" (the room's front side) are always hidden, so cameras can look in from outside.
+## Either controller: Touchpad restarts the room, Options pauses. Keyboard: Backspace / Esc.
 ## Test keys while playing: 1-7 jump to that room.
 # shortcut: this is a minimal GameManager; Person 2's GameManager (fades, page drawings, voice, menus) replaces it.
 
@@ -32,6 +33,7 @@ var _card_left := 0.0
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps listening for Options while the game is paused
 	add_to_group("hud")
 	_make_card()
 	load_room(start_room)
@@ -42,12 +44,31 @@ func load_room(index: int) -> void:
 		room.queue_free()
 		remove_child(room)
 	room_index = clampi(index, 0, ROOMS.size() - 1)
+	get_tree().paused = false
 	room = load(ROOMS[room_index]).instantiate()
+	room.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(room)
 	var exit := room.get_node_or_null("Exit")
 	if exit:
 		exit.completed.connect(_on_room_done)
 	_apply_camera()
+
+
+## Touchpad: the room starts over (its page has to be found again).
+func restart_room() -> void:
+	load_room(room_index)
+	show_card("Oda baştan başladı.")
+
+
+func toggle_pause() -> void:
+	get_tree().paused = not get_tree().paused
+	if get_tree().paused:
+		_card.text = "Duraklatıldı
+(Options ya da Esc: devam)"
+		_card.visible = true
+		_card_left = 0.0
+	else:
+		_card.visible = false
 
 
 func set_split_screen(on: bool) -> void:
@@ -78,9 +99,21 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_START:
+			toggle_pause()
+		elif event.button_index == JOY_BUTTON_TOUCHPAD and not get_tree().paused:
+			restart_room()
+		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if event.physical_keycode == KEY_TAB:
+	if event.physical_keycode == KEY_ESCAPE:
+		toggle_pause()
+	elif get_tree().paused:
+		return
+	elif event.physical_keycode == KEY_BACKSPACE:
+		restart_room()
+	elif event.physical_keycode == KEY_TAB:
 		set_split_screen(not split_screen)
 	elif debug_keys and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_7:
 		load_room(event.physical_keycode - KEY_1)
@@ -88,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_room_done() -> void:
 	var done_room := room
-	await get_tree().create_timer(NEXT_ROOM_DELAY).timeout
+	await get_tree().create_timer(NEXT_ROOM_DELAY, false).timeout  # waits while paused
 	if room == done_room and room_index + 1 < ROOMS.size():  # not if someone jumped rooms meanwhile
 		load_room(room_index + 1)
 
@@ -106,6 +139,7 @@ func _apply_camera() -> void:
 			room.get_node(player_name).view_yaw = room_cam.global_rotation.y
 		return
 	_screens = CanvasLayer.new()
+	_screens.process_mode = Node.PROCESS_MODE_PAUSABLE  # cameras stop turning while paused
 	add_child(_screens)
 	var split := HBoxContainer.new()
 	split.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
