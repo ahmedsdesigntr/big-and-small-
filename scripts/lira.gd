@@ -130,7 +130,9 @@ func recall_spirit() -> void:
 func jump_to_spirit() -> bool:
 	var target := spirit.global_position + Vector3.UP * (LAND_LIFT - SPIRIT_LIFT)
 	if not _is_free(target):
-		return false
+		target = _free_spot_near(target)
+		if target == Vector3.INF:
+			return false
 	if carrier:
 		carrier.let_go(self)
 	global_position = target
@@ -167,6 +169,29 @@ func _move_spirit(delta: float) -> void:
 	if flat.length() > SPIRIT_RANGE:
 		var edge := global_position + flat.normalized() * SPIRIT_RANGE
 		spirit.global_position = Vector3(edge.x, spirit.global_position.y, edge.z)
+
+
+## The spirit is inside furniture: reform on top of it, or else just beside it.
+## Inside iron or a room wall (layer 3) there is no spot: the jump is refused.
+func _free_spot_near(pos: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var col: CollisionShape3D = $Collision
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = col.shape
+	query.transform = Transform3D(Basis(), pos + col.position)
+	query.collision_mask = IRON_MASK
+	if not space.intersect_shape(query, 1).is_empty():
+		return Vector3.INF
+	var ray := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 3.0, pos, collision_mask, [get_rid()])
+	var hit := space.intersect_ray(ray)
+	if hit and _is_free(hit.position + Vector3.UP * LAND_LIFT):
+		return hit.position + Vector3.UP * LAND_LIFT
+	for r in [0.3, 0.6, 0.9, 1.2, 1.6, 2.0]:
+		for i in 12:
+			var p: Vector3 = pos + Vector3(cos(i * TAU / 12.0), 0.0, sin(i * TAU / 12.0)) * r
+			if _is_free(p):
+				return p
+	return Vector3.INF
 
 
 ## True if Lira's collision shape fits at `pos` without touching anything solid.
