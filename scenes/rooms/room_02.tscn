@@ -8,21 +8,64 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="6_kaya"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="7_lira"]
 
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_diff_1k.jpg" id="t_old_wooden_floor_03_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_nor_gl_1k.jpg" id="t_old_wooden_floor_03_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/old_wooden_floor_03/old_wooden_floor_03_rough_1k.jpg" id="t_old_wooden_floor_03_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_diff_1k.jpg" id="t_dark_wooden_planks_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.jpg" id="t_dark_wooden_planks_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_rough_1k.jpg" id="t_dark_wooden_planks_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_diff_1k.jpg" id="t_dirty_carpet_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_nor_gl_1k.jpg" id="t_dirty_carpet_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_rough_1k.jpg" id="t_dirty_carpet_rough"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_02_decor.tscn" id="9_decor"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.07, 0.05, 0.04, 1)
+background_color = Color(0.015, 0.012, 0.02, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.6, 0.48, 0.35, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.5, 0.42, 0.45, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.04
+fog_enabled = true
+fog_light_color = Color(0.06, 0.05, 0.08, 1)
+fog_density = 0.008
+adjustment_enabled = true
+adjustment_contrast = 1.12
+adjustment_saturation = 0.8
 
 [sub_resource type="StandardMaterial3D" id="floor"]
-albedo_color = Color(0.42, 0.28, 0.18, 1)
+albedo_color = Color(0.75, 0.62, 0.55, 1)
+albedo_texture = ExtResource("t_old_wooden_floor_03_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_old_wooden_floor_03_nor_gl")
+roughness_texture = ExtResource("t_old_wooden_floor_03_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.22, 0.22, 0.22)
 
 [sub_resource type="StandardMaterial3D" id="wall"]
-albedo_color = Color(0.6, 0.45, 0.32, 1)
+albedo_color = Color(0.55, 0.45, 0.42, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dark_wooden_planks_nor_gl")
+roughness_texture = ExtResource("t_dark_wooden_planks_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.3, 0.3, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.3, 0.18, 0.1, 1)
+albedo_color = Color(0.4, 0.3, 0.26, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dark_wooden_planks_nor_gl")
+roughness_texture = ExtResource("t_dark_wooden_planks_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35, 0.35, 0.35)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
@@ -95,7 +138,14 @@ size = Vector3(0.8, 6.6, 0.8)
 size = Vector3(0.8, 6.6, 0.8)
 
 [sub_resource type="StandardMaterial3D" id="books"]
-albedo_color = Color(0.5, 0.2, 0.15, 1)
+albedo_color = Color(0.25, 0.18, 0.15, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dark_wooden_planks_nor_gl")
+roughness_texture = ExtResource("t_dark_wooden_planks_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35, 0.35, 0.35)
 
 [sub_resource type="BoxMesh" id="bm11"]
 material = SubResource("books")
@@ -388,21 +438,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 5, 0)
 light_color = Color(1, 0.8, 0.55, 1)
 light_energy = 2.0
 omni_range = 14
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="WarmB" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 10, -5.5)
 light_color = Color(1, 0.8, 0.55, 1)
 light_energy = 1.5
 omni_range = 10
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="Secret" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 5, -2)
 light_color = Color(1, 0.7, 0.4, 1)
 light_energy = 1.5
 omni_range = 10
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("6_kaya")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 0, 2)
@@ -413,3 +463,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -2, 0, 3)
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.7483, 0.6633, -0, -0.6633, 0.7483, 2, 17.12, 14.5)
 fov = 60
+
+[node name="Decor" parent="." instance=ExtResource("9_decor")]
