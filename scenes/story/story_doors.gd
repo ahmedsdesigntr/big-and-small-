@@ -14,25 +14,35 @@ const ART := "res://scenes/story/art/ink_%s.png"
 const FONT := "res://ui/fonts/EBGaramond.ttf"
 const ARCH_X := 20.9             ## the arches stand at the back of the garden, facing the gate (-x)
 const DOORS := {
-	"fight": {"pad": Vector3(19, 0, -5.5), "color": Color(1.0, 0.22, 0.1), "stone": Color(0.2, 0.11, 0.1),
-			"art": "demon", "title": ["İBLİS", "THE DEMON"], "sub": ["balo salonu", "the ballroom"]},
-	"weapons": {"pad": Vector3(19, 0, 5.5), "color": Color(1.0, 0.78, 0.3), "stone": Color(0.55, 0.47, 0.34),
-			"art": "scrolls", "title": ["EFSANEVİ SİLAHLAR", "THE LEGENDARY WEAPONS"], "sub": ["demir galeri · çalışma odası", "the iron gallery · the study"]},
+	"fight": {"pad": Vector3(19, 0, -5.5), "color": Color(1.0, 0.22, 0.1), "stone": Color(0.2, 0.18, 0.19),
+			"art": "demon", "title": ["İBLİS", "THE DEMON"], "sub": ["balo salonu", "the ballroom"], "horns": true},
+	"weapons": {"pad": Vector3(19, 0, 5.5), "color": Color(1.0, 0.78, 0.3), "stone": Color(0.62, 0.55, 0.43),
+			"art": "scrolls", "title": ["EFSANEVİ SİLAHLAR", "THE LEGENDARY WEAPONS"], "sub": ["demir galeri · çalışma odası", "the iron gallery · the study"], "horns": false},
 }
+const OPEN_W := 3.6               ## the doorway: width, height of the straight sides, the round top on them
+const SPRING := 5.2
 const PORTAL_SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+// The doorway itself: a dark, slowly swirling veil cut to the arch's shape, its rim lit in the door's colour.
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(1.0, 0.5, 0.2, 1.0);
 uniform sampler2D noise_tex : repeat_enable;
-uniform float power = 1.0;
+uniform vec2 size = vec2(3.6, 7.0);
+uniform float spring = 5.2;
 void fragment() {
-	float t = TIME * 0.25;
-	float n = texture(noise_tex, UV * vec2(1.0, 1.6) + vec2(t, -t * 1.3)).r;
-	float n2 = texture(noise_tex, UV * 2.3 - vec2(t * 0.7, t)).r;
-	float edge = smoothstep(0.0, 0.2, UV.x) * smoothstep(1.0, 0.8, UV.x) * smoothstep(0.0, 0.08, UV.y) * smoothstep(1.0, 0.9, UV.y);
-	float glow = (n * 0.6 + n2 * 0.6) * edge;
-	ALBEDO = tint.rgb * (0.2 + glow * 1.1) * power;
-	ALPHA = clamp(glow * 0.5 + 0.05 * edge, 0.0, 1.0) * power;
+	vec2 p = vec2((UV.x - 0.5) * size.x, (1.0 - UV.y) * size.y);
+	float r = size.x * 0.5;
+	// distance inside the arch outline (straight sides below the spring line, a half circle above)
+	float inside = p.y < spring ? min(r - abs(p.x), p.y) : r - length(p - vec2(0.0, spring));
+	if (inside < 0.0) { discard; }
+	float t = TIME * 0.2;
+	float n = texture(noise_tex, UV * vec2(1.0, 1.8) + vec2(t * 0.6, -t)).r;
+	float n2 = texture(noise_tex, UV * 2.6 - vec2(t * 0.4, t * 1.4)).r;
+	float swirl = smoothstep(0.55, 1.05, n * 0.5 + n2 * 0.5 + 0.1);
+	float rim = smoothstep(0.35, 0.0, inside);
+	float floor_glow = smoothstep(2.5, 0.0, p.y) * 0.35;
+	ALBEDO = mix(vec3(0.02, 0.015, 0.03), tint.rgb, clamp(swirl * 0.3 + rim * 1.2 + floor_glow, 0.0, 1.0)) * (1.0 + rim * 1.5);
+	ALPHA = clamp(0.88 + rim * 0.12, 0.0, 1.0);
 }
 """
 
@@ -202,55 +212,124 @@ func _freeze(on: bool) -> void:
 
 # ---------------------------------------------------------------- building the doors
 
+## One door, built like the room's other parts (plate.gd, lever.gd): a round stone arch of cut blocks on two
+## posts with plinths, capitals and brass bands, a keystone with a gem in the door's colour, a cornice and a
+## brass-framed plaque with its name. The doorway is a dark veil cut to the arch, its rim glowing, the
+## page's drawing faint inside. The Demon's door is dark basalt with two horns; the weapons' door pale
+## sandstone with brass finials.
 func _build_arch(which: String, noise: Texture2D) -> Node3D:
 	var d: Dictionary = DOORS[which]
 	var color: Color = d.color
 	var arch := Node3D.new()
 	arch.name = "Door_" + which
 	add_child(arch)
-	arch.global_position = Vector3(ARCH_X, -9.5, d.pad.z)   # under the ground until it rises
-	arch.rotation.y = -PI / 2                               # faces the gate (-x)
+	arch.global_position = Vector3(ARCH_X, -11.0, d.pad.z)   # under the ground until it rises
+	arch.rotation.y = -PI / 2                                # faces the gate (-x)
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = d.stone
-	stone.roughness = 0.85
-	stone.emission_enabled = true
+	stone.albedo_texture = noise                             # a little grain in the stone
+	stone.uv1_triplanar = true
+	stone.uv1_scale = Vector3.ONE * 0.6
+	stone.roughness = 0.9
+	stone.emission_enabled = true                            # faintly lit by the doorway, so it reads in the dark garden
 	stone.emission = color
-	stone.emission_energy_multiplier = 0.35
-	for side in [-1, 1]:                                     # posts (local x = across the door)
-		_box(arch, Vector3(0.75, 7.4, 0.9), Vector3(side * 2.25, 3.7, 0), stone)
-	_box(arch, Vector3(5.4, 0.9, 1.0), Vector3(0, 7.85, 0), stone)   # lintel
-	_box(arch, Vector3(6.0, 0.25, 1.2), Vector3(0, 0.12, 0), stone)  # threshold
+	stone.emission_energy_multiplier = 0.06
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.78, 0.6, 0.3)
+	brass.metallic = 0.85
+	brass.roughness = 0.35
+	var half := OPEN_W * 0.5
+	var post_x := half + 0.45
+	for side in [-1, 1]:
+		var x: float = side * post_x
+		_box(arch, Vector3(0.9, SPRING, 1.0), Vector3(x, SPRING * 0.5, 0), stone)        # post
+		_box(arch, Vector3(1.25, 0.6, 1.3), Vector3(x, 0.3, 0), stone)                     # plinth
+		_box(arch, Vector3(1.15, 0.35, 1.25), Vector3(x, SPRING - 0.1, 0), stone)          # capital
+		for y in [1.5, 3.4]:
+			_box(arch, Vector3(0.96, 0.12, 1.06), Vector3(x, y, 0), brass)                 # brass bands
+	var blocks := 9
+	var mid := half + 0.45
+	for k in blocks:                                          # the round top: wedge blocks round a half circle
+		var a := PI * (k + 0.5) / blocks
+		var key := k == blocks / 2
+		var m := _box(arch, Vector3(1.05 if key else 0.9, 0.82, 1.15 if key else 1.0),
+				Vector3(cos(a) * mid, SPRING + sin(a) * mid, 0), stone)
+		m.rotation.z = a - PI / 2
+	var gem := MeshInstance3D.new()                           # the keystone's gem
+	var ball := SphereMesh.new()
+	ball.radius = 0.2
+	ball.height = 0.4
+	gem.mesh = ball
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = color
+	gm.emission_enabled = true
+	gm.emission = color
+	gm.emission_energy_multiplier = 2.5
+	gm.roughness = 0.15
+	gem.material_override = gm
+	gem.position = Vector3(0, SPRING + mid, 0.62)
+	arch.add_child(gem)
+	var top := SPRING + mid + 0.45
+	_box(arch, Vector3(OPEN_W + 2.8, 0.45, 1.3), Vector3(0, top + 0.2, 0), stone)        # cornice
+	_box(arch, Vector3(OPEN_W + 3.0, 0.1, 1.36), Vector3(0, top + 0.47, 0), brass)
+	var plaque_y := top + 1.35
+	_box(arch, Vector3(4.3, 1.5, 0.16), Vector3(0, plaque_y, 0.1), brass)               # the name plaque
+	_box(arch, Vector3(4.05, 1.28, 0.2), Vector3(0, plaque_y, 0.12), stone)
+	if d.horns:
+		for side in [-1, 1]:
+			var horn := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.2
+			cone.height = 1.3
+			horn.mesh = cone
+			horn.material_override = stone
+			horn.position = Vector3(side * 2.55, top + 1.0, 0)
+			horn.rotation.z = -side * 0.45
+			arch.add_child(horn)
+	else:
+		for side in [-1, 1]:
+			var finial := MeshInstance3D.new()
+			var orb := SphereMesh.new()
+			orb.radius = 0.24
+			orb.height = 0.48
+			finial.mesh = orb
+			finial.material_override = brass
+			finial.position = Vector3(side * 2.55, top + 0.75, 0)
+			arch.add_child(finial)
 	var portal := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(3.75, 7.3)
+	var open_h := SPRING + half
+	quad.size = Vector2(OPEN_W, open_h)
 	portal.mesh = quad
-	portal.position = Vector3(0, 3.75, 0)
+	portal.position = Vector3(0, open_h * 0.5, 0)
 	var shader := Shader.new()
 	shader.code = PORTAL_SHADER
 	var pm := ShaderMaterial.new()
 	pm.shader = shader
 	pm.set_shader_parameter("tint", color)
 	pm.set_shader_parameter("noise_tex", noise)
+	pm.set_shader_parameter("size", Vector2(OPEN_W, open_h))
+	pm.set_shader_parameter("spring", SPRING)
 	portal.material_override = pm
 	arch.add_child(portal)
-	var emblem := Sprite3D.new()                           # the page's drawing glowing inside the door
+	var emblem := Sprite3D.new()                              # the page's drawing, faint inside the doorway
 	emblem.texture = load(ART % d.art)
-	emblem.pixel_size = 2.9 / 900.0
-	emblem.position = Vector3(0, 4.1, 0.05)
+	emblem.pixel_size = 2.6 / 900.0
+	emblem.position = Vector3(0, 3.6, 0.04)
 	emblem.shaded = false
-	emblem.modulate = Color(color.r * 6.0, color.g * 6.0, color.b * 6.0, 1.0)
+	emblem.modulate = Color(color.r * 2.2, color.g * 2.2, color.b * 2.2, 0.8)
 	arch.add_child(emblem)
 	var en := 1 if Settings.language == "en" else 0
-	var title := _label(d.title[en], 150 if d.title[en].length() < 10 else 92, Vector3(0, 8.05, 0.56), color)
-	arch.add_child(title)
-	var sub := _label(d.sub[en], 70, Vector3(0, 7.55, 0.56), Color(1, 0.95, 0.85))
-	arch.add_child(sub)
+	var title: String = d.title[en]
+	arch.add_child(_label(title, 96 if title.length() < 10 else 48, Vector3(0, plaque_y, 0.24), color))   # fits the plaque
+	arch.add_child(_label(d.sub[en], 44, Vector3(0, top + 0.2, 0.67), Color(1, 0.95, 0.85)))
 	var light := OmniLight3D.new()
 	light.name = "Light"
 	light.light_color = color
 	light.light_energy = 0.0
 	light.omni_range = 9.0
-	light.position = Vector3(0, 3.5, 1.4)
+	light.position = Vector3(0, 2.5, 3.0)   # out in front: lights the floor and the players, not the stone red
 	arch.add_child(light)
 	var sparks := CPUParticles3D.new()
 	sparks.name = "Sparks"
@@ -258,8 +337,8 @@ func _build_arch(which: String, noise: Texture2D) -> Node3D:
 	sparks.amount = 60
 	sparks.lifetime = 2.6
 	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	sparks.emission_box_extents = Vector3(1.8, 3.4, 0.3)
-	sparks.position = Vector3(0, 3.7, 0.4)
+	sparks.emission_box_extents = Vector3(1.6, 3.2, 0.3)
+	sparks.position = Vector3(0, 3.6, 0.4)
 	sparks.direction = Vector3(0, 1, 0)
 	sparks.spread = 25.0
 	sparks.gravity = Vector3(0, 0.6, 0)
@@ -282,7 +361,7 @@ func _build_arch(which: String, noise: Texture2D) -> Node3D:
 	return arch
 
 
-func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
+func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = size
@@ -290,6 +369,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
 	m.position = pos
 	m.material_override = mat
 	parent.add_child(m)
+	return m
 
 
 func _label(text: String, size: int, pos: Vector3, color: Color) -> Label3D:
