@@ -82,6 +82,7 @@ func _initialize() -> void:
 	var hp_before: int = demon.hp
 	kaya.global_position = demon.global_position + Vector3(0, 0.2, 4)
 	await _frames(40)
+	demon.dazed = true   # stands in for his sword stuck in the floor (test_combat.gd plays the real one)
 	kaya._on_button("attack")
 	await _frames(3)
 	_check("the Steel Gloves hurts the Demon", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
@@ -90,11 +91,12 @@ func _initialize() -> void:
 	lira.global_position = demon.global_position + Vector3(0, 0.2, 9)
 	lira.look_at(Vector3(demon.global_position.x, lira.global_position.y, demon.global_position.z), Vector3.UP)
 	await _frames(2)
+	demon.dazed = true
 	lira._on_button("attack")
 	await _frames(40)
 	_check("the Light Wand hurts him from afar", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
 	_check("the boss bar shows his health", main._boss_bar.visible and int(main._boss_bar.value) == demon.hp)
-	_check("page 5's weak point keeps him dazed longer", demon._knows_page(5) and demon.DAZE_TIME_WEAK_POINT > demon.DAZE_TIME)
+	_check("page 5's weak point: Kaya holds the sword down longer", demon._knows_page(5) and demon.HELD_TIME_WEAK_POINT > demon.HELD_TIME)
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 

@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/wraith_king.glb" id="2_model"]
 
 [sub_resource type="BoxShape3D" id="S_body"]
-size = Vector3(3.4, 20, 3.2)
+size = Vector3(2.6, 10, 2.4)
 
 [node name="Demon" type="AnimatableBody3D"]
 collision_layer = 1
@@ -13,11 +13,11 @@ sync_to_physics = false
 script = ExtResource("1_s")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
 shape = SubResource("S_body")
 
-; 20 m tall = five Kayas (Kaya is about 4 m). The model is 5.16 units tall (feet 0.05 below its origin), so scale 3.88.
+; 10 m tall = two Kayas (Kaya is 5 m). The model is 5.16 units tall (feet 0.05 below its origin), so scale 1.94.
 [node name="Body" type="Node3D" parent="."]
 
 [node name="Model" parent="Body" instance=ExtResource("2_model")]
-transform = Transform3D(3.88, 0, 0, 0, 3.88, 0, 0, 0, 3.88, 0, 0.2, 0)
+transform = Transform3D(1.94, 0, 0, 0, 1.94, 0, 0, 0, 1.94, 0, 0.1, 0)

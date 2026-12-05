@@ -66,13 +66,13 @@ func _on_button(button: String) -> void:
 
 
 func _triangle() -> void:
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.strike_ready(self):   # the final strike: from Kaya's shoulder, so this comes first
+			b.gesture(self)
+			return
 	if carrier:
 		carrier.let_go(self)
 		return
-	for b in get_tree().get_nodes_in_group("boss"):
-		if b.strike_ready(self):
-			b.gesture(self)
-			return
 	for e in get_tree().get_nodes_in_group("exit"):
 		if e.ready_to_leave() and e.overlaps_body(self):
 			super._on_button("gesture")
@@ -138,7 +138,7 @@ func basic_attack() -> void:
 
 
 func _cast(kind: String) -> void:
-	play_press()
+	play_attack("cast")
 	var forward := -global_basis.z
 	forward.y = 0.0
 	var bolt: Node3D = preload("res://scenes/parts/fairy_bolt.gd").new()

@@ -8,23 +8,64 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="6_kaya"]
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="7_lira"]
 
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/cobblestone_floor_04/cobblestone_floor_04_diff_1k.jpg" id="t_cobblestone_floor_04_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/cobblestone_floor_04/cobblestone_floor_04_nor_gl_1k.jpg" id="t_cobblestone_floor_04_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/cobblestone_floor_04/cobblestone_floor_04_rough_1k.jpg" id="t_cobblestone_floor_04_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_diff_1k.jpg" id="t_castle_wall_varriation_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_nor_gl_1k.jpg" id="t_castle_wall_varriation_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_rough_1k.jpg" id="t_castle_wall_varriation_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/green_metal_rust/green_metal_rust_diff_1k.jpg" id="t_green_metal_rust_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/green_metal_rust/green_metal_rust_nor_gl_1k.jpg" id="t_green_metal_rust_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/green_metal_rust/green_metal_rust_rough_1k.jpg" id="t_green_metal_rust_rough"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_05_decor.tscn" id="8_decor"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.05, 0.06, 0.09, 1)
+background_color = Color(0.015, 0.018, 0.025, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.45, 0.5, 0.65, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.4, 0.45, 0.58, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.04
+fog_enabled = true
+fog_light_color = Color(0.1, 0.12, 0.16, 1)
+fog_density = 0.01
 
 [sub_resource type="StandardMaterial3D" id="floor"]
-albedo_color = Color(0.35, 0.36, 0.4, 1)
+albedo_color = Color(0.6, 0.6, 0.62, 1)
+albedo_texture = ExtResource("t_cobblestone_floor_04_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_cobblestone_floor_04_nor_gl")
+roughness = 0.85
+roughness_texture = ExtResource("t_cobblestone_floor_04_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.28, 0.28, 0.28)
 
 [sub_resource type="StandardMaterial3D" id="wall"]
-albedo_color = Color(0.45, 0.47, 0.52, 1)
+albedo_color = Color(0.55, 0.57, 0.6, 1)
+albedo_texture = ExtResource("t_castle_wall_varriation_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_castle_wall_varriation_nor_gl")
+roughness = 0.95
+roughness_texture = ExtResource("t_castle_wall_varriation_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.45, 0.45, 0.45)
 
 [sub_resource type="StandardMaterial3D" id="iron"]
-albedo_color = Color(0.22, 0.23, 0.26, 1)
-metallic = 0.8
-roughness = 0.4
+albedo_color = Color(1.0, 0.82, 0.68, 1)
+albedo_texture = ExtResource("t_green_metal_rust_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_green_metal_rust_nor_gl")
+roughness = 0.75
+roughness_texture = ExtResource("t_green_metal_rust_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.9, 0.9, 0.9)
+metallic = 0.05
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
@@ -285,34 +326,35 @@ message = "Yumruk tokuşturma. Oda 5 tamam."
 
 [node name="Cold0" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 6, 0)
-light_color = Color(0.6, 0.75, 1, 1)
-light_energy = 1.5
+light_color = Color(0.5, 0.62, 0.85, 1)
+light_energy = 0.6
 omni_range = 10
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="Cold1" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1, 6, 0)
-light_color = Color(0.6, 0.75, 1, 1)
-light_energy = 1.5
+light_color = Color(0.5, 0.62, 0.85, 1)
+light_energy = 0.6
 omni_range = 10
 shadow_enabled = true
 
 [node name="Cold2" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7, 6, 0)
-light_color = Color(0.6, 0.75, 1, 1)
-light_energy = 1.5
+light_color = Color(0.5, 0.62, 0.85, 1)
+light_energy = 0.6
 omni_range = 10
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="SideRoom" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.5, 4, -7)
 light_color = Color(0.6, 0.75, 1, 1)
-light_energy = 1.0
+light_energy = 0.5
 omni_range = 6
 shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("6_kaya")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 0, -1)
+collision_mask = 11
 
 [node name="Lira" parent="." instance=ExtResource("7_lira")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8, 0, 2)
@@ -320,3 +362,105 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8, 0, 2)
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.7071, 0.7071, -0, -0.7071, 0.7071, 0, 16.5, 14.5)
 fov = 60
+cull_mask = 1048573
+
+[node name="Bar0" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar1" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar2" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar3" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar4" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar5" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar6" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar7" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar8" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar9" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar10" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar11" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar12" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar13" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="RailTop" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="RailMid" parent="Gate1"]
+material_override = SubResource("iron")
+
+[node name="Bar0" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar1" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar2" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar3" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar4" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar5" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar6" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar7" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar8" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar9" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar10" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar11" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar12" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Bar13" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="RailTop" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="RailMid" parent="Gate2"]
+material_override = SubResource("iron")
+
+[node name="Decor" parent="." instance=ExtResource("8_decor")]
+
+[editable path="Gate1"]
+[editable path="Gate2"]
