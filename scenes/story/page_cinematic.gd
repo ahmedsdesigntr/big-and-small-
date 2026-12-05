@@ -183,73 +183,74 @@ func choose(which: String) -> void:
 # ---------------------------------------------------------------- the four pages
 
 ## Peace: the war of the intro was a lie. The battle drawing burns away, the family appears, then the shadow.
+## Kept tight: the lines follow each other with no pauses, the camera moves under them.
 func _page_1() -> void:
 	_music_play("short_emotional", -14.0)
 	_view(0, 1.06, 0.0)
-	_fade_to(0.0, 0.8)
-	_ink_in(_cells[0].ink, 1.0)
+	_fade_to(0.0, 0.5)
+	_ink_in(_cells[0].ink, 0.8)
 	_fx.embers.emitting = true
 	_sfx("intro_war", -14.0)
-	_view(0, 1.0, 5.0)
+	_view(0, 1.0, 4.0)
 	var lie := _speak("S1_A", 0)
-	if await _wait(4.45):                     # "…Yalan."
+	if await _wait(4.0):                      # "…Yalan."
 		return
-	_flash(Color(1, 0.97, 0.9), 0.85, 0.6)
-	_shake(0.45, 22.0)
+	_flash(Color(1, 0.97, 0.9), 0.85, 0.5)
+	_shake(0.4, 22.0)
 	_sfx("intro_burn", -6.0)
-	_ink_out(_cells[0].ink, 0.7)
+	_ink_out(_cells[0].ink, 0.5)
 	_fx.embers.emitting = false
-	if await _wait(lie - 4.45 + 0.6):
+	if await _wait(lie - 4.0 + 0.1):
 		return
-	_view(1, 1.0, 1.3)
-	_tint(Color(1.08, 1.0, 0.86), 1.5)
-	_vignette_to(0.35, 1.5)
-	_ink_in(_cells[1].ink, 1.6)
+	_view(1, 1.0, 0.9)
+	_tint(Color(1.08, 1.0, 0.86), 1.0)
+	_vignette_to(0.35, 1.0)
+	_ink_in(_cells[1].ink, 1.1)
 	_fx.motes.emitting = true
-	_focus(1, Vector2(0.45, 0.55), 1.12, 9.0)
-	if await _wait(0.5):
-		return
-	if await _say("S1_B", 1, 0.1):
+	_focus(1, Vector2(0.45, 0.55), 1.12, 8.0)
+	var love := _speak("S1_B", 1)
+	if await _wait(love - 0.6):
 		return
 	_sfx("story_dark", -4.0)              # warm chimes that turn into a growl in the dark
-	if await _wait(1.6):
-		return
 	_fx.motes.emitting = false
 	_fx.ash.emitting = true
-	_tint(Color(0.62, 0.6, 0.78), 1.6)
-	_vignette_to(1.0, 1.6)
-	_focus(1, Vector2(0.86, 0.3), 2.3, 4.0)   # the horned shadow between the trees
-	if await _say("S1_C", 1, 0.8):
+	_tint(Color(0.62, 0.6, 0.78), 1.2)
+	_vignette_to(1.0, 1.2)
+	_focus(1, Vector2(0.86, 0.3), 2.3, 3.0)   # the horned shadow between the trees
+	if await _wait(0.7):
+		return
+	if await _say("S1_C", 1, 0.3):
 		return
 
 
-## The Mages: a burst of light, then the shadow watching them.
+## The Mages: a burst of light, then the shadow watching them. Kept tight like page 1.
 func _page_2() -> void:
 	_music_play("short_emotional", -14.0)
 	_view(0, 1.08, 0.0)
-	_fade_to(0.0, 0.6)
+	_fade_to(0.0, 0.4)
 	_sfx("story_magic", -3.0)
-	_flash(Color(1.0, 0.9, 0.55), 0.8, 0.9)
+	_flash(Color(1.0, 0.9, 0.55), 0.8, 0.8)
 	_rays(0, true)
-	_ink_in(_cells[0].ink, 1.2)
+	_ink_in(_cells[0].ink, 1.0)
 	_fx.motes.emitting = true
-	_tint(Color(1.1, 1.03, 0.85), 1.0)
-	_view(0, 1.0, 6.0)
-	_focus(0, Vector2(0.5, 0.4), 1.15, 7.0)
-	if await _wait(0.4):
+	_tint(Color(1.1, 1.03, 0.85), 0.8)
+	_view(0, 1.0, 5.0)
+	_focus(0, Vector2(0.5, 0.4), 1.15, 6.0)
+	if await _wait(0.2):
 		return
-	if await _say("S2_A", 0, 0.3):
+	var born := _speak("S2_A", 0)
+	if await _wait(born - 0.3):
 		return
-	_rays(0, false)
+	_rays(0, false)                            # the light dies; something watches from the dark
 	_fx.motes.emitting = false
 	_fx.ash.emitting = true
 	_sfx("intro_whisper", -5.0)
-	_tint(Color(0.85, 0.62, 0.62), 1.2)
-	_vignette_to(1.0, 1.2)
-	_focus(0, Vector2(0.86, 0.45), 2.4, 3.0)   # the demon crouching behind the Mages
+	_tint(Color(0.85, 0.62, 0.62), 0.9)
+	_vignette_to(1.0, 0.9)
+	_focus(0, Vector2(0.86, 0.45), 2.4, 2.5)   # the demon crouching behind the Mages
 	if await _wait(0.4):
 		return
-	if await _say("S2_B", 0, 0.8):
+	if await _say("S2_B", 0, 0.3):
 		return
 
 
@@ -588,18 +589,18 @@ func _fade_to(alpha: float, seconds: float) -> void:
 func _burn_away() -> void:
 	_sfx("intro_burn", -3.0)
 	if _choice_box:
-		create_tween().tween_property(_choice_box, "modulate:a", 0.0, 0.4)
+		create_tween().tween_property(_choice_box, "modulate:a", 0.0, 0.3)
 	var m: ShaderMaterial = _burn.material
-	create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("progress", v), -0.2, 1.35, 1.8).set_ease(Tween.EASE_IN)
+	create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("progress", v), -0.2, 1.35, 1.1).set_ease(Tween.EASE_IN)
 	for p in [_music, _loop]:
-		create_tween().tween_property(p, "volume_db", -40.0, 1.6)
-	await get_tree().create_timer(1.8).timeout
+		create_tween().tween_property(p, "volume_db", -40.0, 1.0)
+	await get_tree().create_timer(1.1).timeout
 	_fade.color.a = 1.0
 	_rig.visible = false
 	if hold_black:
 		return
 	var out := create_tween()
-	out.tween_property(_fade, "color:a", 0.0, 0.5)
+	out.tween_property(_fade, "color:a", 0.0, 0.3)
 	await out.finished
 
 

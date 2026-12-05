@@ -33,6 +33,7 @@ const CARD_TIME := 6.0
 const PAGE_CARD_TIME := 10.0  ## a found page stays this long at the bottom, then its text stays small at the top left
 const NEXT_ROOM_DELAY := 3.0
 const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
+const PAGE_BANTER := preload("res://scenes/story/page_banter.gd")
 
 @export var debug_keys := true
 
@@ -302,6 +303,11 @@ func _play_page_story(number: int, text: String) -> void:
 		if not room:
 			return
 	Sound.music(ROOM_MUSIC[room_index])
+	if number in PAGE_BANTER.LINES:   # Kaya and Lira react while the game goes on (no cutscene)
+		var banter: Node = PAGE_BANTER.new()
+		banter.number = number
+		banter.room = room
+		room.add_child(banter)
 	parchment.add_piece(piece_for(number))
 	_note_text = (Settings.t("page") % number) + "\n" + text
 	_update_note()

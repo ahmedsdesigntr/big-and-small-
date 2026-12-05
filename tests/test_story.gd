@@ -50,6 +50,9 @@ func _initialize() -> void:
 		await _frames(30)
 		await _key(KEY_ESCAPE)
 		await _frames(3)
+		if i == 1:   # page 2: Kaya and Lira's lines play while the game goes on
+			var banter: Array = main.room.find_children("*", "Node", false, false).filter(func(c): return c.get_script() == main.PAGE_BANTER)
+			_check("page 2: their lines play in the game, no cutscene", banter.size() == 1 and main.cinematic == null and not paused)
 		_check("page %d: Esc skips it" % (i + 1), main.cinematic == null and not paused)
 
 	# Page 4: the choice. Esc skips the reading to the choice, the keys pick, Enter confirms.

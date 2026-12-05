@@ -78,7 +78,7 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve D
 Mavren'in kitabından **dört sayfa** koparıldı. Her sayfa alınınca oyun durur ve **sayfanın sinematiği** oynar
 (`scenes/story/page_cinematic.gd`, giriş videosundaki eski sayfa gibi: mürekkep çizimler, Mavren'in sesi, efektler).
 Sinematik bitince parşömen parçası gelir. Atla: Options / Esc (4. sayfada seçime atlar).
-1. sayfadan sonra odada kısa bir sahne oynar (`scenes/story/page_reaction.gd`): sayfa Kaya'nın elinde, Lira üstünde uçuyor, şok olup birbirlerine bakarlar ve ikisi birden "Bu… gerçek mi?" der; sonra oyun devam eder. Diğer sayfaların sahneleri de bu dosyaya (`SCENES`) eklenecek.
+1. sayfadan sonra odada kısa bir sahne oynar (`scenes/story/page_reaction.gd`): sayfa Kaya'nın elinde, Lira üstünde uçuyor, şok olup birbirlerine bakarlar ve ikisi birden "Bu… gerçek mi?" der; sonra oyun devam eder. 2. sayfadan sonra ara sahne yok, oyun hemen devam eder; Lira ve Kaya oynarken konuşur (`scenes/story/page_banter.gd`): "Büyücüler… yarı dev, yarı peri mi? Bu gerçek olamaz." / "Duvarlardaki o ihtiyar… o da onlardan biri mi?" (lambalar titrer, bir fısıltı). Sinematikler kısa tutuldu: Mavren biraz daha hızlı okur, satırlar arasında bekleme yok.
 
 | Sayfa | Oda | Ne anlatıyor |
 | --- | --- | --- |

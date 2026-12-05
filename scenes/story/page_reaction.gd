@@ -1,19 +1,25 @@
 extends Node
 ## After a story page's cinematic: a short scene in the room itself. Kaya holds the torn page in his hand,
-## Lira hovers next to it, they jolt and look at each other, and react (page 1: both at once, "Bu… gerçek mi?").
-## Then it fades back to the game. main.gd starts it when the page cinematic ends (only pages listed in SCENES).
+## Lira hovers over it, and they react. Then it fades back to the game.
+##   page 1 (bedroom): a shock; she darts up to his face; both at once: "Bu… gerçek mi?"
+## Kept short; pages whose reaction can be played instead of watched use scenes/story/page_banter.gd.
+## main.gd starts it when the page cinematic ends (only pages listed in SCENES).
 ## The players are frozen meanwhile and stay where the scene put them. Skip: Options / Esc / Enter / Cross.
 
 signal finished
 
 const VOICE := "res://audio/voice/pages/%s.ogg"
 const SFX := "res://audio/sfx/%s.ogg"
-## Per page: where Kaya stands and which way he faces (degrees around Y, 0 = toward the back wall);
-## Lira hovers in front of him. Lines: [voice ids spoken together, who, Turkish, English].
+## Per page: where Kaya stands and which way he faces (degrees around Y: 0 = toward the back wall,
+## 180 = toward the open front); Lira hovers in front of him.
 const SCENES := {
-	1: {"kaya": Vector3(-2.0, 0, 3.0), "facing": 0.0,
-		"lines": [[["R1_KAYA", "R1_LIRA"], "Kaya & Lira", "Bu… gerçek mi?", "Is that… real?"]]},
+	1: {"kaya": Vector3(-2.0, 0, 3.0), "facing": 0.0},
 }
+## Subtitles: who, Turkish, English (the voice files have the same names).
+const LINES := {
+	"R1_KAYA": ["Kaya & Lira", "Bu… gerçek mi?", "Is that… real?"],
+}
+const WHO_COLOR := {"Kaya": "#ffb873", "Lira": "#8cccff", "Kaya & Lira": "#ffd27a"}
 const HOLD_POSE := 0.45       ## Kaya's press_button animation frozen here: his hand held out in front of his chest
 const PAPER_WIDTH := 0.95     ## metres: a page of a human-sized book is small in a giant's hand
 
@@ -31,8 +37,11 @@ var _look := Vector3.ZERO
 var _kaya: CharacterBody3D
 var _lira: CharacterBody3D
 var _paper: Node3D
+var _glow: OmniLight3D
 var _voices: Array[AudioStreamPlayer] = []
 var _shake := 0.0
+var _hand := Vector3.ZERO
+var _head := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -49,45 +58,52 @@ func _run() -> void:
 	_stage(data.kaya, deg_to_rad(data.facing))
 	await get_tree().process_frame          # the held pose is applied: find his hand and head
 	await get_tree().process_frame
-	var hand := _bone("hand_R")
-	var head := _bone("head_2")
-	_lira.global_position = hand + _local(-0.3, 0.4, 0.0)       # hovering just over the page
+	_hand = _bone("hand_R")
+	_head = _bone("head_2")
+	_lira.global_position = _hand + _local(-0.3, 0.4, 0.0)       # hovering just over the page
 	# Shot 1: the page in his hand, Lira over it, his face behind.
-	_shot(hand + _local(-4.2, 1.3, 2.8), hand + _local(-0.6, 0.7, -0.4), hand + _local(-3.6, 1.2, 2.4), 2.0, 44.0)
+	_shot(_hand + _local(-4.2, 1.3, 2.8), _hand + _local(-0.6, 0.7, -0.4), _hand + _local(-3.6, 1.2, 2.4), 2.0, 44.0)
 	var t := create_tween()
-	t.tween_property(_fade, "color:a", 0.0, 0.5)
-	if await _wait(1.4):
+	t.tween_property(_fade, "color:a", 0.0, 0.3)
+	if await _wait(1.0):
 		return
-	# The jolt: a stinger, she darts up in front of his face, he flinches back.
-	_sfx("story_shock", -2.0)
-	var face := head + _local(0, -0.25, 1.25)
-	_jolt(face)
-	_shake = 0.35
-	if await _wait(0.3):
+	if await call("_scene_%d" % number):
 		return
-	var her := face + Vector3(0, 0.2, 0)
-	_shot(her + _local(-1.5, 0.3, -1.1), her, her + _local(-1.3, 0.25, -0.95), 0.9, 40.0)   # her, startled
-	if await _wait(0.7):
-		return
-	# They look at each other and say it together: both profiles.
-	var mid := (head + face) * 0.5
-	_shot(mid + _local(4.4, 1.1, 2.6), mid + Vector3(0, -0.1, 0), mid + _local(3.8, 0.95, 2.2), 2.8, 42.0)
-	for line in data.lines:
-		var length := 0.0
-		for id in line[0]:
-			length = maxf(length, _voice(id))
-		var en := Settings.language == "en"
-		_sub.text = "[center][color=#ffd27a]%s[/color]\n%s[/center]" % [line[1], line[3] if en else line[2]]
-		_sub.visible = true
-		if await _wait(length + 0.35):
-			return
 	_sub.visible = false
 	# A beat of silence, then he lowers the page.
-	var ap := _anim(_kaya)
-	ap.play("idle", 0.6)
-	if await _wait(0.9):
+	_anim(_kaya).play("idle", 0.4)
+	if await _wait(0.4):
 		return
 	_end()
+
+
+## Page 1: a shock; she darts up in front of his face, he flinches; they look at each other and say it together.
+func _scene_1() -> bool:
+	_sfx("story_shock", -2.0)
+	var face := _head + _local(0, -0.25, 1.25)
+	_jolt(face)
+	_shake = 0.35
+	if await _wait(0.25):
+		return true
+	var her := face + Vector3(0, 0.2, 0)
+	_shot(her + _local(-1.5, 0.3, -1.1), her, her + _local(-1.3, 0.25, -0.95), 0.6, 40.0)   # her, startled
+	if await _wait(0.5):
+		return true
+	var mid := (_head + face) * 0.5
+	_shot(mid + _local(4.4, 1.1, 2.6), mid + Vector3(0, -0.1, 0), mid + _local(3.8, 0.95, 2.2), 2.8, 42.0)   # both faces
+	return await _say(["R1_KAYA", "R1_LIRA"], "R1_KAYA", 0.2)
+
+
+## Plays voice lines together, shows the subtitle; true if the scene was ended meanwhile.
+func _say(ids: Array, subtitle: String, gap: float) -> bool:
+	var length := 0.0
+	for id in ids:
+		length = maxf(length, _voice(id))
+	var line: Array = LINES[subtitle]
+	var en := Settings.language == "en"
+	_sub.text = "[center][color=%s]%s[/color]\n%s[/center]" % [WHO_COLOR.get(line[0], "#ffffff"), line[0], line[2] if en else line[1]]
+	_sub.visible = true
+	return await _wait(length + gap)
 
 
 ## A point relative to Kaya: metres to his right, up, and forward.
@@ -166,6 +182,7 @@ func _hold_paper() -> void:
 	glow.omni_range = 2.2
 	glow.position = Vector3(0, 0.4, 0.25)
 	holder.add_child(glow)
+	_glow = glow
 	_paper = hand
 
 
@@ -206,13 +223,13 @@ func _end() -> void:
 		return
 	_done = true
 	var t := create_tween()
-	t.tween_property(_fade, "color:a", 1.0, 0.35)
+	t.tween_property(_fade, "color:a", 1.0, 0.25)
 	await t.finished
 	_cleanup()
 	finished.emit()                                           # main.gd puts its cameras back here
 	_sub.visible = false
 	var out := create_tween()
-	out.tween_property(_fade, "color:a", 0.0, 0.4)
+	out.tween_property(_fade, "color:a", 0.0, 0.3)
 	await out.finished
 	queue_free()
 
