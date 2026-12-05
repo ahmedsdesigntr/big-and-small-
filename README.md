@@ -10,7 +10,8 @@ Tam plan (hikâye, 7 aşama, roller, 40 saatlik takvim, kişi başı görev list
 1. **Godot 4.7.2**'yi kurun (standart sürüm, .NET değil); hepimiz **aynı** sürümde olmalıyız: https://godotengine.org/download
 2. `git clone https://github.com/ahmedsdesigntr/big-and-small-.git`
 3. Godot Project Manager → **Import** → klonlanan klasördeki `project.godot` dosyasını seçin.
-4. **F5**'e basın. Oyun 1. odayla (kilitli yatak odası), It Takes Two gibi bölünmüş ekranda açılır: sol yarı Kaya, sağ yarı Lira.
+4. **F5**'e basın. Oyun ana menüyle açılır: Başla, Bölüm seç, Karakter seçimi, Ayarlar (dil Türkçe/İngilizce, ses aç/kapa, ses düzeyi, bölünmüş/tek ekran), Çıkış. Menü kolla da gezilir (yön / sol çubuk, Çarpı onay, Daire geri). Ayarlar `user://settings.cfg`'ye kaydedilir.
+   Oyun It Takes Two gibi bölünmüş ekranda oynanır: sol yarı 1. oyuncu, sağ yarı 2. oyuncu. Karakter seçiminde 1. oyuncu Kaya ya da Lira olabilir.
 
 Oyun içinde:
 - **Tab**: bölünmüş ekran ↔ sabit oda kamerası (tek ekran, yalnız gerekirse).
@@ -35,9 +36,11 @@ Oyun içinde:
 | İt | Ağır şeylere doğru yürü | (itemez) |
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
+| Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
-| Duraklat | Options / Esc | Options |
+| Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
+| Ruh uçuşu | | Ruh dışarıdayken: Çarpı / `Enter` yüksel, Kare / `/` alçal (en fazla +3 m) |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
 
 ## Odalar (plana göre, gri kutularla)
@@ -59,9 +62,9 @@ Test odasında denenecekler:
 - Gri blok 1,5 m yüksekliğinde: Lira üstüne zıplayabilir, Kaya zıplayamaz.
 - Ortadaki çit: tahta **parmaklıklar** iki bedeni de durdurur ama Lira'nın ruhu içinden geçer. Koyu **demir** duvar ruhu da durdurur.
 - Kaya tarafındaki parlayan taş yalnız Lira'nın ruhu dışarıdayken görünür (ruh gözü).
-- Ruh 4 saniye sürer ve 8 m'ye kadar gider. Lira'nın bedeni bir duvarın içine sıçramaz.
+- Ruh 5 saniye sürer, 8 m'ye kadar gider ve gövdenin 3 m üstüne kadar çıkabilir (Lira'nın kendi erişimi kadar: fırlatma/omuz bulmacaları bozulmaz). Lira'nın bedeni bir duvarın içine ya da zemini olmayan havaya sıçramaz.
 
-Ölme: çukura ya da boşluğa düşen karakter ölme pozuna geçer, 1,2 sn sonra oda baştan başlar (planda can yok).
+Ölme: çukura ya da boşluğa düşen (ya da Share'e basan) karakter ölüm animasyonunu baştan sona oynatır (Kaya ~3 sn, Lira ~2,4 sn), sonra oda baştan başlar (planda can yok).
 Kol çekerken ve sayfa alırken karakter "düğmeye basma" animasyonunu oynatır.
 Oyun açılınca ekranda hangi kolun hangi karaktere bağlı olduğu yazar ("kol yok, klavye" yazıyorsa Godot o kolu görmüyor).
 Animasyon kodundaki eski klavye test tuşları (B, O, C, K, Shift) kapalı; ikinizi birden etkilemiyorlar.
@@ -104,6 +107,7 @@ Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve D
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_spirit.gd` (ruh yürüyüşü)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_rooms.gd` (7 odanın hepsi)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_abilities.gd` (fırlatma, yere vurma, kanat, süzülme)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_menu.gd` (menüler ve ayarlar)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)
@@ -114,7 +118,7 @@ Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişin
 | `scenes/parts/`, diğer `scripts/` | 2. kişi: dünya programcısı |
 | `art/characters/` | 3. kişi: karakter sanatçısı |
 | `scenes/rooms/`, `art/environment/` | 4. kişi: bölüm kurucu ve test |
-| `story/`, `ui/`, `audio/` | 5. kişi: hikâye, arayüz ve ses |
+| `story/`, `ui/`, `audio/` | 5. kişi: hikâye, arayüz ve ses (menü: `ui/menu.gd`; ekrandaki yazılar iki dilde `scripts/settings.gd` içinde) |
 
 `scripts/main.gd` şimdilik küçük bir GameManager (oda sırası, sayfa sayacı, kart, kamera modu); 2. kişinin GameManager'ı onun yerine geçecek.
 

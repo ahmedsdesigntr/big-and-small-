@@ -20,6 +20,8 @@ const DISSOLVE_SHADER := preload("res://scenes/characters/fx/dissolve.gdshader")
 @export var move_threshold := 0.6      ## spirit speed (m/s) that switches hover -> fly
 @export var moved_distance := 0.5      ## body ended further than this from where it left = it "jumped"
 @export var ghost_alpha := 0.45
+@export var lean_max := 0.5            ## radians (about 29 degrees): how far she leans toward where she moves
+@export var spin_speed := 1.4          ## turns per second while she rises or sinks
 @export var vanish_after := 0.3        ## seconds after Nox's death animation starts: the body starts turning to smoke and dust
 @export var death_dissolve_time := 1.6 ## how long she takes to disappear (revive() gathers the dust and forms her again)
 
@@ -39,10 +41,19 @@ var _tween: Tween
 var _noise: NoiseTexture2D
 var _dust_tex: GradientTexture2D
 var _pivot: Node3D
+var _rig: Node3D
+var _base_yaw := 0.0
+var _spin := 0.0
 var _anim: AnimationPlayer
 var _anim_names := {}
 var _anim_current := ""
 var _mist: GPUParticles3D
+var _ghost_mats: Array[ShaderMaterial] = []
+var _ring: MeshInstance3D
+var _timer_box: PanelContainer
+var _timer_label: Label
+var _timer_bar: ProgressBar
+var _timer_style: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -82,18 +93,24 @@ func _process(delta: float) -> void:
 	if _pivot == null or not (_state == State.DISSOLVING or _state == State.SPIRIT):
 		return
 	var vel: Vector3 = _lira.spirit.velocity
-	var flat := Vector2(vel.x, vel.z)
 	var moving := vel.length() > move_threshold
-	if moving:
-		if flat.length() > 0.3:
-			var yaw := atan2(-vel.x, -vel.z)
-			_pivot.rotation.y = lerp_angle(_pivot.rotation.y, yaw, 1.0 - exp(-10.0 * delta))
-		var pitch := clampf(atan2(vel.y, flat.length()) * 0.6, -0.7, 0.7)
-		_pivot.rotation.x = lerpf(_pivot.rotation.x, pitch, 1.0 - exp(-8.0 * delta))
+	# She keeps facing the way her body faced and leans toward where she drifts (forward/back/left/right).
+	var local := Basis(Vector3.UP, _base_yaw).inverse() * vel
+	var top: float = _lira.SPIRIT_SPEED
+	var pitch := -clampf(-local.z / top, -1.0, 1.0) * lean_max     # forward = lean forward
+	var roll := -clampf(local.x / top, -1.0, 1.0) * lean_max       # right = lean right
+	_pivot.rotation.y = _base_yaw
+	_pivot.rotation.x = lerpf(_pivot.rotation.x, pitch, 1.0 - exp(-7.0 * delta))
+	_pivot.rotation.z = lerpf(_pivot.rotation.z, roll, 1.0 - exp(-7.0 * delta))
+	# Going up or down she spins on her own axis; when she stops she finishes the turn.
+	if absf(vel.y) > 0.5:
+		_spin += TAU * spin_speed * delta * signf(vel.y)
 	else:
-		_pivot.rotation.x = lerpf(_pivot.rotation.x, 0.0, 1.0 - exp(-6.0 * delta))
+		_spin = lerpf(_spin, roundf(_spin / TAU) * TAU, 1.0 - exp(-5.0 * delta))
+	_rig.rotation.y = _spin
+	_update_countdown()
 	if _anim_current != "spirit_emerge" or not _anim.is_playing():
-		_play("spirit_fly" if moving else "spirit_idle")
+		_play("spirit_idle")
 	_mist.emitting = moving
 
 
@@ -109,10 +126,16 @@ func _build_spirit_visual() -> void:
 	var rig := NOX_SCENE.instantiate()
 	rig.position = Vector3(0, -0.30, 0)        # her hips sit on the spirit's centre
 	_pivot.add_child(rig)
+	_rig = rig
 	var ghost: Array[MeshInstance3D] = []
 	_collect(rig, ghost)
 	for m in ghost:
-		m.material_override = _ghost_material(m)
+		var gm := _ghost_material(m)
+		_ghost_mats.append(gm)
+		m.material_override = gm
+	_ring = _make_ring()
+	spirit.add_child(_ring)
+	_build_timer_ui()
 	_anim = rig.find_child("AnimationPlayer", true, false)
 	for n in _anim.get_animation_list():
 		var key := String(n).trim_suffix("_loop")
@@ -122,6 +145,104 @@ func _build_spirit_visual() -> void:
 	_mist = _make_mist()
 	_mist.position = Vector3(0, -0.05, 0)
 	_pivot.add_child(_mist)
+
+
+## Countdown: a ring around the spirit shrinks with the time left; the last 1.2 s the ghost turns orange and blinks.
+func _update_countdown() -> void:
+	var f: float = _lira.spirit_fraction()
+	_update_timer_ui(f)
+	_ring.visible = true
+	_ring.scale = Vector3.ONE * lerpf(0.2, 1.0, f)
+	var urgency := clampf(1.0 - f / 0.24, 0.0, 1.0)          # 0.24 of 5 s = the last 1.2 s
+	var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02 * (1.0 + urgency))
+	var tint := Color(0.55, 0.92, 1.0).lerp(Color(1.0, 0.5, 0.25), urgency)
+	for gm in _ghost_mats:
+		gm.set_shader_parameter("tint", tint)
+		gm.set_shader_parameter("alpha", ghost_alpha + urgency * 0.25 * blink)
+	(_ring.material_override as StandardMaterial3D).albedo_color = Color(tint.r, tint.g, tint.b, 0.55 + 0.3 * urgency * blink)
+
+
+## Small panel in Lira's half of the screen while the spirit is out: seconds left and a bar.
+func _build_timer_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 3
+	add_child(layer)
+	_timer_box = PanelContainer.new()
+	_timer_box.visible = false
+	_timer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_style = StyleBoxFlat.new()
+	_timer_style.bg_color = Color(0.04, 0.07, 0.12, 0.72)
+	_timer_style.set_corner_radius_all(12)
+	_timer_style.set_border_width_all(2)
+	_timer_style.border_color = Color(0.55, 0.92, 1.0, 0.9)
+	_timer_style.content_margin_left = 16
+	_timer_style.content_margin_right = 16
+	_timer_style.content_margin_top = 8
+	_timer_style.content_margin_bottom = 10
+	_timer_box.add_theme_stylebox_override("panel", _timer_style)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_box.add_child(col)
+	var title := Label.new()
+	title.text = String(Settings.t("spirit_time"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0))
+	col.add_child(title)
+	_timer_label = Label.new()
+	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_timer_label.add_theme_font_size_override("font_size", 40)
+	_timer_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_timer_label.add_theme_constant_override("outline_size", 6)
+	col.add_child(_timer_label)
+	_timer_bar = ProgressBar.new()
+	_timer_bar.show_percentage = false
+	_timer_bar.min_value = 0.0
+	_timer_bar.max_value = 1.0
+	_timer_bar.custom_minimum_size = Vector2(150, 10)
+	col.add_child(_timer_bar)
+	layer.add_child(_timer_box)
+
+
+func _update_timer_ui(f: float) -> void:
+	if _timer_box == null:
+		return
+	var out := _state == State.DISSOLVING or _state == State.SPIRIT
+	_timer_box.visible = out
+	if not out:
+		return
+	var seconds: float = f * float(_lira.SPIRIT_TIME)
+	var urgency := clampf(1.0 - f / 0.24, 0.0, 1.0)
+	var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
+	var c := Color(0.65, 0.95, 1.0).lerp(Color(1.0, 0.5, 0.25), urgency)
+	_timer_label.text = "%.1f" % seconds
+	_timer_label.add_theme_color_override("font_color", c)
+	_timer_bar.value = f
+	_timer_style.border_color = Color(c.r, c.g, c.b, 0.55 + 0.4 * urgency * blink)
+	# sits at the top of Lira's half of the screen (or the middle when the screen isn't split)
+	var win := _timer_box.get_viewport().get_visible_rect().size
+	var cx := win.x * 0.5
+	if Settings.split_screen:
+		cx = win.x * (0.25 if Settings.swapped else 0.75)
+	_timer_box.position = Vector2(cx - _timer_box.size.x * 0.5, 24.0)
+
+
+func _make_ring() -> MeshInstance3D:
+	var r := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.46
+	tm.outer_radius = 0.5
+	r.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(0.55, 0.92, 1.0, 0.55)
+	mat.disable_receive_shadows = true
+	r.material_override = mat
+	r.visible = false
+	return r
 
 
 func _ghost_material(m: MeshInstance3D) -> ShaderMaterial:
@@ -158,7 +279,10 @@ func _start_dissolve() -> void:
 	_kill_tween()
 	_origin = _lira.global_position
 	_state = State.DISSOLVING
-	_pivot.rotation = Vector3.ZERO
+	_base_yaw = _lira.global_rotation.y
+	_spin = 0.0
+	_rig.rotation.y = 0.0
+	_pivot.rotation = Vector3(0.0, _base_yaw, 0.0)
 	_pivot.scale = Vector3.ONE * 0.4
 	_anim_current = ""
 	_play("spirit_emerge")
@@ -183,6 +307,7 @@ func _start_return() -> void:
 	if _state == State.BODY or _state == State.RETURNING:
 		return
 	_kill_tween()
+	_ring.visible = false
 	var target := _lira.global_position
 	var moved := target.distance_to(_origin) > moved_distance
 	var ghost_from: Vector3 = _lira.spirit.global_position

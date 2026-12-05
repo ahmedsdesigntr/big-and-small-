@@ -1,0 +1,183 @@
+extends Node
+## Autoload "Settings": language, sound and who plays whom. Saved in user://settings.cfg.
+## Texts on screen go through Settings.t("key"); add a key to both languages in TEXTS.
+# shortcut: the page texts (old man's lines) are still only in Turkish; Person 5's story file can add English.
+
+signal changed
+
+const PATH := "user://settings.cfg"
+const LANGUAGES := ["tr", "en"]
+const TEXTS := {
+	"tr": {
+		"title": "Dev ve Peri",
+		"spirit_time": "RUH",
+		"start": "Başla",
+		"levels": "Bölüm seç",
+		"characters": "Karakter seçimi",
+		"settings": "Ayarlar",
+		"quit": "Çıkış",
+		"back": "Geri",
+		"resume": "Devam",
+		"restart": "Odayı baştan başlat",
+		"main_menu": "Ana menü",
+		"paused": "Duraklatıldı",
+		"language": "Dil: Türkçe",
+		"sound_on": "Ses: Açık",
+		"sound_off": "Ses: Kapalı",
+		"volume": "Ses düzeyi",
+		"split_on": "Ekran: Bölünmüş",
+		"split_off": "Ekran: Tek",
+		"motion_on": "Hareket efektleri: Açık",
+		"door_stuck": "Kapı kıpırdamadı… Aşağıda bir şey eksik.",
+		"door_needs_more": "Kol çekildi ama kapı kıpırdamadı… Bir ağırlık daha gerekiyor.",
+		"motion_off": "Hareket efektleri: Kapalı",
+		"team": "Marajel Takımı · Game Jam 2026",
+		"player1": "1. oyuncu (1. kol, klavye sol): %s",
+		"player2": "2. oyuncu (2. kol, klavye sağ): %s",
+		"swap": "Karakterleri değiştir",
+		"kaya": "Kaya, Dev",
+		"lira": "Lira, Peri",
+		"room": "Oda %d: %s",
+		"room_names": ["Kilitli yatak odası", "Kütüphane", "Avlu", "Sera", "Demir galeri", "Mavren'in çalışma odası", "Balo salonu"],
+		"menu_help": "Seç: yön tuşları / sol çubuk · Onayla: Çarpı / Enter · Geri: Daire / Esc",
+		"restarted": "Oda baştan başladı.",
+		"fell": "Düştünüz! Oda baştan başlıyor.",
+		"gesture_hint": "İkiniz birlikte Üçgen'e basın.",
+		"page": "Sayfa %d/6",
+		"no_pad": "kol yok, klavye",
+		"pad": "kol %d: %s",
+	},
+	"en": {
+		"title": "Giant & Fairy",
+		"spirit_time": "SPIRIT",
+		"start": "Start",
+		"levels": "Choose room",
+		"characters": "Characters",
+		"settings": "Settings",
+		"quit": "Quit",
+		"back": "Back",
+		"resume": "Resume",
+		"restart": "Restart room",
+		"main_menu": "Main menu",
+		"paused": "Paused",
+		"language": "Language: English",
+		"sound_on": "Sound: On",
+		"sound_off": "Sound: Off",
+		"volume": "Volume",
+		"split_on": "Screen: Split",
+		"split_off": "Screen: Shared",
+		"motion_on": "Motion effects: On",
+		"door_stuck": "The door won't move… something is missing downstairs.",
+		"door_needs_more": "The lever moved, the door didn't… it needs more weight.",
+		"motion_off": "Motion effects: Off",
+		"team": "Team Marajel · Game Jam 2026",
+		"player1": "Player 1 (controller 1, keyboard left): %s",
+		"player2": "Player 2 (controller 2, keyboard right): %s",
+		"swap": "Swap characters",
+		"kaya": "Kaya, the Giant",
+		"lira": "Lira, the Fairy",
+		"room": "Room %d: %s",
+		"room_names": ["Locked bedroom", "Library", "Courtyard", "Greenhouse", "Iron gallery", "Mavren's study", "Ballroom"],
+		"menu_help": "Move: d-pad / left stick · Confirm: Cross / Enter · Back: Circle / Esc",
+		"restarted": "The room starts over.",
+		"fell": "You fell! The room starts over.",
+		"gesture_hint": "Press Triangle together.",
+		"page": "Page %d/6",
+		"no_pad": "no controller, keyboard",
+		"pad": "controller %d: %s",
+	},
+}
+
+var language := "tr"
+var volume := 0.8          ## 0..1
+var muted := false
+var swapped := false       ## true: player 1 (controller 1) plays Lira, player 2 plays Kaya
+var split_screen := true
+var reduce_motion := false  ## true: menus skip the floating logo, sparkles and fades
+var persist := true        ## tests turn this off so they never touch the real settings file
+
+
+func _ready() -> void:
+	_controller_confirms_menus()
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) == OK:
+		language = cfg.get_value("game", "language", language)
+		volume = cfg.get_value("game", "volume", volume)
+		muted = cfg.get_value("game", "muted", muted)
+		swapped = cfg.get_value("game", "swapped", swapped)
+		split_screen = cfg.get_value("game", "split_screen", split_screen)
+		reduce_motion = cfg.get_value("game", "reduce_motion", reduce_motion)
+	if language not in LANGUAGES:
+		language = "tr"
+	_apply_sound()
+
+
+## Godot's built-in "ui_accept" only lists Enter / Space, so Cross (and Xbox A) did nothing in
+## the menus. Any controller's Cross now confirms the focused menu button too.
+func _controller_confirms_menus() -> void:
+	var cross := InputEventJoypadButton.new()
+	cross.button_index = JOY_BUTTON_A
+	cross.device = -1   # every controller
+	if not InputMap.action_has_event("ui_accept", cross):
+		InputMap.action_add_event("ui_accept", cross)
+
+
+func t(key: String) -> Variant:
+	return TEXTS[language].get(key, key)
+
+
+## Controller / keyboard side for each character: 0 = player 1, 1 = player 2.
+func device_for(character: String) -> int:
+	var first := "Lira" if swapped else "Kaya"
+	return 0 if character == first else 1
+
+
+func next_language() -> void:
+	language = LANGUAGES[(LANGUAGES.find(language) + 1) % LANGUAGES.size()]
+	_save()
+
+
+func set_volume(v: float) -> void:
+	volume = clampf(v, 0.0, 1.0)
+	_apply_sound()
+	_save()
+
+
+func toggle_mute() -> void:
+	muted = not muted
+	_apply_sound()
+	_save()
+
+
+func toggle_swap() -> void:
+	swapped = not swapped
+	_save()
+
+
+func set_split_screen(on: bool) -> void:
+	split_screen = on
+	_save()
+
+
+func toggle_motion() -> void:
+	reduce_motion = not reduce_motion
+	_save()
+
+
+func _apply_sound() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+	AudioServer.set_bus_mute(0, muted)
+
+
+func _save() -> void:
+	changed.emit()
+	if not persist:
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("game", "language", language)
+	cfg.set_value("game", "volume", volume)
+	cfg.set_value("game", "muted", muted)
+	cfg.set_value("game", "swapped", swapped)
+	cfg.set_value("game", "split_screen", split_screen)
+	cfg.set_value("game", "reduce_motion", reduce_motion)
+	cfg.save(PATH)

@@ -10,6 +10,8 @@ var main
 
 
 func _initialize() -> void:
+	await process_frame
+	_default_settings(root.get_node("Settings"))
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(5)
@@ -38,11 +40,8 @@ func _room_1(r: Node3D) -> void:
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	var wardrobe: Node3D = r.get_node("Wardrobe")
+	var door = r.get_node("Door")
 	_check("1: cage holds Lira", lira.move_and_collide(Vector3(0, 0, 2), true) != null)
-	var z0 := wardrobe.global_position.z
-	kaya.global_position = Vector3(4.9, 0.1, 3.0)
-	await _hold(KEY_W, 120)
-	_check("1: Kaya pushes the wardrobe off the door", wardrobe.global_position.z < z0 - 2.5)
 	lira.send_spirit()
 	lira.spirit.global_position = Vector3(5.2, 0.3, 4.5)
 	_check("1: spirit passes the barred vent", lira.spirit.move_and_collide(Vector3(2, 0, 0), true) == null)
@@ -51,24 +50,49 @@ func _room_1(r: Node3D) -> void:
 	lira.global_position = Vector3(7.0, 0.1, 2.6)
 	await _frames(3)
 	lira._on_button("use")
+	await _frames(20)
+	_check("1: the lever alone isn't enough, a hint says so", not door.is_open and main.card_text() != "")
+	kaya.global_position = Vector3(4.5, 0.1, -4.8)
+	kaya.view_yaw = 0.0
+	await _frames(5)
+	await _hold(KEY_S, 200)
+	_check("1: Kaya pushes the wardrobe along the wall onto the heavy plate", wardrobe.global_position.z > 3.3 and r.get_node("WardrobePlate").pressed)
 	await _frames(60)
-	_check("1: lever opens the door", r.get_node("Door").is_open)
+	_check("1: lever + wardrobe on the plate open the door", door.is_open)
 	await _finish(r, Vector3(-8, 0.1, 1.8), Vector3(10, 0.1, 4))
 
 
 func _room_2(r: Node3D) -> void:
 	var lira = r.get_node("Lira")
-	_check("2: the right book has a hidden rune", not r.get_node("BookRune").visible)
+	var kaya = r.get_node("Kaya")
+	var door = r.get_node("HiddenDoor")
+	_check("2: the right book and the right floor tiles have hidden runes",
+			not r.get_node("BookRune").visible and not r.get_node("TileRuneB").visible)
+	lira.send_spirit()
+	_check("2: spirit sight shows the runes on tiles B and E", r.get_node("TileRuneB").visible and r.get_node("TileRuneE").visible)
+	lira.recall_spirit()
 	lira.global_position = Vector3(-5.5, 7.1, -6.4)   # stands in for Kaya's throw
 	await _frames(3)
 	lira._on_button("use")
 	await _frames(40)
-	_check("2: a wrong book opens nothing", not r.get_node("HiddenDoor").is_open)
+	_check("2: a wrong book opens nothing", not door.is_open)
 	lira.global_position = Vector3(-3, 7.1, -6.4)
 	await _frames(3)
 	lira._on_button("use")
-	await _frames(60)
-	_check("2: the right book opens the hidden door", r.get_node("HiddenDoor").is_open)
+	await _frames(10)
+	_check("2: the right book alone isn't enough, a hint says so", not door.is_open and main.card_text() != "")
+	r.get_node("CrateA").global_position = Vector3(-4, 0.1, 0.3)   # stands in for Kaya carrying crates
+	await _frames(30)
+	_check("2: one crate on a rune tile isn't enough", not door.is_open)
+	r.get_node("CrateB").global_position = Vector3(-1, 0.1, 3.3)
+	await _frames(30)
+	_check("2: book + crates on both rune tiles open the hidden door", door.is_open)
+	kaya.global_position = Vector3(-7, 0.1, 0.3)
+	await _frames(30)
+	_check("2: weight on a wrong tile locks it again", not door.is_open)
+	kaya.global_position = Vector3(3, 0.1, -1)
+	await _frames(40)
+	_check("2: step off the wrong tile and it opens", door.is_open)
 	await _finish(r, Vector3(12, 0.1, -2.5), Vector3(10, 0.1, 3))
 
 
@@ -93,13 +117,15 @@ func _room_3(r: Node3D) -> void:
 func _room_4(r: Node3D) -> void:
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
-	lira.global_position = Vector3(-7.5, 0.2, 0)
+	lira.global_position = Vector3(4.5, 0.2, 0)
 	await _frames(20)
-	_check("4: Lira stands on a fragile tile", r.get_node("Tile01").visible and lira.global_position.y > -0.5)
+	_check("4: Lira stands on a fragile tile", r.get_node("Tile41").visible and lira.global_position.y > -0.5)
 	lira.global_position = Vector3(-3, 0.1, 6.5)
-	kaya.global_position = Vector3(4.5, 0.3, 3)
-	await _frames(20)
-	_check("4: a rune tile holds Kaya", kaya.global_position.y > -0.5)
+	for spot in [Vector3(-1.5, 0.3, 3), Vector3(-1.5, 0.3, 0), Vector3(-4.5, 0.3, 0), Vector3(-7.5, 0.3, 0), Vector3(-7.5, 0.3, -3)]:
+		kaya.global_position = spot
+		await _frames(8)
+	_check("4: the long zigzag of rune tiles holds Kaya all the way", kaya.global_position.y > -0.5 and not kaya.dead)
+	_check("4: the crate starts on the near side of the pit", r.get_node("Crate").global_position.z > 4.5)
 	r.get_node("CrackedPots").smash()   # stands in for the ground pound
 	lira.global_position = Vector3(13, 0.1, 4.5)
 	await _frames(10)
@@ -110,13 +136,16 @@ func _room_4(r: Node3D) -> void:
 	await _frames(60)
 	_check("4: a crate on the heavy plate opens the garden gate", r.get_node("GardenGate").is_open)
 	await _finish(r, Vector3(17.5, 0.1, 0), Vector3(19, 0.1, 5.5))
-	kaya.global_position = Vector3(-4.5, 0.3, 0)
+	kaya.global_position = Vector3(4.5, 0.3, 0)
 	await _frames(10)
-	_check("4: a fragile tile collapses under Kaya", not r.get_node("Tile11").visible)
+	_check("4: a fragile tile collapses under Kaya", not r.get_node("Tile41").visible)
 	await _frames(40)
 	_check("4: Kaya falls into the pit and dies", kaya.dead)
-	await _frames(90)
-	_check("4: after the death pose the room starts over", main.room != r and is_instance_valid(main.room))
+	for i in 240:
+		await physics_frame
+		if main.room != r:
+			break
+	_check("4: after the death animation the room starts over", main.room != r and is_instance_valid(main.room))
 
 
 func _room_5(r: Node3D) -> void:
@@ -152,7 +181,12 @@ func _room_5(r: Node3D) -> void:
 	_check("5: a released gate drops again", not g2.is_open)
 	kaya._on_button("action")
 	lira.global_position = Vector3(7.5, 0.1, -8.6)
-	await _frames(3)
+	await _frames(10)
+	lira._on_button("use")
+	await _frames(40)
+	_check("5: the side lever is too high to reach from the floor", not g2.locked)
+	lira.global_position = Vector3(7.5, 3.4, -8.8)   # top of a jump + one wing flap
+	await _frames(2)
 	lira._on_button("use")
 	kaya._on_button("action")
 	await _frames(40)
@@ -226,6 +260,14 @@ func _finish(r: Node3D, page_spot: Vector3, exit_spot: Vector3) -> void:
 	lira._on_button("gesture")
 	await _frames(2)
 	_check("%s: page taken, both at the exit, Triangle together ends the room" % r.name, exit.done)
+
+
+## Tests never touch the real settings file and always start from the defaults.
+func _default_settings(settings: Node) -> void:
+	settings.persist = false
+	settings.language = "tr"
+	settings.swapped = false
+	settings.split_screen = true
 
 
 func _frames(n: int) -> void:

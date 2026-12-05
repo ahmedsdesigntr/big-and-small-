@@ -232,8 +232,9 @@ shape = SubResource("bs10")
 [node name="Mesh" type="MeshInstance3D" parent="Build/SideRoomR0"]
 mesh = SubResource("bm10")
 
+; High on the side room wall: Lira needs a jump and a wing flap to reach it.
 [node name="Lever" parent="." instance=ExtResource("2_lever")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.5, 0, -9.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7.5, 3, -9.5)
 who = "Lira"
 
 [node name="Lever1" parent="." instance=ExtResource("2_lever")]

@@ -2,6 +2,9 @@ extends "res://scripts/player.gd"
 ## Lira, the Fairy.
 ## Circle (action): her spirit leaves the body; the stick now steers the spirit.
 ## Circle again: her body jumps to where the spirit is (refused if that spot is inside something).
+## While the spirit is out it flies in 3D: Cross (jump) = up, Square (use) = down, up to SPIRIT_MAX_UP above
+##   where the body stands (no further than Lira could reach herself), so throw / shoulder puzzles still matter.
+##   The body only jumps to a spot with floor under it (no teleporting into the air or a pit).
 ## R1 (back) or after SPIRIT_TIME: the spirit returns and the body stays where it was.
 ## Bars (layer 1) block bodies only; iron and room walls (layer 3) block the spirit too.
 ## While the spirit is out, nodes in the group "spirit_only" are visible (spirit sight).
@@ -14,7 +17,11 @@ signal spirit_changed(is_out: bool)
 
 const SPIRIT_SPEED := 8.0
 const SPIRIT_RANGE := 40.0      ## metres from the body, sideways (room walls are the real limit)
-const SPIRIT_TIME := 4.0        ## seconds
+const SPIRIT_TIME := 5.0        ## seconds
+const SPIRIT_VSPEED := 4.0      ## m/s up or down
+const SPIRIT_MAX_UP := 3.0      ## metres above the spirit's starting height (about her own jump + flaps reach)
+const SPIRIT_MAX_DOWN := 1.5    ## metres below it (floors stop it earlier; this only limits flying down into a pit)
+const JUMP_GROUND_CHECK := 1.2  ## the body only jumps to a spot with floor within this many metres below
 const SPIRIT_LIFT := 0.3        ## the spirit floats this much above the body's feet
 const IRON_MASK := 4            ## physics layer 3 = iron and room walls: the spirit can't pass
 const LAND_LIFT := 0.1          ## body lands a little above the spot, then falls onto it
@@ -27,6 +34,7 @@ const SHOULDER_RANGE := 3.0     ## metres from Kaya's centre to climb onto his s
 var spirit: CharacterBody3D
 var flaps_left := FLAPS
 var _spirit_left := 0.0
+var _spirit_base_y := 0.0       ## spirit height when it left the body
 var _updraft := 0.0             ## seconds left of riding hot air (shaft.gd refreshes it)
 
 
@@ -113,6 +121,7 @@ func send_spirit() -> void:
 	frozen = true
 	_spirit_left = SPIRIT_TIME
 	spirit.global_position = global_position + Vector3.UP * SPIRIT_LIFT
+	_spirit_base_y = spirit.global_position.y
 	spirit.velocity = Vector3.ZERO
 	spirit.visible = true
 	get_tree().call_group("spirit_only", "show")
@@ -129,9 +138,10 @@ func recall_spirit() -> void:
 ## Returns true if the body moved.
 func jump_to_spirit() -> bool:
 	var target := spirit.global_position + Vector3.UP * (LAND_LIFT - SPIRIT_LIFT)
-	if not _is_free(target):
+	if not _is_free(target) or not _has_ground(target):
 		target = _free_spot_near(target)
 		if target == Vector3.INF:
+			Input.start_joy_vibration(device, 0.6, 0.0, 0.2)
 			return false
 	if carrier:
 		carrier.let_go(self)
@@ -162,7 +172,10 @@ func _move_spirit(delta: float) -> void:
 		return
 	var stick := move_input()
 	spirit.velocity = move_dir(stick) * SPIRIT_SPEED
+	var rise := float(jump_held()) - float(_held(JOY_BUTTON_X, "use"))       # Cross up, Square down
+	spirit.velocity.y = rise * SPIRIT_VSPEED
 	spirit.move_and_slide()
+	spirit.global_position.y = clampf(spirit.global_position.y, _spirit_base_y - SPIRIT_MAX_DOWN, _spirit_base_y + SPIRIT_MAX_UP)
 	# Keep the spirit within SPIRIT_RANGE of the body, measured sideways only.
 	var flat := spirit.global_position - global_position
 	flat.y = 0.0
@@ -196,6 +209,18 @@ func _free_spot_near(pos: Vector3) -> Vector3:
 	if hit and _is_free(hit.position + Vector3.UP * LAND_LIFT):
 		return hit.position + Vector3.UP * LAND_LIFT
 	return Vector3.INF
+
+
+## 1 at the start of a spirit walk, 0 when the time is up (for the countdown ring).
+func spirit_fraction() -> float:
+	return clampf(_spirit_left / SPIRIT_TIME, 0.0, 1.0) if frozen else 0.0
+
+
+## True if there is floor within JUMP_GROUND_CHECK below `pos`.
+func _has_ground(pos: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.2, pos + Vector3.DOWN * JUMP_GROUND_CHECK, collision_mask)
+	q.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## True if Lira's collision shape fits at `pos` without touching anything solid.
