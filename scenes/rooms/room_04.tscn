@@ -172,17 +172,20 @@ size = Vector3(0.4, 10, 0.5)
 
 [sub_resource type="BoxMesh" id="bm13"]
 material = SubResource("wall")
-size = Vector3(0.4, 4, 3)
+size = Vector3(0.4, 2, 5)
+
+[sub_resource type="BoxShape3D" id="pots_shape"]
+size = Vector3(5, 8, 0.6)
 
 [sub_resource type="BoxShape3D" id="bs13"]
-size = Vector3(0.4, 4, 3)
+size = Vector3(0.4, 2, 5)
 
 [sub_resource type="BoxMesh" id="bm14"]
 material = SubResource("wall")
-size = Vector3(0.4, 10, 12.5)
+size = Vector3(0.4, 10, 10.5)
 
 [sub_resource type="BoxShape3D" id="bs14"]
-size = Vector3(0.4, 10, 12.5)
+size = Vector3(0.4, 10, 10.5)
 
 [sub_resource type="StandardMaterial3D" id="fence"]
 albedo_color = Color(0.4, 0.3, 0.2, 1)
@@ -560,7 +563,7 @@ mesh = SubResource("bm12")
 material_override = SubResource("brick")
 
 [node name="PotWall1" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 8, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 9, -5)
 collision_layer = 5
 collision_mask = 0
 
@@ -572,7 +575,7 @@ mesh = SubResource("bm13")
 material_override = SubResource("brick")
 
 [node name="PotWall2" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 5, 1.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 5, 2.75)
 collision_layer = 5
 collision_mask = 0
 
@@ -584,7 +587,7 @@ mesh = SubResource("bm14")
 material_override = SubResource("brick")
 
 [node name="CrackedPots" parent="." instance=ExtResource("3_cracked_wall")]
-transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 10, 0, -6)
+transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 10, 0, -5)
 
 [node name="Fence0" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 16, 1.5, -5)
@@ -869,7 +872,12 @@ mesh = SubResource("crate_brace")
 [node name="BodyMesh" parent="CrackedPots"]
 visible = false
 
+[node name="BodyShape" parent="CrackedPots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+shape = SubResource("pots_shape")
+
 [node name="Look" type="Node3D" parent="CrackedPots"]
+transform = Transform3D(1.25, 0, 0, 0, 1.3333, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="Back" type="MeshInstance3D" parent="CrackedPots/Look"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
