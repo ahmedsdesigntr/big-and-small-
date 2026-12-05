@@ -42,6 +42,8 @@ var _screens: CanvasLayer
 var _card: Label
 var _card_left := 0.0
 var _ending := false
+var _huds: CanvasLayer
+var _boss_bar: ProgressBar
 var _skip_line := false
 
 
@@ -126,8 +128,10 @@ func load_room(index: int) -> void:
 	if exit:
 		exit.completed.connect(_on_room_done)
 	var demon := room.get_node_or_null("Demon")
+	_boss_bar.visible = false
 	if demon:
 		demon.defeated.connect(play_ending)
+		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
 
 
@@ -137,7 +141,12 @@ func apply_players() -> void:
 		return
 	for who in ["Kaya", "Lira"]:
 		room.get_node(who).device = Settings.device_for(who)
+	if 5 in pages:
+		room.get_node("Kaya").learn("punch")   # page 5: the giants' magic
+	if 6 in pages:
+		room.get_node("Lira").learn("bolt")    # page 6: the fairies' magic
 	_apply_camera()
+	_make_equip_huds()
 
 
 ## A player died (pit, fall, the Demon's slam, Share). In the boss fight only the current
@@ -226,7 +235,13 @@ func page_found(number: int, text: String) -> void:
 		pages.append(number)
 	Sound.play("clue_pickup")
 	Sound.play("clue_card_open", -4.0)
-	show_card((Settings.t("page") % number) + "\n" + text)
+	var card: String = (Settings.t("page") % number) + "\n" + text
+	if number == 5 or number == 6:
+		var who := "Kaya" if number == 5 else "Lira"
+		room.get_node(who).learn("punch" if number == 5 else "bolt")
+		card += "\n\n" + Settings.t("learned_punch" if number == 5 else "learned_bolt")
+		Sound.play("game_start", -6.0)
+	show_card(card)
 
 
 func show_card(text: String) -> void:
@@ -312,6 +327,38 @@ func _clear_screens() -> void:
 	if _screens:
 		_screens.queue_free()
 		_screens = null
+	if _huds:
+		_huds.queue_free()
+		_huds = null
+
+
+## The weapon / spell slot of each player, on the right of that player's half (stacked in shared mode).
+func _make_equip_huds() -> void:
+	if _huds:
+		_huds.queue_free()
+	_huds = CanvasLayer.new()
+	_huds.layer = 2
+	add_child(_huds)
+	var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]   # player 1 first (left)
+	for i in order.size():
+		var hud := preload("res://ui/equip_hud.gd").new()
+		hud.player = room.get_node(order[i])
+		_huds.add_child(hud)
+		var right := (0.5 if i == 0 else 1.0) if Settings.split_screen else 1.0
+		hud.anchor_left = right
+		hud.anchor_right = right
+		var high := 0.66 if (Settings.split_screen or i == 1) else 0.52   # above the cards at the bottom
+		hud.anchor_top = high
+		hud.anchor_bottom = high
+		hud.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		hud.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		hud.offset_right = -18
+
+
+func _on_boss_hp(hp: int, max_hp: int) -> void:
+	_boss_bar.max_value = max_hp
+	_boss_bar.value = hp
+	_boss_bar.visible = hp > 0
 
 
 func _make_screen(player: CharacterBody3D) -> SubViewportContainer:
@@ -332,6 +379,25 @@ func _make_card() -> void:
 	var top := CanvasLayer.new()
 	top.layer = 2
 	add_child(top)
+	_boss_bar = ProgressBar.new()
+	_boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_boss_bar.custom_minimum_size = Vector2(700, 26)
+	_boss_bar.offset_left = -350
+	_boss_bar.offset_right = 350
+	_boss_bar.offset_top = 70
+	_boss_bar.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.75, 0.1, 0.12)
+	fill.set_corner_radius_all(6)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.05, 0.02, 0.05, 0.8)
+	back.set_corner_radius_all(6)
+	back.set_border_width_all(2)
+	back.border_color = Color("#e8b04a")
+	_boss_bar.add_theme_stylebox_override("fill", fill)
+	_boss_bar.add_theme_stylebox_override("background", back)
+	_boss_bar.visible = false
+	top.add_child(_boss_bar)
 	_card = Label.new()
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH

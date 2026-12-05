@@ -25,27 +25,35 @@ const DEATH_HOLD := 0.5             ## extra seconds on the last frame of the de
 ## Touchpad (restart) and Options (pause) are handled by main.gd for both players.
 ## Held, not pressed: L1 = crouch, R2 or L3 = run (see crouching() / running()).
 ## Share (Create on PS5): this player gives up and dies; the room starts over after the death animation.
+## L2: use the equipped weapon / spell (learned from pages 5 and 6). D-pad right: equip / unequip it.
 const BUTTONS := {
 	JOY_BUTTON_A: "jump",
 	JOY_BUTTON_B: "action",
 	JOY_BUTTON_X: "use",
 	JOY_BUTTON_Y: "gesture",
 	JOY_BUTTON_BACK: "die",
+	JOY_BUTTON_DPAD_RIGHT: "equip",
 	JOY_BUTTON_RIGHT_SHOULDER: "back",
 }
 const KEYS := [
 	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S,
 		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F, "gesture": KEY_R,
-		"crouch": KEY_C, "run": KEY_SHIFT, "die": KEY_K},
+		"crouch": KEY_C, "run": KEY_SHIFT, "die": KEY_K, "attack": KEY_G, "equip": KEY_T},
 	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN,
 		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH, "gesture": KEY_M,
-		"crouch": KEY_N, "run": KEY_B, "die": KEY_O},
+		"crouch": KEY_N, "run": KEY_B, "die": KEY_O, "attack": KEY_P, "equip": KEY_U},
 ]
 
 ## While frozen the body ignores the stick and jump (Lira's body while her spirit is out).
 var frozen := false
 ## Fell into a pit or off the world: the death pose plays, then the room starts over.
 var dead := false
+## The weapon / spell this player has learned ("" = none yet; Kaya: "punch", Lira: "bolt").
+var ability := ""
+## Whether it is equipped (shown in the slot on the right of this player's screen).
+var equipped := true
+var _attack_wait := 0.0
+var _l2_held := false
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
 ## Set by Kaya while he holds this player over his head or carries her on his shoulder;
@@ -72,7 +80,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.device == device and event.pressed:
 		button = BUTTONS.get(event.button_index, "")
 	elif event is InputEventKey and event.pressed and not event.echo and device < KEYS.size():
-		for name: String in ["jump", "action", "back", "use", "gesture", "die"]:
+		for name: String in ["jump", "action", "back", "use", "gesture", "die", "attack", "equip"]:
 			if event.physical_keycode == KEYS[device][name]:
 				button = name
 	if button != "":
@@ -92,6 +100,10 @@ func _on_button(button: String) -> void:
 		get_tree().call_group("boss", "gesture", self)
 	elif button == "die":
 		die()
+	elif button == "equip":
+		toggle_equip()
+	elif button == "attack" and ability != "" and equipped and not frozen and not dead and _attack_wait <= 0.0:
+		use_ability()
 
 
 ## The exit gesture (nod / fist bump / high five).
@@ -101,6 +113,11 @@ func play_gesture() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_attack_wait = maxf(_attack_wait - delta, 0.0)
+	var l2 := Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT) > 0.5   # L2 is an axis, not a button
+	if l2 and not _l2_held:
+		_on_button("attack")
+	_l2_held = l2
 	if carrier:
 		return
 	var dir := move_dir(Vector2.ZERO if frozen else move_input())
@@ -142,6 +159,24 @@ func respawn() -> void:
 	global_position = _spawn
 	velocity = Vector3.ZERO
 	launched = false
+
+
+## A page taught this player a weapon / spell; it is equipped right away.
+func learn(what: String) -> void:
+	ability = what
+	equipped = true
+
+
+func toggle_equip() -> void:
+	if ability == "":
+		return
+	equipped = not equipped
+	Sound.play("ui_click", -6.0)
+
+
+## Kaya punches, Lira casts (kaya.gd / lira.gd). `cooldown` seconds until the next use.
+func use_ability() -> void:
+	pass
 
 
 ## Falling into a pit or out of the world. The plan has no health: the room starts over.

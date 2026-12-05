@@ -4,14 +4,17 @@ extends AnimatableBody3D
 ##             players from where he stands: a shadow grows on the floor, the slam lands after
 ##             SHIELD_WARN seconds.
 ##   FURY:     the shield is down. He leaps onto a player; the shadow warns FURY_WARN seconds before.
-##             After landing he is dazed for DAZE_TIME: a ground pound by Kaya next to him hits.
-##             HITS_TO_STUN hits and he staggers to the chandelier and falls to one knee.
+##             After landing he is dazed for DAZE_TIME. He has FURY_HP: Kaya's ground pound next to
+##             him while dazed takes POUND_DAMAGE. With the optional pages: Stone Fist (page 5,
+##             Kaya, close) and Light Spell (page 6, Lira, from afar) hurt him too, and page 5's
+##             weak point keeps him dazed longer. At 0 he staggers to the chandelier and kneels.
 ##   TOGETHER: the chandelier crashes down and cages him. Kaya braces it up (Circle), Lira runs
 ##             under it to the Demon, and both press Triangle within STRIKE_WINDOW: the final strike.
 ## A player hit by a slam dies; only the current phase starts over (main.gd calls restart_phase()).
 # shortcut: a block with horns until Person 3's Demon model (about 7 m) replaces the Body meshes.
 
 signal defeated
+signal hp_changed(hp: int, max_hp: int)
 
 enum Phase { SHIELD, FURY, TOGETHER, DONE }
 
@@ -25,7 +28,9 @@ const LEAP_TIME := 0.6        ## seconds he is in the air
 const LEAP_HEIGHT := 7.0
 const DAZE_TIME := 2.2        ## seconds he stays open after landing
 const POUND_REACH := 5.5      ## Kaya's ground pound this close while he is dazed hits him
-const HITS_TO_STUN := 3
+const FURY_HP := 6
+const POUND_DAMAGE := 2       ## without the optional pages: three pounds
+const DAZE_TIME_WEAK_POINT := 3.5   ## page 5 tells where he is weak: he stays dazed longer
 const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
 const STRIKE_REACH_LIRA := 3.2
 const STRIKE_REACH_KAYA := 7.0
@@ -35,7 +40,7 @@ const STRIKE_REACH_KAYA := 7.0
 @export var points: Array[NodePath] = []     ## where he waits between leaps
 
 var phase := Phase.SHIELD
-var hits := 0
+var hp := FURY_HP
 var dazed := false
 var _home: Vector3
 var _gen := 0                 ## bumped on every phase start: older attack loops see it and stop
@@ -79,10 +84,28 @@ func pounded(at: Vector3) -> void:
 	if phase != Phase.FURY or not dazed or _flat(at, global_position) > POUND_REACH:
 		return
 	dazed = false
-	hits += 1
+	damage(POUND_DAMAGE)
+
+
+## Stone Fist ("punch", close) and Light Spell ("bolt", from afar). The shield stops both.
+func struck(_by: Node3D, kind: String) -> void:
+	if phase == Phase.SHIELD:
+		Sound.play("crystal_shield_hit", -10.0)   # bounces off the shield
+		return
+	if phase != Phase.FURY:
+		return
+	var amount := 2 if (kind == "punch" and dazed) else 1
+	damage(amount)
+
+
+func damage(amount: int) -> void:
+	if phase != Phase.FURY:
+		return
+	hp = maxi(hp - amount, 0)
+	hp_changed.emit(hp, FURY_HP)
 	Sound.play("crystal_shield_hit")
 	_flash(Color(1, 0.3, 0.2))
-	if hits >= HITS_TO_STUN:
+	if hp <= 0:
 		_begin(Phase.TOGETHER)
 
 
@@ -119,7 +142,8 @@ func _begin(next: Phase) -> void:
 			_hint("boss_shield")
 			_attack_loop(_gen)
 		Phase.FURY:
-			hits = 0
+			hp = FURY_HP
+			hp_changed.emit(hp, FURY_HP)
 			_hint("boss_fury")
 			_attack_loop(_gen)
 		Phase.TOGETHER:
@@ -146,7 +170,7 @@ func _attack_loop(gen: int) -> void:
 				return
 			dazed = true
 			_flash(Color(1, 0.85, 0.3))
-			await _wait(DAZE_TIME)
+			await _wait(DAZE_TIME_WEAK_POINT if _knows_page(5) else DAZE_TIME)
 			dazed = false
 			if gen == _gen:
 				await _dash_away(gen)
@@ -292,6 +316,12 @@ func _flash(color: Color) -> void:
 
 func _hint(key: String) -> void:
 	get_tree().call_group("hud", "show_card", Settings.t(key))
+
+
+## Whether the players found this page on the way (main.gd keeps the list).
+func _knows_page(number: int) -> bool:
+	var game := get_tree().get_first_node_in_group("hud")
+	return game != null and number in game.pages
 
 
 func _players() -> Array:

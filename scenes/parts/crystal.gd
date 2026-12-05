@@ -10,6 +10,7 @@ var broken := false
 func _ready() -> void:
 	add_to_group("usable")
 	add_to_group("smashable")
+	add_to_group("crystal")
 
 
 func try_use(player: Node3D) -> void:

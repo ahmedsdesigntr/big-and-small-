@@ -20,6 +20,8 @@ const ARC_MASK := 5           ## layers 1 + 3: what a thrown thing lands on
 const SHOULDER_HEIGHT := 5.0  ## Lira rides this high above his feet
 const SHOULDER_FORWARD := 0.8 ## and this far in front of his centre, so she reaches walls
 const BRACE_REACH := 2.6      ## metres from the gate's plane where he can grab it
+const PUNCH_REACH := 4.5      ## Stone Fist (page 5): how close the Demon's centre must be
+const PUNCH_COOLDOWN := 0.6
 
 var held: Node3D = null
 var rider: Node3D = null      ## Lira on his shoulder
@@ -111,6 +113,43 @@ func lift_nearest() -> bool:
 	Input.start_joy_vibration(device, 0.2, 0.3, 0.1)
 	Sound.play("lift")
 	return true
+
+
+## Stone Fist, the giants' magic from page 5: a close punch that hurts the Demon and breaks crystals.
+func use_ability() -> void:
+	if ability != "punch" or held or bracing:
+		return
+	_attack_wait = PUNCH_COOLDOWN
+	play_press()
+	Sound.play("throw", -2.0)
+	_punch_flash()
+	for b: Node3D in get_tree().get_nodes_in_group("boss"):
+		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
+			b.struck(self, "punch")
+	for c: Node3D in get_tree().get_nodes_in_group("crystal"):
+		if c.global_position.distance_to(global_position + _facing() * 1.5) < 2.5:
+			c.smash()
+
+
+# shortcut: a quick stone-coloured burst in front of him; Murat's punch effect replaces it.
+func _punch_flash() -> void:
+	var burst := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.6
+	ball.height = 1.2
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.85, 0.7, 0.45, 0.7)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(1, 0.75, 0.35)
+	ball.material = mat
+	burst.mesh = ball
+	burst.top_level = true
+	add_child(burst)
+	burst.global_position = global_position + Vector3.UP * 2.8 + _facing() * 2.0
+	var t := burst.create_tween()
+	t.tween_property(burst, "scale", Vector3.ONE * 2.2, 0.18)
+	t.tween_callback(burst.queue_free)
 
 
 ## Lira climbs onto his shoulder.
