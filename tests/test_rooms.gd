@@ -135,6 +135,18 @@ func _room_4(r: Node3D) -> void:
 	r.get_node("Crate").global_position = Vector3(13, 0.1, 4.5)   # stands in for Kaya pushing it
 	await _frames(60)
 	_check("4: a crate on the heavy plate opens the garden gate", r.get_node("GardenGate").is_open)
+	# Kaya's own body has to fit the way: through the open gate and along the garden strip past the graves
+	var blocked := ""
+	var route := [Vector3(12, 0.1, -1), Vector3(17, 0.1, 0), Vector3(18.4, 0.1, 0), Vector3(18.4, 0.1, 5.5)]
+	kaya.global_position = route[0]
+	await _frames(2)
+	for i in range(1, route.size()):
+		var hit = kaya.move_and_collide(route[i] - kaya.global_position, true)
+		if hit:
+			blocked = "%s -> %s: %s" % [kaya.global_position, route[i], hit.get_collider().name]
+			break
+		kaya.global_position = route[i]
+	_check("4: Kaya walks through the open gate to the exit (%s)" % (blocked if blocked else "clear"), blocked == "")
 	await _finish(r, Vector3(17.5, 0.1, 0), Vector3(19, 0.1, 5.5))
 	kaya.global_position = Vector3(4.5, 0.3, 0)
 	await _frames(10)

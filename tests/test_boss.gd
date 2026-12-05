@@ -46,8 +46,10 @@ func _initialize() -> void:
 	await _frames(5)
 	_check("three broken crystals start the fury phase", demon.phase == demon.Phase.FURY)
 
-	# Fury: dodge every shadow; when he lands dazed, Kaya pounds next to him.
-	for hit in demon.FURY_HP / demon.POUND_DAMAGE:
+	# Fury: dodge every shadow; when he lands dazed, Kaya's jab combo (L2), then a pound next to him.
+	for daze in 4:
+		if demon.phase != demon.Phase.FURY:
+			break
 		var ok := false
 		for i in 900:
 			await physics_frame
@@ -59,9 +61,13 @@ func _initialize() -> void:
 			break
 		kaya.global_position = demon.global_position + Vector3(4.2, 0.2, 0)
 		await _frames(4)
-		kaya._on_button("back")
+		kaya.combo = 0
+		for jab in 3:
+			kaya._attack_wait = 0.0
+			kaya._on_button("attack")
+		kaya._on_button("back")   # the pound ends his daze, so it comes last
 		await _frames(4)
-	_check("three pounds on the dazed Demon (no one hit meanwhile)", demon.phase == demon.Phase.TOGETHER)
+	_check("pounds and jab combos on the dazed Demon (no one hit meanwhile)", demon.phase == demon.Phase.TOGETHER)
 
 	var cage = room.get_node("Chandelier")
 	for i in 120:

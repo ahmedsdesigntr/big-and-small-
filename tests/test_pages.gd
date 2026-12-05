@@ -55,7 +55,9 @@ func _initialize() -> void:
 	await _pad_button(JOY_BUTTON_DPAD_RIGHT, 1)
 	_check("D-pad right unequips Lira's spell", not lira.equipped)
 	await _l2(1)
-	_check("L2 does nothing while unequipped", main.room.find_children("*", "Area3D", true, false).filter(func(n): return n.get_script() == load("res://scenes/parts/fairy_bolt.gd")).is_empty())
+	var sparks: Array = main.room.find_children("*", "Area3D", true, false).filter(func(n): return n.get_script() == load("res://scenes/parts/fairy_bolt.gd"))
+	_check("L2 while unequipped: the basic spark, not the spell", sparks.size() == 1 and sparks[0].kind == "spark")
+	await _frames(120)   # the spark flies out before the spell test below
 	await _pad_button(JOY_BUTTON_DPAD_RIGHT, 1)
 	await _l2(1)
 	var bolts: Array = main.room.get_children().filter(func(n): return n.get_script() == load("res://scenes/parts/fairy_bolt.gd"))

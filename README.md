@@ -37,7 +37,7 @@ Oyun içinde:
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
-| Silah kullan (gizli parşömen 5 / 6 ile) | L2 / G: Çelik Eldivenler | L2 / P: Işık Asası |
+| Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Çelik Eldivenler) | L2 / P: ışık kıvılcımı (Işık Asası) |
 | Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
@@ -96,8 +96,26 @@ Sinematik bitince parşömen parçası gelir. Atla: Options / Esc (4. sayfada se
 
 Parşömenler isteğe bağlı: alınmazsa da oda geçilir ama İblis savaşı zorlaşır. Altı parşömen parçasının hepsi (4 sayfa + 2 gizli parşömen) toplanınca Kralların Sırrı açılır.
 Silah her oyuncunun ekranının **sağındaki yuvada** görünür. **L2** kullanır, **sağ yön tuşu** kuşanır / çıkarır (klavye: Kaya G / T, Lira P / U).
-İblis'in öfke evresinde 6 canı var: sersemken Kaya'nın yere vurması 2, çelik yumruk 1 (sersemken 2), ışık 1 götürür. Kalkan evresinde silahlar kalkana çarpar.
 Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların görünümü Murat'ın tasarımıyla değişecek: `scenes/parts/fairy_bolt.gd` (ışık), `kaya.gd` içindeki `_punch_flash()` (yumruk), `ui/equip_hud.gd` (yuva).
+
+### İblis'le dövüş (öfke evresi, 10 can)
+
+Herkes **L2** ile saldırır; gizli parşömenin silahı kuşanılıysa L2 onu kullanır. Temel saldırılar yalnız İblis sersemken işler.
+
+| Hamle | Sersem değilken | Sersemken |
+|---|---|---|
+| Kaya yumruk, yumruk (L2) | 0 | 1 + 1 |
+| Kaya 3. yumruk (kombo sonu) | 0 | 2 |
+| Lira ışık kıvılcımı (L2) | 0 | 1 |
+| Kaya yere vurma (R1) — sersemliği bitirir, en son vur | 0 | 2 |
+| Çelik Eldivenler (gizli parşömen 5) | 1 | 3 |
+| Işık Asası (gizli parşömen 6) | 1 | 2 |
+
+**Dayanışma hamleleri:**
+- **Peri Kuyruklu Yıldızı:** Kaya Lira'yı kaldırıp (Kare) İblis'e fırlatır (Daire): 3 hasar ve İblis yere düşüp sersemler.
+- **Işık Kalkanı:** Lira kıvılcımını Kaya'ya atar: 8 saniye Kaya parlar, İblis'in bir darbesini onun yerine kalkan yer, yumrukları +1 vurur.
+
+Kalkan evresinde bütün saldırılar kalkana çarpar.
 
 ## Ses ve müzik
 

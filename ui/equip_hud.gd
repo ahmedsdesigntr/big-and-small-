@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## One player's weapon / spell slot, on the right side of that player's screen half.
-## The slot shows the weapon as a picture: Kaya's Stone Fist (a stone boxing glove, page 5) or
-## Lira's Light Spell (a staff with a glowing crystal, page 6). A dark silhouette until it is learned,
+## The slot shows the weapon as a picture: Kaya's Steel Gloves (secret scroll 5) or
+## Lira's Light Wand (a staff with a glowing crystal, secret scroll 6). A dark silhouette until it is learned,
 ## faded while unequipped. Under the slot: the name, the state, and the controller buttons.
 ## main.gd creates one per player and sets `player`.
 # shortcut: icons drawn for the jam (ui/icons/); Murat's designs can replace the PNGs as they are.
@@ -23,6 +23,7 @@ var _name: Label
 var _power: Label
 var _state: Label
 var _hints: HBoxContainer
+var _l2_label: Label
 var _box: StyleBoxFlat
 
 
@@ -51,7 +52,7 @@ func _ready() -> void:
 	_hints.alignment = BoxContainer.ALIGNMENT_END
 	_hints.add_theme_constant_override("separation", 4)
 	add_child(_hints)
-	_hint(preload("res://ui/icons/btn_l2.png"), "use")
+	_l2_label = _hint(preload("res://ui/icons/btn_l2.png"), "attack")
 	_hint(preload("res://ui/icons/btn_dpad_right.png"), "equip_toggle")
 
 
@@ -63,7 +64,10 @@ func _process(_delta: float) -> void:
 	var learned: bool = player.ability != ""
 	_icon.texture = ICONS["punch" if kaya else "bolt"]
 	_name.text = "Kaya" if kaya else "Lira"
-	_hints.visible = learned
+	# L2 always attacks: the page power when equipped, the basic attack otherwise
+	_l2_label.text = Settings.t("use" if learned and player.equipped else "attack")
+	for i in [2, 3]:
+		_hints.get_child(i).visible = learned   # equip / unequip only once there is something to equip
 	if not learned:
 		_icon.modulate = Color(0, 0, 0, 0.75)   # silhouette: not learned yet
 		_power.text = Settings.t("slot_empty")
@@ -93,7 +97,7 @@ func _label(size: int, color: Color) -> Label:
 
 
 ## One controller button picture with what it does, e.g. [L2] Use.
-func _hint(icon: Texture2D, text_key: String) -> void:
+func _hint(icon: Texture2D, text_key: String) -> Label:
 	var pic := TextureRect.new()
 	pic.texture = icon
 	pic.custom_minimum_size = Vector2(36, 36)
@@ -107,3 +111,4 @@ func _hint(icon: Texture2D, text_key: String) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	l.add_theme_constant_override("outline_size", 4)
 	_hints.add_child(l)
+	return l

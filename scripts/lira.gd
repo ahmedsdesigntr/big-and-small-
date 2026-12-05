@@ -31,6 +31,7 @@ const FLAP_HEIGHT := 1.0        ## metres each flap adds
 const GLIDE_FALL := 1.5         ## m/s: the fastest she falls while gliding
 const SHOULDER_RANGE := 3.0     ## metres from Kaya's centre to climb onto his shoulder
 const BOLT_COOLDOWN := 0.8      ## Light Wand (secret scroll 6): seconds between casts
+const SPARK_COOLDOWN := 0.6     ## basic attack (L2, no page power): a little light spark
 
 var spirit: CharacterBody3D
 var flaps_left := FLAPS
@@ -96,6 +97,8 @@ func _physics_process(delta: float) -> void:
 		launched = false  # taking the wings back from a throw gives her steering again
 		velocity.y = maxf(velocity.y, -GLIDE_FALL + GRAVITY * delta)  # super() adds this frame's gravity
 	super(delta)
+	if launched:
+		get_tree().call_group("boss", "comet", self)   # thrown by Kaya into the Demon (demon.gd)
 	if is_on_floor():
 		flaps_left = FLAPS
 	if frozen:
@@ -115,18 +118,32 @@ func _loop_sounds() -> void:
 		Sound.loop_off("vent")
 
 
-## Light Wand (the Fairy Queen's wand, secret scroll 6): a bolt of light straight ahead, hurts the Demon
+## Light Wand (the Fairy Queen's, secret scroll 6): a bolt of light straight ahead, hurts the Demon
 ## from afar and breaks crystals.
 func use_ability() -> void:
 	if ability != "bolt":
 		return
 	_attack_wait = BOLT_COOLDOWN
-	play_press()
 	Sound.play("spirit_out", -6.0)
+	_cast("bolt")
+
+
+## Basic attack: a little spark. Hurts a dazed Demon; shot at Kaya it gives him a light shield.
+func basic_attack() -> void:
+	if carrier:
+		return
+	_attack_wait = SPARK_COOLDOWN
+	Sound.play("spirit_out", -12.0)
+	_cast("spark")
+
+
+func _cast(kind: String) -> void:
+	play_press()
 	var forward := -global_basis.z
 	forward.y = 0.0
 	var bolt: Node3D = preload("res://scenes/parts/fairy_bolt.gd").new()
 	bolt.caster = self
+	bolt.kind = kind
 	bolt.direction = forward.normalized()
 	get_parent().add_child(bolt)
 	bolt.global_position = global_position + Vector3.UP * 0.4 + bolt.direction * 0.5
