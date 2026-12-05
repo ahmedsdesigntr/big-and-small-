@@ -1,8 +1,8 @@
 extends SceneTree
-## Headless check of the ending scene (scenes/story/ending.gd): "Beş yıl sonra…", the hut (Kaya, Lira and their
-## son, dinner on the table), the town, the tavern, the meadow and the sky, then "SON"; it ends by itself, its voice
-## lines exist, and a skip ends it at once.
+## Headless check of the ending (scenes/story/ending.gd): "Beş yıl sonra…", the film with its sound and the
+## subtitles, "SON"; it ends by itself, its voice lines exist, and a skip ends it at once.
 ##   <godot console exe> --headless --path . --script res://tests/test_ending.gd
+
 
 var ENDING: GDScript   ## loaded once the autoloads (Sound, Settings) are up
 
@@ -21,31 +21,35 @@ func _initialize() -> void:
 		_check("sound %s is there" % sfx, ResourceLoader.exists("res://audio/sfx/%s.ogg" % sfx))
 	_check("all lines are in Turkish", ENDING.LINES.E_LIRA[1] == "Yemek hazır, canım!" and ENDING.LINES.E_KAYA[1] == "Geliyorum, aşkım!" and ENDING.LINES.years[0] == "Beş yıl sonra…")
 
+	_check("the film is there", ResourceLoader.exists(ENDING.FILM))
+	_check("its sound is there", ResourceLoader.exists(ENDING.SOUND))
 	var e = ENDING.new()
 	root.add_child(e)
 	var done := [false]
 	e.finished.connect(func() -> void: done[0] = true)
 	var t := 0.0
-	var saw_family := false
-	var saw_son := false
-	var saw_town := false
-	while not done[0] and t < 120.0:
+	var title_shown := false
+	var film_played := false
+	var lira_sub := false
+	var son_shown := false
+	while not done[0] and t < 90.0:
 		await create_timer(0.25).timeout
 		t += 0.25
-		if not is_instance_valid(e) or e._set == null or not is_instance_valid(e._set):
+		if not is_instance_valid(e):
 			continue
-		var models: int = e._figs.size()
-		if t > 9.0 and t < 22.0 and models >= 3:
-			saw_family = true    # Kaya, Lira and the boy
-		for f in e._figs:
-			if f.has("power") and f.model.scale.x < f.model.scale.y:
-				saw_son = true   # a Mage: human-shaped (narrow), with powers
-		if t > 30.0 and models >= 6:
-			saw_town = true
-	_check("the hut: Kaya, Lira and their son", saw_family)
-	_check("their son is a little Mage: human-shaped, a hat, powers", saw_son)
-	_check("the town: giants and fairies together", saw_town)
-	_check("the ending ends by itself (%.0f s)" % t, done[0] and t > 40.0 and t < 100.0)
+		if t < 2.5 and e._title.text == "Beş yıl sonra…":
+			title_shown = true
+		if e._film.is_playing():
+			film_played = true
+		if e._sub.visible and "Yemek hazır" in e._sub.text:
+			lira_sub = true
+		if e._title.text == "SON":
+			son_shown = true
+	_check("first \"Beş yıl sonra…\"", title_shown)
+	_check("then the film plays", film_played)
+	_check("Lira's line is shown as she calls", lira_sub)
+	_check("SON at the end", son_shown)
+	_check("the ending ends by itself (%.0f s)" % t, done[0] and t > 50.0 and t < 70.0)
 
 	var again = ENDING.new()
 	root.add_child(again)
