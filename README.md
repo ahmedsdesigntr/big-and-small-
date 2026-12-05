@@ -135,6 +135,14 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 
 **Çıkış hareketleri** (iki oyuncu çıkışta Üçgen'e basınca) dostluk büyüdükçe ısınır: 1–2. odada soğuk bir baş sallama, 3–5. odada yumruk tokuşturma, 6–7. odada çak bir beşlik (Kaya eğilir, Lira zıplar).
 
+## Oyuncu yönlendirme
+
+`scenes/parts/guide.gd` her odaya kendiliğinden eklenir (oda dosyaları değişmez; parçaları kodlarından tanır):
+- **Yakınlık ipucu:** bir oyuncu yapabileceği bir şeye yaklaşınca, onun üstünde tuş simgesi ve kısa bir fiil çıkar (□ Çek, ◯ Kapıyı tut, R1 Yere vur…). Yalnız o oyuncunun ekranında görünür (Kaya'nınkiler 11., Lira'nınkiler 12. görüntü katmanında). Taşırken "Fırlat", kapı tutarken "bırak", ruh dışarıdayken "bedenini sıçrat" der.
+- **Hedef halkası:** bir şeyin gitmesi gereken yerde altın, dönen bir halka ve ok (dolabın taşı, sandığın plakası, balkon, pencere çıkıntısı, yüksek kolun altı).
+- **Kapı ışığı:** açılan kapı ya da demir kapıda birkaç saniye ışık sütunu.
+- Bulmacanın cevabını söylemez: 2. ve 4. odada yalnız "ruh gözüyle bak" der, hangi kitap ya da taş olduğunu değil.
+
 ## Ses ve müzik
 
 Bütün sesler `scripts/sound.gd` (otomatik yüklenen `Sound`) üzerinden çalar: `Sound.play("lever_pull")`, sürekli sesler için `Sound.loop_on(...)` / `loop_off(...)`, müzik için `Sound.music("villa")`.

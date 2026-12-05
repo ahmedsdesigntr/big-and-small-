@@ -344,6 +344,21 @@ func _room_7(r: Node3D) -> void:
 	var shield: Node3D = r.get_node("Shield")
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
+	var guide7: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var t7 := root.get_node("Settings")
+	var k7: Vector3 = kaya.global_position
+	var l7: Vector3 = lira.global_position
+	kaya.global_position = r.get_node("CrystalGiant").global_position + Vector3(2.6, 0.2, 0)
+	lira.global_position = r.get_node("CrystalHigh").global_position + Vector3(1.2, 0.2, 0)
+	await _frames(5)
+	_check("7: by the giant's crystal Kaya is told to break it", guide7._prompts[kaya]._label.text.ends_with(String(t7.t("g_break_giant"))))
+	_check("7: on the high ledge by the fairy crystal Lira is told to break it", guide7._prompts[lira]._label.text.ends_with(String(t7.t("g_break_fairy"))))
+	lira.global_position = kaya.global_position + Vector3(2, 0, 0)
+	await _frames(5)
+	_check("7: in the shield phase Lira isn't told to climb onto Kaya", not guide7._prompts[lira]._label.text.ends_with(String(t7.t("g_climb_shoulder"))) or not guide7._prompts[lira].visible)
+	kaya.global_position = k7
+	lira.global_position = l7
+	await _frames(3)
 	var giant = r.get_node("CrystalGiant")
 	var fairy = r.get_node("CrystalHigh")
 	_check("7: two giant's crystals and two fairy crystals", r.get_node("CrystalFloor").breaker == "kaya" and giant.breaker == "kaya" 			and fairy.breaker == "lira" and r.get_node("CrystalBars").breaker == "lira")

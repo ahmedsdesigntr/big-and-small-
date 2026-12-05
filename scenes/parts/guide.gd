@@ -20,6 +20,7 @@ const TARGETS := {0: ["WardrobePlate"], 3: ["HeavyPlate"]}
 const SPOTS := {
 	1: [{"node": "Build/Balcony", "who": "Lira"}],
 	2: [{"node": "Build/WindowLedge", "who": "Lira"}, {"node": "Build/Landing", "who": "Kaya", "after": "Lever"}],
+	6: [{"node": "Build/HighLedge", "who": "Lira"}],
 }
 ## rooms where Kaya has to lift and throw Lira (his prompt next to her)
 const LIFT_LIRA := [1, 6]
@@ -97,14 +98,20 @@ func _scan() -> void:
 				_doors[n] = n.is_open
 			"fragile.gd":
 				_pit_tile(n)
+			"crystal.gd":
+				# the boss room's crystals: each only for its breaker (crystal.gd)
+				if n.breaker == "kaya":
+					_add(n, "Kaya", "back", "g_break_giant", func() -> bool: return not n.broken)
+				else:
+					_add(n, "Lira", "use", "g_break_fairy", func() -> bool: return not n.broken)
 	if room_index in SHOULDER:
 		var kaya_n := _room.get_node_or_null("Kaya")
 		if kaya_n:
-			_add(kaya_n, "Lira", "gesture", "g_climb_shoulder", func() -> bool: return not _riding() and kaya_n.rider == null and not kaya_n.held)
+			_add(kaya_n, "Lira", "gesture", "g_climb_shoulder", func() -> bool: return not _riding() and kaya_n.rider == null and not kaya_n.held 					and _boss_phase("TOGETHER", true))
 	if room_index in LIFT_LIRA:
 		var lira := _room.get_node_or_null("Lira")
 		if lira:
-			_add(lira, "Kaya", "use", "g_lift_lira", func() -> bool: return not lira.carrier and not lira.frozen and lira.is_on_floor())
+			_add(lira, "Kaya", "use", "g_lift_lira", func() -> bool: return not lira.carrier and not lira.frozen and lira.is_on_floor() 					and _boss_phase("SHIELD", true))
 	for sp in SPOTS.get(room_index, []):
 		var spot := _room.get_node_or_null(sp.node) as Node3D
 		if spot:
@@ -221,6 +228,15 @@ func _reach(p: Node3D, e: Dictionary) -> float:
 ## reach_up: how far above or below the player it may be (default: Kaya 6 m, Lira 4.5 m).
 func _add(node: Node, who: String, button: Variant, text: Variant, active: Callable, reach_up := 0.0) -> void:
 	_entries.append({"node": node, "who": who, "button": button, "text": text, "active": active, "up": reach_up})
+
+
+## In the boss room: whether the fight is in this phase (no fight in this room: `otherwise`).
+## Keeps Lira's shoulder prompt for the final strike and Kaya's lift prompt for the shield's crystals.
+func _boss_phase(phase: String, otherwise: bool) -> bool:
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.has_method("fighting") and _room.is_ancestor_of(b):
+			return b.phase == b.Phase[phase]
+	return otherwise
 
 
 ## Lira rides on Kaya's shoulder (or in his hands).
