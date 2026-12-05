@@ -316,13 +316,16 @@ mesh = SubResource("bm12")
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.5, 0.05, 0)
 number = 5
 text = "Dev Kralı'nın mührüyle kapalı gizli bir parşömen; içinde eski Dev Kralı'nın çelik eldivenleri.
-“İblis'in zayıf noktası: yere her inişinde sersemler, göğsündeki kor açığa çıkar. O an vurun. Kralın eldivenleri yumruğa çeliğin gücünü verir.”"
+“İblis'in zayıf noktası: kılıcını yere sapladığında kılıç takılır ve göğsündeki yanan kalp açığa çıkar. Kılıcı tutun, kalbe vurun. Kralın eldivenleri yumruğa çeliğin gücünü verir.”"
+text_en = "A secret scroll sealed with the Giant King's seal; inside, the old Giant King's steel gloves.
+“The Demon's weak point: when he drives his sword into the floor, it sticks, and the burning heart in his chest lies open. Hold the sword down and strike the heart. The King's gloves give a fist the strength of steel.”"
 
 [node name="Exit" parent="." instance=ExtResource("5_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.5, 0, 0)
 page = NodePath("../Page")
 page_required = false
 message = "Yumruk tokuşturma. Oda 5 tamam."
+message_en = "A fist bump. Room 5 done."
 
 [node name="Cold0" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 6, 0)

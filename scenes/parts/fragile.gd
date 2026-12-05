@@ -15,7 +15,7 @@ func _ready() -> void:
 
 
 func collapse() -> void:
-	Sound.play("crack_floor_collapse")
+	Sound.play_at("crack_floor_collapse", global_position)
 	visible = false
 	collision_layer = 0
 	await get_tree().create_timer(RESTORE).timeout

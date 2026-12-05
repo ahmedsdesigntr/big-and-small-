@@ -1,7 +1,6 @@
 extends Node
 ## Autoload "Settings": language, sound and who plays whom. Saved in user://settings.cfg.
 ## Texts on screen go through Settings.t("key"); add a key to both languages in TEXTS.
-# shortcut: the page texts (old man's lines) are still only in Turkish; Person 5's story file can add English.
 
 signal changed
 
@@ -37,6 +36,7 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 		"door_needs_more": "Kol çekildi ama kapı kıpırdamadı… Bir ağırlık daha gerekiyor.",
 		"boss_shield": "Üç kristal İblis'in kalkanını besliyor! Gölgelere dikkat: darbe oraya iner.",
 		"boss_fury": "Kalkan düştü! Kılıcını yere saplayınca: Kaya, dibinde Daire ile tut! Lira, kılıcın üstünden koş, kalbine L2 ile vur!",
+		"boss_fury_secret": "Kalkan düştü! Krallar'ın Sırrı sizinle: yan yana durun, Kral'ın zırhı çatlasın! Birlikteyken her vuruş daha güçlü.",
 		"boss_together": "Kral diz çöktü! Lira, Kaya'nın omzuna çık (Üçgen). Kaya kalbin önüne gitsin, sonra ikiniz birlikte Üçgen!",
 		"boss_retry": "Darbe yediniz! Bu evre baştan başlıyor.",
 		"punch": "Çelik Eldivenler",
@@ -109,6 +109,7 @@ The Kings' secret is out: when giant and fairy stand together, the Demon's armou
 		"door_needs_more": "The lever moved, the door didn't… it needs more weight.",
 		"boss_shield": "Three crystals feed the Demon's shield! Watch the shadows: that's where he strikes.",
 		"boss_fury": "The shield is down! When his sword sticks in the floor: Kaya, hold it with Circle! Lira, run up the blade and hit his heart with L2!",
+		"boss_fury_secret": "The shield is down! The Kings' secret is yours: stand together and his armour cracks! Every hit is stronger while you are side by side.",
 		"boss_together": "The King kneels! Lira, climb onto Kaya's shoulder (Triangle). Kaya, go to his heart, then press Triangle together!",
 		"boss_retry": "You were hit! This phase starts over.",
 		"punch": "Steel Gloves",

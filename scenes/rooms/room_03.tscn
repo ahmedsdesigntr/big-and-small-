@@ -75,10 +75,10 @@ uv1_scale = Vector3(0.4, 0.4, 0.4)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
-size = Vector3(24, 1, 15)
+size = Vector3(24, 1, 18)
 
 [sub_resource type="BoxShape3D" id="bs1"]
-size = Vector3(24, 1, 15)
+size = Vector3(24, 1, 18)
 
 [sub_resource type="BoxMesh" id="bm2"]
 material = SubResource("wall")
@@ -96,17 +96,17 @@ size = Vector3(24, 15, 0.4)
 
 [sub_resource type="BoxMesh" id="bm4"]
 material = SubResource("wall")
-size = Vector3(0.4, 15, 15)
+size = Vector3(0.4, 15, 18)
 
 [sub_resource type="BoxShape3D" id="bs4"]
-size = Vector3(0.4, 15, 15)
+size = Vector3(0.4, 15, 18)
 
 [sub_resource type="BoxMesh" id="bm5"]
 material = SubResource("wall")
-size = Vector3(0.4, 15, 15)
+size = Vector3(0.4, 15, 18)
 
 [sub_resource type="BoxShape3D" id="bs5"]
-size = Vector3(0.4, 15, 15)
+size = Vector3(0.4, 15, 18)
 
 [sub_resource type="BoxMesh" id="bm6"]
 material = SubResource("stone")
@@ -291,7 +291,7 @@ environment = SubResource("env")
 [node name="Build" type="Node3D" parent="."]
 
 [node name="Floor" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.5, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.5, 1)
 collision_layer = 5
 collision_mask = 0
 
@@ -313,7 +313,7 @@ shape = SubResource("bs2")
 mesh = SubResource("bm2")
 
 [node name="WallFront0" type="StaticBody3D" parent="Build" groups=["cutaway"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 7.5, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 7.5, 10)
 collision_layer = 5
 collision_mask = 0
 
@@ -324,7 +324,7 @@ shape = SubResource("bs3")
 mesh = SubResource("bm3")
 
 [node name="WallLeft0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12, 7.5, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12, 7.5, 1)
 collision_layer = 5
 collision_mask = 0
 
@@ -335,7 +335,7 @@ shape = SubResource("bs4")
 mesh = SubResource("bm4")
 
 [node name="WallRight0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12, 7.5, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 12, 7.5, 1)
 collision_layer = 5
 collision_mask = 0
 
@@ -477,11 +477,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 8.05, -7.2)
 number = 3
 text = "Eski resmin arkasında: yere düşmüş iki taçlı figür ve aralarında boynuzlu bir gölge.
 “Bir gece Dev Kralı ve Peri Kraliçesi ölü bulundu. Onları öldüren el ne dev ne periydi. Ama her ırk diğerini suçladı ve savaş başladı. İki tarafın arasında kalan Büyücüler, hiçbiri kalmayana dek avlandı. Ve gölge güldü.”"
+text_en = "Behind the old painting: two crowned figures fallen, and a horned shadow between them.
+“One night the Giant King and the Fairy Queen were found dead. The hand that killed them was neither giant nor fairy. But each people blamed the other, and the war began. Caught between the two sides, the Mages were hunted until none were left. And the shadow laughed.”"
 
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.5, 8, -6)
 page = NodePath("../Page")
 message = "İlk yumruk tokuşturma! Oda 3 tamam."
+message_en = "The first fist bump! Room 3 done."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)
@@ -505,7 +508,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1, 0, 4)
 collision_mask = 9
 
 [node name="RoomCamera" type="Camera3D" parent="."]
-transform = Transform3D(1, -0, 0, 0, 0.7507, 0.6606, -0, -0.6606, 0.7507, 0, 20.5, 17.75)
+transform = Transform3D(1, -0, 0, 0, 0.7507, 0.6606, -0, -0.6606, 0.7507, 0, 20.5, 20.75)
 fov = 60
 cull_mask = 1048573
 

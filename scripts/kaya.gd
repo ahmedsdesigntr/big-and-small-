@@ -36,7 +36,7 @@ var _held_layers := Vector2i.ZERO
 var combo := 0                ## jabs in the current combo (1..3)
 var _last_jab := -10.0
 var light_time := 0.0         ## seconds of Lira's light shield left
-var _halo: OmniLight3D
+var _shield: Node3D           ## scenes/parts/light_shield.gd
 
 
 func _ready() -> void:
@@ -44,14 +44,8 @@ func _ready() -> void:
 	step_length = 2.2
 	_marker = _make_marker()
 	add_child(_marker)
-	# shortcut: a cyan light around him shows the light shield; Murat's effect can replace it
-	_halo = OmniLight3D.new()
-	_halo.light_color = Color(0.55, 0.92, 1.0)
-	_halo.light_energy = 3.0
-	_halo.omni_range = 4.5
-	_halo.position = Vector3.UP * 3.0
-	_halo.visible = false
-	add_child(_halo)
+	_shield = preload("res://scenes/parts/light_shield.gd").new()   # Lira's light shield, a bubble of light
+	add_child(_shield)
 
 
 func _on_button(button: String) -> void:
@@ -85,7 +79,9 @@ func _on_button(button: String) -> void:
 func _physics_process(delta: float) -> void:
 	super(delta)
 	light_time = maxf(light_time - delta, 0.0)
-	_halo.visible = light_time > 0.0
+	_shield.tick(light_time)
+	if light_time <= 0.0 and _shield.is_up():
+		_shield.drop()   # ran out
 	if _slamming and is_on_floor():
 		_slamming = false
 		_pound_now()
@@ -153,6 +149,7 @@ func basic_attack() -> void:
 func light_up() -> void:
 	if light_time <= 0.0:
 		Sound.play("spirit_out", -4.0)
+		_shield.raise()
 	light_time = LIGHT_TIME
 
 
@@ -161,6 +158,7 @@ func absorb_hit() -> bool:
 	if light_time <= 0.0:
 		return false
 	light_time = 0.0
+	_shield.shatter()
 	Sound.play("crystal_shield_hit")
 	Input.start_joy_vibration(device, 0.6, 0.6, 0.3)
 	return true

@@ -140,7 +140,7 @@ func _glide_and_updraft() -> void:
 func _run_crouch_press() -> void:
 	var r := await _room(6)   # ballroom: room to walk
 	var kaya = r.get_node("Kaya")
-	kaya.global_position = Vector3(-12, 0.1, 7)
+	kaya.global_position = Vector3(4, 0.1, -6)   # inside the 40 x 34 m ballroom, open floor to the right
 	kaya.view_yaw = 0.0
 	await _frames(10)
 	var walk := await _speed_with(kaya, [KEY_D])

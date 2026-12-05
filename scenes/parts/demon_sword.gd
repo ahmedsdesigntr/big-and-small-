@@ -3,7 +3,9 @@ extends StaticBody3D
 ## his glowing heart. Lira runs up it; Kaya holds it down at the bottom with Circle (it is in the group
 ## "iron_gate", so kaya.gd brace() / stop_bracing() work on it like on a gate), and while he holds it the
 ## Demon can't pull it out. demon.gd builds it with setup() and frees it when he pulls it out.
-# shortcut: a plain steel box with a glowing edge; Murat's sword model can replace the Mesh.
+## Look: a dark steel blade with bright edges, a red rune channel glowing down its middle, a gold
+## crossguard, grip and pommel at the top (in his hand); dust and sparks burst where it pierces the floor.
+## While Kaya holds it the runes burn brighter.
 
 const WIDTH := 1.8            ## wide enough for Lira to run up
 const THICK := 0.5
@@ -12,6 +14,7 @@ const GRIP_REACH := 3.5       ## metres from where it pierces the floor that Kay
 var base: Vector3             ## where it pierces the floor
 var top: Vector3              ## the end near his heart
 var held := false
+var _runes: ShaderMaterial
 
 
 func _ready() -> void:
@@ -33,19 +36,76 @@ func setup(from: Vector3, to: Vector3) -> void:
 	var shape := CollisionShape3D.new()
 	shape.shape = box
 	add_child(shape)
-	var mesh := BoxMesh.new()
-	mesh.size = box.size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.32, 0.33, 0.38)
-	mat.metallic = 0.8
-	mat.roughness = 0.3
-	mat.emission_enabled = true
-	mat.emission = Color(0.6, 0.12, 0.1)   # a red glow, like his heart
-	mat.emission_energy_multiplier = 0.6
-	mesh.material = mat
+	_build_look(length)
+	AttackFx.impact(get_parent(), from + Vector3.UP * 0.3, Vector3.UP, Color(0.75, 0.68, 0.58), 4.0, true)
+
+
+## The blade along local -Z (from the floor at +length/2 to his hand at -length/2), built from
+## simple meshes with the weapons' shaders (fx/weapon_metal, fx/crystal).
+func _build_look(length: float) -> void:
+	var steel := _metal(Color(0.22, 0.23, 0.27), Color(1.0, 0.25, 0.18), 0.8, 0.3)
+	var edge := _metal(Color(0.7, 0.72, 0.78), Color(1.0, 0.4, 0.3), 0.9, 0.15)
+	var gold := _metal(Color(0.72, 0.52, 0.2), Color(1.0, 0.3, 0.2), 0.8, 0.25)
+	_runes = ShaderMaterial.new()
+	_runes.shader = preload("res://scenes/parts/fx/crystal.gdshader")
+	_runes.set_shader_parameter("color", Color(1.0, 0.2, 0.12))
+	_runes.set_shader_parameter("base_alpha", 0.8)
+	add_child(_box(Vector3(WIDTH * 0.8, THICK, length), steel, Vector3.ZERO))                  # the flat
+	for x in [-1.0, 1.0]:                                                                       # the edges
+		add_child(_box(Vector3(WIDTH * 0.14, THICK * 0.6, length), edge, Vector3(x * WIDTH * 0.45, 0, 0)))
+	add_child(_box(Vector3(WIDTH * 0.12, 0.04, length * 0.92), _runes, Vector3(0, THICK * 0.5 + 0.02, 0)))   # rune channel
+	var tip := PrismMesh.new()                                                                  # the point, in the floor
+	tip.size = Vector3(WIDTH * 0.9, 1.6, THICK)
+	var tip_mi := _mesh(tip, edge, Vector3(0, 0, length * 0.5 + 0.6))
+	tip_mi.rotation = Vector3(-PI / 2.0, 0, 0)
+	add_child(tip_mi)
+	var hilt := -length * 0.5
+	add_child(_box(Vector3(WIDTH * 2.6, 0.45, 0.5), gold, Vector3(0, 0, hilt)))                  # crossguard
+	var grip := CylinderMesh.new()
+	grip.top_radius = 0.18
+	grip.bottom_radius = 0.2
+	grip.height = 1.4
+	var grip_mi := _mesh(grip, _metal(Color(0.2, 0.1, 0.08), Color(1.0, 0.3, 0.2), 0.1, 0.7), Vector3(0, 0, hilt - 0.95))
+	grip_mi.rotation = Vector3(PI / 2.0, 0, 0)
+	add_child(grip_mi)
+	var pommel := SphereMesh.new()
+	pommel.radius = 0.3
+	pommel.height = 0.6
+	add_child(_mesh(pommel, gold, Vector3(0, 0, hilt - 1.8)))
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.25, 0.15)
+	glow.omni_range = length * 0.6
+	glow.light_energy = 1.0
+	add_child(glow)
+
+
+func _process(_delta: float) -> void:
+	if _runes:
+		_runes.set_shader_parameter("power", 0.8 if held else 0.0)   # the runes burn while Kaya holds it
+
+
+func _metal(albedo: Color, rim: Color, metallic: float, roughness: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/parts/fx/weapon_metal.gdshader")
+	m.set_shader_parameter("albedo", albedo)
+	m.set_shader_parameter("rim_color", rim)
+	m.set_shader_parameter("metallic", metallic)
+	m.set_shader_parameter("roughness", roughness)
+	return m
+
+
+func _box(size: Vector3, mat: Material, at: Vector3) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = size
+	return _mesh(b, mat, at)
+
+
+func _mesh(m: Mesh, mat: Material, at: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	add_child(mi)
+	mi.mesh = m
+	mi.material_override = mat
+	mi.position = at
+	return mi
 
 
 func can_brace(pos: Vector3) -> bool:

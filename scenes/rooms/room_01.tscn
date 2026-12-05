@@ -86,10 +86,10 @@ uv1_scale = Vector3(0.2, 0.2, 0.2)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
-size = Vector3(23, 1, 14)
+size = Vector3(23, 1, 18)
 
 [sub_resource type="BoxShape3D" id="bs1"]
-size = Vector3(23, 1, 14)
+size = Vector3(23, 1, 18)
 
 [sub_resource type="BoxMesh" id="bm2"]
 material = SubResource("wall")
@@ -107,17 +107,17 @@ size = Vector3(23, 9, 0.4)
 
 [sub_resource type="BoxMesh" id="bm4"]
 material = SubResource("wall")
-size = Vector3(0.4, 9, 14)
+size = Vector3(0.4, 9, 18)
 
 [sub_resource type="BoxShape3D" id="bs4"]
-size = Vector3(0.4, 9, 14)
+size = Vector3(0.4, 9, 18)
 
 [sub_resource type="BoxMesh" id="bm5"]
 material = SubResource("wall")
-size = Vector3(0.4, 9, 14)
+size = Vector3(0.4, 9, 18)
 
 [sub_resource type="BoxShape3D" id="bs5"]
-size = Vector3(0.4, 9, 14)
+size = Vector3(0.4, 9, 18)
 
 [sub_resource type="BoxMesh" id="bm6"]
 material = SubResource("wall")
@@ -151,8 +151,15 @@ size = Vector3(0.4, 6.5, 1)
 material = SubResource("wall")
 size = Vector3(0.4, 7.5, 2)
 
+[sub_resource type="BoxMesh" id="bm10_front"]
+material = SubResource("wall")
+size = Vector3(0.4, 7.5, 4)
+
 [sub_resource type="BoxShape3D" id="bs10"]
 size = Vector3(0.4, 7.5, 2)
+
+[sub_resource type="BoxShape3D" id="bs10_front"]
+size = Vector3(0.4, 7.5, 4)
 
 [sub_resource type="StandardMaterial3D" id="bed"]
 albedo_color = Color(0.5, 0.5, 0.5, 1)
@@ -230,7 +237,7 @@ environment = SubResource("env")
 [node name="Build" type="Node3D" parent="."]
 
 [node name="Floor" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.5, -0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.5, -0.5, 2)
 collision_layer = 5
 collision_mask = 0
 
@@ -263,7 +270,7 @@ shape = SubResource("bs3")
 mesh = SubResource("bm3")
 
 [node name="WallLeft0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 4.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 4.5, 2)
 collision_layer = 5
 collision_mask = 0
 
@@ -274,7 +281,7 @@ shape = SubResource("bs4")
 mesh = SubResource("bm4")
 
 [node name="WallRight0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 13, 4.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 13, 4.5, 2)
 collision_layer = 5
 collision_mask = 0
 
@@ -338,6 +345,18 @@ shape = SubResource("bs10")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Partition4"]
 mesh = SubResource("bm10")
+
+; the room was made 4 m deeper at the front (for the intro's camera): the corridor's partition goes on to the new front wall
+[node name="Partition5" type="StaticBody3D" parent="Build"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 6, 3.75, 9)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Build/Partition5"]
+shape = SubResource("bs10_front")
+
+[node name="Mesh" type="MeshInstance3D" parent="Build/Partition5"]
+mesh = SubResource("bm10_front")
 
 [node name="VentBars" parent="." instance=ExtResource("1_bars")]
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 6, 0, 4.5)
@@ -443,11 +462,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9, 1.85, 1.8)
 number = 1
 text = "Bir aile portresi: bir dev, bir peri ve küçük kanatlı bir çocuk. İmza: Mavren.
 “Size bu savaşın zamanın başından beri sürdüğünü söylediler. Yalan. Bir zamanlar devler ve periler yan yana yaşardı; ormanlarını, şarkılarını, evlerini… hatta kalplerini paylaştılar. Ama karanlıkta biri bu barışı kıskanıyordu.”"
+text_en = "A family portrait: a giant, a fairy and a small child with wings. Signed: Mavren.
+“They told you this war has raged since the dawn of time. A lie. Once giants and fairies lived side by side; they shared their forests, their songs, their homes… even their hearts. But someone in the dark envied that peace.”"
 
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 0, 4)
 page = NodePath("../Page")
 message = "Soğuk bir baş selamı… Oda 1 tamam."
+message_en = "A cold nod… Room 1 done."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)
@@ -485,7 +507,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 0.15, 3)
 collision_mask = 9
 
 [node name="RoomCamera" type="Camera3D" parent="."]
-transform = Transform3D(1, -0, 0, 0, 0.7071, 0.7071, -0, -0.7071, 0.7071, 1.5, 15, 14)
+transform = Transform3D(1, -0, 0, 0, 0.7071, 0.7071, -0, -0.7071, 0.7071, 1.5, 15, 18)
 fov = 60
 cull_mask = 1048573
 

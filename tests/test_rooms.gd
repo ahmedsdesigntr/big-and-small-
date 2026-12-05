@@ -64,6 +64,8 @@ func _room_1(r: Node3D) -> void:
 
 func _room_2(r: Node3D) -> void:
 	var lira = r.get_node("Lira")
+	var kaya_start: Vector3 = r.get_node("Kaya").global_position
+	_check("2: Lira starts on Kaya's side of the partition, away from him", lira.global_position.x < 6.0 			and Vector2(lira.global_position.x - kaya_start.x, lira.global_position.z - kaya_start.z).length() > 4.0)
 	var kaya = r.get_node("Kaya")
 	var door = r.get_node("HiddenDoor")
 	_check("2: the right book and the right floor tiles have hidden runes",
@@ -111,6 +113,11 @@ func _room_3(r: Node3D) -> void:
 	var hit = r.get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(Vector3(-9.5, 20, 1.5), Vector3(-9.5, -5, 1.5)))
 	_check("3: the lever lowers the bridge into the stair gap", not hit.is_empty() and absf(hit.position.y - 3.6) < 0.6)
+	var kaya = r.get_node("Kaya")
+	kaya.global_position = Vector3(-9.5, 0.2, 8.0)   # on the floor in front of the stairs
+	kaya.view_yaw = 0.0
+	await _hold(KEY_W, 420)
+	_check("3: Kaya walks from the floor up both flights to the landing (%.1f m)" % kaya.global_position.y, kaya.global_position.y > 7.0)
 	await _finish(r, Vector3(5, 8.1, -6.5), Vector3(8.5, 8.1, -6))
 
 
@@ -248,7 +255,7 @@ func _room_7(r: Node3D) -> void:
 	r.get_node("CrystalHigh").smash()
 	_check("7: shield holds while a crystal is left", shield.visible)
 	var lira = r.get_node("Lira")
-	lira.global_position = Vector3(-11, 0.1, 0)
+	lira.global_position = Vector3(-3, 0.1, 0)   # in the bars alcove (Lira's spirit gets in there)
 	await _frames(3)
 	lira._on_button("use")
 	_check("7: three broken crystals drop the shield", not shield.visible)

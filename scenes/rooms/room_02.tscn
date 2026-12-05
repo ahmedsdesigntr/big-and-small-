@@ -473,11 +473,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 13.1, 1.25, -2.5)
 number = 2
 text = "Bir tarih kitabı; bir sayfası pençeyle yırtılmış.
 “Onların sevgisinden Büyücüler doğdu: ne dev ne peri, büyüleri ikisinden de güçlü. Karanlıktaki gölge onlardan korktu; çünkü iki ırkın birleşen gücü onu yok edebilirdi.”"
+text_en = "A history book; one page torn by a claw.
+“From their love the Mages were born: neither giant nor fairy, their magic stronger than both. The shadow in the dark feared them, for the joined power of the two peoples could destroy it.”"
 
 [node name="Exit" parent="." instance=ExtResource("5_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 0, 3)
 page = NodePath("../Page")
 message = "Soğuk bir baş selamı… Oda 2 tamam."
+message_en = "A cold nod… Room 2 done."
 
 [node name="WarmA" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 5, 0)
@@ -505,7 +508,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.8, 0, 2)
 collision_mask = 11
 
 [node name="Lira" parent="." instance=ExtResource("7_lira")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.6, 0, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.8, 0, -2.5)
 collision_mask = 9
 
 [node name="RoomCamera" type="Camera3D" parent="."]

@@ -17,7 +17,7 @@ func _ready() -> void:
 
 func drop() -> void:
 	dropped = true
-	Sound.play("chandelier_fall")
+	Sound.play_at("chandelier_fall", global_position)
 	var t := create_tween()
 	t.tween_property(self, "position:y", _closed_y, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await t.finished

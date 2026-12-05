@@ -15,7 +15,7 @@ static func impact(parent: Node, at: Vector3, forward: Vector3, color: Color, si
 	_ring(parent, at, forward, color, 0.3 * size * k, 0.28)
 	_burst(parent, at, forward, color, size * k, 26 if heavy else 16, 0.45, 0.9)
 	if heavy:
-		_burst(parent, at, forward, Color(0.75, 0.68, 0.58), size, 18, 0.8, 0.35)   # dust
+		_burst(parent, at, forward, Color(0.75, 0.68, 0.58, 0.6), size, 18, 0.8, 0.35, false)   # dust
 
 
 static func cast_burst(parent: Node, at: Vector3, forward: Vector3, color: Color, size: float) -> void:
@@ -93,7 +93,7 @@ static func _ring(parent: Node, at: Vector3, forward: Vector3, color: Color, siz
 
 
 ## Sparks (or dust) thrown out from a point, mostly along `forward`.
-static func _burst(parent: Node, at: Vector3, forward: Vector3, color: Color, size: float, amount: int, life: float, speed: float) -> void:
+static func _burst(parent: Node, at: Vector3, forward: Vector3, color: Color, size: float, amount: int, life: float, speed: float, additive := true) -> void:
 	var m := ParticleProcessMaterial.new()
 	var f := forward.normalized() if forward.length() > 0.01 else Vector3.UP
 	m.direction = f
@@ -114,7 +114,7 @@ static func _burst(parent: Node, at: Vector3, forward: Vector3, color: Color, si
 	p.explosiveness = 0.95
 	p.local_coords = false
 	p.process_material = m
-	p.draw_pass_1 = glow_quad(color, 0.06 * size)
+	p.draw_pass_1 = glow_quad(color, 0.06 * size * (1.0 if additive else 2.5), additive)
 	p.visibility_aabb = AABB(Vector3.ONE * -size, Vector3.ONE * size * 2.0)
 	parent.add_child(p)
 	p.global_position = at
@@ -122,8 +122,8 @@ static func _burst(parent: Node, at: Vector3, forward: Vector3, color: Color, si
 	p.get_tree().create_timer(life + 0.3, false).timeout.connect(p.queue_free)
 
 
-## A soft round dot of light: a billboard quad with a radial fade, drawn additive.
-static func glow_quad(color: Color, size: float) -> QuadMesh:
+## A soft round dot: a billboard quad with a radial fade, drawn additive (light) or blended (dust, smoke).
+static func glow_quad(color: Color, size: float, additive := true) -> QuadMesh:
 	var g := Gradient.new()
 	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
 	var tex := GradientTexture2D.new()
@@ -134,7 +134,7 @@ static func glow_quad(color: Color, size: float) -> QuadMesh:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.billboard_keep_scale = true
 	mat.vertex_color_use_as_albedo = true
