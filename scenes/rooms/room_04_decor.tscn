@@ -2412,7 +2412,7 @@ omni_attenuation = 1.4
 shadow_enabled = false
 
 [node name="Tomb0" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.2, 0, -2.5)
 
 [node name="Plinth" type="MeshInstance3D" parent="Tomb0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
@@ -2451,7 +2451,7 @@ transform = Transform3D(-1.363, 0, -2.096, 0, 2.5, 0, 2.096, 0, -1.363, 0.1575, 
 transform = Transform3D(9.797e-17, 0, 1.6, 0, 1.6, 0, -1.6, 0, 9.797e-17, 0.45, 0, -0.5)
 
 [node name="Roses0" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.95, 0, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.15, 0, -2.5)
 
 [node name="Branch0" parent="Roses0" instance=ExtResource("e18")]
 transform = Transform3D(-0.184, 0, -1.605, 0, 1.615, 0, 1.605, 0, -0.184, 0.2312, 0, -0.1935)
@@ -2523,7 +2523,7 @@ mesh = SubResource("x120")
 cast_shadow = 1
 
 [node name="Tomb1" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.2, 0, 2.5)
 
 [node name="Plinth" type="MeshInstance3D" parent="Tomb1"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
@@ -2562,7 +2562,7 @@ transform = Transform3D(-0.8837, 0, 2.339, 0, 2.5, 0, -2.339, 0, -0.8837, 0.2928
 transform = Transform3D(9.797e-17, 0, 1.6, 0, 1.6, 0, -1.6, 0, 9.797e-17, 0.45, 0, -0.5)
 
 [node name="Roses1" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.95, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.15, 0, 2.5)
 
 [node name="Branch0" parent="Roses1" instance=ExtResource("e18")]
 transform = Transform3D(-1.522, 0, 0.6855, 0, 1.67, 0, -0.6855, 0, -1.522, -0.2337, 0, -0.3221)
@@ -2638,11 +2638,11 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="P0" type="CollisionShape3D" parent="PlinthBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.15, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.2, 0.15, -2.5)
 shape = SubResource("c128")
 
 [node name="P1" type="CollisionShape3D" parent="PlinthBodies"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.15, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.2, 0.15, 2.5)
 shape = SubResource("c128")
 
 [node name="Fence0" type="Node3D" parent="."]
@@ -3504,62 +3504,6 @@ shape = SubResource("c246")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.423, 0.5, -6.884)
 shape = SubResource("c247")
 
-[node name="C83" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.86, 0.2, -3.088)
-shape = SubResource("c248")
-
-[node name="C84" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.01, 0.225, -2.938)
-shape = SubResource("c249")
-
-[node name="C85" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.71, 0.375, -2.638)
-shape = SubResource("c250")
-
-[node name="C86" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.24, 0.3, -2.638)
-shape = SubResource("c251")
-
-[node name="C87" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.86, 0.375, -2.488)
-shape = SubResource("c252")
-
-[node name="C88" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.16, 0.3, -2.488)
-shape = SubResource("c253")
-
-[node name="C89" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.09, 0.325, -2.038)
-shape = SubResource("c254")
-
-[node name="C90" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.02, 0.275, 1.905)
-shape = SubResource("c255")
-
-[node name="C91" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.87, 0.35, 2.055)
-shape = SubResource("c256")
-
-[node name="C92" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.17, 0.2, 2.055)
-shape = SubResource("c257")
-
-[node name="C93" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.72, 0.375, 2.205)
-shape = SubResource("c258")
-
-[node name="C94" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.87, 0.2, 2.205)
-shape = SubResource("c259")
-
-[node name="C95" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.87, 0.175, 2.355)
-shape = SubResource("c260")
-
-[node name="C96" type="CollisionShape3D" parent="FurnitureSolid"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.17, 0.2, 2.655)
-shape = SubResource("c261")
-
 [node name="ArmMargins" type="Node3D" parent="."]
 script = ExtResource("e25")
-skip = PackedStringArray("Floor", "Partition", "Tile", "PotWall", "WallBack")
+skip = PackedStringArray("Floor", "Partition", "Tile", "PotWall", "WallBack", "Fence")
