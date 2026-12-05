@@ -20,7 +20,7 @@ const ARC_MASK := 5           ## layers 1 + 3: what a thrown thing lands on
 const SHOULDER_HEIGHT := 5.0  ## Lira rides this high above his feet
 const SHOULDER_FORWARD := 0.8 ## and this far in front of his centre, so she reaches walls
 const BRACE_REACH := 2.6      ## metres from the gate's plane where he can grab it
-const PUNCH_REACH := 4.5      ## Stone Fist (page 5): how close the Demon's centre must be
+const PUNCH_REACH := 4.5      ## Steel Gloves (secret scroll 5): how close the Demon's centre must be
 const PUNCH_COOLDOWN := 0.6
 const JAB_COOLDOWN := 0.3     ## basic attack (L2, no page power): seconds between jabs
 const COMBO_GAP := 0.8        ## jabs closer than this chain into a combo; the third one hits harder
@@ -132,7 +132,7 @@ func lift_nearest() -> bool:
 	return true
 
 
-## Stone Fist, the giants' magic from page 5: a close punch that hurts the Demon and breaks crystals.
+## Steel Gloves (the old Giant King's, secret scroll 5): a close punch that hurts the Demon and breaks crystals.
 ## Basic attack: jab, jab, heavy jab. Hurts the Demon only while he is dazed (demon.gd struck()).
 func basic_attack() -> void:
 	if held or bracing:

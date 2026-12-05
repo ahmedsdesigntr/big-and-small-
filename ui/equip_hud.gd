@@ -1,7 +1,7 @@
 extends VBoxContainer
 ## One player's weapon / spell slot, on the right side of that player's screen half.
-## The slot shows the weapon as a picture: Kaya's Stone Fist (a stone boxing glove, page 5) or
-## Lira's Light Spell (a staff with a glowing crystal, page 6). A dark silhouette until it is learned,
+## The slot shows the weapon as a picture: Kaya's Steel Gloves (secret scroll 5) or
+## Lira's Light Wand (a staff with a glowing crystal, secret scroll 6). A dark silhouette until it is learned,
 ## faded while unequipped. Under the slot: the name, the state, and the controller buttons.
 ## main.gd creates one per player and sets `player`.
 # shortcut: icons drawn for the jam (ui/icons/); Murat's designs can replace the PNGs as they are.

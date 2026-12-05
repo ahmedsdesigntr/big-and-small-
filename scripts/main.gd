@@ -32,6 +32,9 @@ const ENDING_LINE_TIME := 4.5
 const CARD_TIME := 6.0
 const PAGE_CARD_TIME := 10.0  ## a found page stays this long at the bottom, then its text stays small at the top left
 const NEXT_ROOM_DELAY := 3.0
+const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
+const PAGE_BANTER := preload("res://scenes/story/page_banter.gd")
+const STORY_DOORS := preload("res://scenes/story/story_doors.gd")
 
 @export var debug_keys := true
 
@@ -50,6 +53,8 @@ var _ending := false
 var _huds: CanvasLayer
 var _boss_bar: ProgressBar
 var _skip_line := false
+var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
+var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
 
 
 func _ready() -> void:
@@ -82,6 +87,7 @@ func play_intro() -> void:
 ## From the menus: a new game from this room.
 func start_game(index: int) -> void:
 	pages.clear()
+	story_choice = ""
 	piece_order.shuffle()                      # the pieces come in a random order, not room by room
 	parchment.reset()
 	parchment.visible = true
@@ -146,6 +152,8 @@ func load_room(index: int) -> void:
 		demon.defeated.connect(play_ending)
 		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
+	if room_index == 3 and 4 in pages:
+		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 
 
 ## Gives each character its controller (character choice) and rebuilds the cameras.
@@ -227,6 +235,8 @@ func restart_room(message := "") -> void:
 
 
 func toggle_pause() -> void:
+	if cinematic:
+		return   # a story cinematic holds the game paused; it ends by itself or is skipped
 	if get_tree().paused:
 		resume()
 	elif room:
@@ -248,13 +258,20 @@ func piece_for(number: int) -> int:
 	return piece_order[(number - 1) % piece_order.size()]
 
 
+## A page or secret scroll was taken. Pages 1-4 (the story) play their cinematic the first time;
+## scrolls 5-6 (the legendary weapons) and pages found again show the paper card.
 func page_found(number: int, text: String) -> void:
+	Sound.play("clue_pickup")
+	if number <= 4 and number not in pages:
+		pages.append(number)
+		_play_page_story(number, text)
+		return
 	if number not in pages:
 		pages.append(number)
 		parchment.add_piece(piece_for(number))
-	Sound.play("clue_pickup")
 	Sound.play("clue_card_open", -4.0)
-	var card: String = (Settings.t("page") % number) + "\n" + text
+	var title: String = Settings.t("page") % number if number <= 4 else Settings.t("scroll")
+	var card: String = title + "\n" + text
 	if number == 5 or number == 6:
 		var who := "Kaya" if number == 5 else "Lira"
 		room.get_node(who).learn("punch" if number == 5 else "bolt")
@@ -264,6 +281,93 @@ func page_found(number: int, text: String) -> void:
 	_update_note()
 	show_card(card + "
 " + String(Settings.t("close_hint")), PAGE_CARD_TIME, true)
+
+
+## Pages 1-4: the story cinematic (scenes/story) with the game paused under it; then the parchment piece
+## flies in and the page's text stays small under the parchment. Page 4 ends with the choice of route.
+func _play_page_story(number: int, text: String) -> void:
+	get_tree().paused = true
+	Sound.loops_off()
+	Sound.music("")
+	_card.visible = false
+	_card_left = 0.0
+	var reaction := number in PAGE_REACTION.SCENES
+	cinematic = preload("res://scenes/story/page_cinematic.gd").new()
+	cinematic.number = number
+	cinematic.hold_black = reaction or number == 4   # a room scene follows on black
+	add_child(cinematic)
+	await cinematic.finished
+	cinematic = null
+	if not room:
+		return
+	get_tree().paused = false
+	if reaction:
+		await _play_page_reaction(number)
+		if not room:
+			return
+	if number == 4:
+		await _raise_story_doors(true)   # the choice: the Demon's door or the legendary weapons' door
+		if not room:
+			return
+	Sound.music(ROOM_MUSIC[room_index])
+	if number in PAGE_BANTER.LINES:   # Kaya and Lira react while the game goes on (no cutscene)
+		var banter: Node = PAGE_BANTER.new()
+		banter.number = number
+		banter.room = room
+		room.add_child(banter)
+	parchment.add_piece(piece_for(number))
+	_note_text = (Settings.t("page") % number) + "\n" + text
+	_update_note()
+
+
+## After page 4: two doors rise in the greenhouse garden (scenes/story/story_doors.gd). The red one leads
+## straight to the ballroom ("fight"), the gold one (the room's Exit) to the legendary weapons ("weapons").
+## `scene`: the short rise scene with its own camera; false when Room 4 starts again after page 4.
+func _raise_story_doors(scene: bool) -> void:
+	var doors: Node3D = STORY_DOORS.new()
+	doors.room = room
+	room.add_child(doors)
+	doors.chosen.connect(func(which: String) -> void: story_choice = which)
+	doors.demon_door.completed.connect(_on_room_done)   # the gold door is the Exit, already connected
+	if scene:
+		for layer in [_screens, _huds]:
+			if layer:
+				layer.visible = false
+		parchment.visible = false
+		_update_note()
+		cinematic = doors
+		doors.rise(true)
+		await doors.finished
+		cinematic = null
+		if not room:
+			return
+		parchment.visible = true
+		apply_players()
+	else:
+		doors.rise(false)
+	show_card(Settings.t("doors_hint"), 8.0)
+
+
+## After a page's cinematic: Kaya and Lira react in the room (scenes/story/page_reaction.gd), seen through
+## its own camera; the split screens, slots and parchment hide meanwhile and come back after.
+func _play_page_reaction(number: int) -> void:
+	var r: Node = PAGE_REACTION.new()
+	r.number = number
+	r.room = room
+	r.paper_texture = load("res://ui/parchment/piece_%d.png" % piece_for(number))
+	for layer in [_screens, _huds]:
+		if layer:
+			layer.visible = false
+	parchment.visible = false
+	_update_note()
+	cinematic = r
+	add_child(r)
+	await r.finished
+	cinematic = null
+	if not room:
+		return
+	parchment.visible = true
+	apply_players()   # devices, cameras, split screens and slots back as they were
 
 
 func show_card(text: String, time := CARD_TIME, paper := false) -> void:
@@ -292,6 +396,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cinematic:
+		return   # the cinematic reads its own buttons
 	if _ending:
 		var skip: bool = (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]) \
 				or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_SPACE, KEY_ESCAPE])
@@ -330,8 +436,11 @@ func _on_room_done() -> void:
 		Sound.play(s)
 	var done_room := room
 	await get_tree().create_timer(NEXT_ROOM_DELAY, false).timeout  # waits while paused
-	if room == done_room and room_index + 1 < ROOMS.size():  # not if someone jumped rooms meanwhile
-		load_room(room_index + 1)
+	var next := room_index + 1
+	if room_index == 3 and story_choice == "fight":
+		next = 6   # page 4's choice: straight to the ballroom, without the legendary weapons
+	if room == done_room and next < ROOMS.size():  # not if someone jumped rooms meanwhile
+		load_room(next)
 
 
 func _apply_camera() -> void:

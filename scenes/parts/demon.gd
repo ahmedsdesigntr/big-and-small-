@@ -7,9 +7,9 @@ extends AnimatableBody3D
 ##             player (the shadow warns FURY_WARN seconds before). The sword sticks: a blade from the
 ##             floor up to his heart, which glows (demon_sword.gd; `dazed` is true while it is stuck).
 ##             If nobody holds it he pulls it out after FREE_TIME; Kaya holds it down at the bottom
-##             with Circle (up to HELD_TIME, longer with page 5's weak point). Lira runs up the blade and
+##             with Circle (up to HELD_TIME, longer with scroll 5's weak point). Lira runs up the blade and
 ##             hits the heart with L2. He has FURY_HP; DAMAGE says what each attack does while the sword
-##             is stuck, at his heart or anywhere else (Kaya's punches on his legs, Lira's Light Spell
+##             is stuck, at his heart or anywhere else (Kaya's punches on his legs, Lira's Light Wand
 ##             from afar). Solidarity moves:
 ##               - Kaya throws Lira at the heart (comet()): COMET_DAMAGE.
 ##               - Lira's spark on Kaya: a light shield takes one hit for him, and his punches
@@ -41,7 +41,7 @@ const HEART_HEIGHT_KNEEL := 6.0   ## kneeling: Lira on Kaya's shoulder reaches i
 const HEART_REACH := 3.0      ## a player this close to the heart hits the heart
 const FREE_TIME := 2.5        ## seconds before he pulls out a sword nobody holds
 const HELD_TIME := 8.0        ## the longest Kaya can hold it down
-const HELD_TIME_WEAK_POINT := 11.0   ## page 5 tells where he is weak: Kaya holds it longer
+const HELD_TIME_WEAK_POINT := 11.0   ## scroll 5 tells where he is weak: Kaya holds it longer
 const FURY_HP := 10
 ## L2 attacks while the sword is stuck: [damage anywhere on him, damage at his heart]. Otherwise nothing.
 const DAMAGE := {"jab": [0, 1], "jab3": [1, 2], "spark": [0, 2], "punch": [2, 3], "bolt": [2, 3]}
@@ -107,7 +107,7 @@ func pounded(_at: Vector3) -> void:
 	pass
 
 
-## An L2 attack (DAMAGE): Kaya's jabs or Stone Fist, Lira's spark or Light Spell. The shield stops all;
+## An L2 attack (DAMAGE): Kaya's jabs or Steel Gloves, Lira's spark or Light Wand. The shield stops all;
 ## after that they only hurt while his sword is stuck, most at his heart.
 func struck(by: Node3D, kind: String) -> void:
 	if phase == Phase.SHIELD:
