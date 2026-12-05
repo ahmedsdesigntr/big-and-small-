@@ -162,9 +162,8 @@ func open(which: String) -> void:
 			_button("split_on" if Settings.split_screen else "split_off",
 					_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
 			_button("motion_off" if Settings.reduce_motion else "motion_on", _then_refresh(Settings.toggle_motion))
-			var p: Node = main.polish   # scripts/polish.gd: fullscreen (also F11) and graphics quality
+			var p: Node = main.polish   # scripts/polish.gd: fullscreen (also F11)
 			_button("", _then_refresh(p.toggle_fullscreen)).text = p.t("fullscreen_on" if p.fullscreen else "fullscreen_off")
-			_button("", _then_refresh(p.toggle_quality)).text = p.t("quality_" + p.quality)
 			_button("back", back)
 		"characters":
 			_back = "pause" if in_game else "main"

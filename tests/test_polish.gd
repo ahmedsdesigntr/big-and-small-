@@ -31,14 +31,18 @@ func _initialize() -> void:
 	_check("then fades in (%.2f)" % polish._fade.color.a, polish._fade.color.a < 0.05)
 	_check("room 1's floor is wood (plain steps)", root.get_node("Sound").surface == "")
 
-	# graphics: Low turns the heavy effects off, High brings back what the room had
+	# graphics: always the highest
 	var env: Environment = main.room.find_children("*", "WorldEnvironment", true, false)[0].environment
-	var had_fog := env.volumetric_fog_enabled
-	polish.toggle_quality()
-	_check("Low: no volumetric fog, no AO", not env.volumetric_fog_enabled and not env.ssao_enabled)
-	_check("Low: 3D renders smaller", is_equal_approx(root.scaling_3d_scale, polish.LOW_3D_SCALE))
-	polish.toggle_quality()
-	_check("High: the room as it was made", env.volumetric_fog_enabled == had_fog and is_equal_approx(root.scaling_3d_scale, 1.0))
+	_check("light bounce and contact shadows on", env.ssil_enabled and env.ssao_enabled and env.volumetric_fog_enabled)
+	_check("3D at full resolution", is_equal_approx(root.scaling_3d_scale, 1.0))
+	var views: Array = main.find_children("*", "SubViewport", true, false)
+	_check("both split-screen halves: 4x MSAA + SMAA, 8K shadow atlas", views.size() == 2 and views.all(func(v):
+		return v.msaa_3d == Viewport.MSAA_4X and v.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA and v.positional_shadow_atlas_size == 8192))
+	var shadowed: int = main.room.find_children("*", "Light3D", true, false).filter(func(l):
+		return (l is OmniLight3D or l is SpotLight3D) and l.shadow_enabled).size()
+	_check("the room's strongest lamps cast shadows (%d)" % shadowed, shadowed >= mini(polish.SHADOW_LIGHTS, 3))
+	_check("project: 4x MSAA, 8K directional shadows", ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d") == 2
+			and ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size") == 8192)
 
 	# forgiving jumps
 	var kaya = main.room.get_node("Kaya")

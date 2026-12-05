@@ -45,6 +45,10 @@ volumetric_fog_enabled = true
 volumetric_fog_density = 0.01
 volumetric_fog_albedo = Color(0.7, 0.72, 0.85, 1)
 volumetric_fog_length = 40.0
+ssr_enabled = true
+ssr_max_steps = 96
+ssr_fade_in = 0.2
+ssr_fade_out = 2.0
 
 [sub_resource type="StandardMaterial3D" id="floor"]
 albedo_color = Color(0.5, 0.5, 0.55, 1)

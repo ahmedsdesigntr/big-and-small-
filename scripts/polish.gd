@@ -6,11 +6,10 @@ extends Node
 ##   - Kaya and Lira's short lines during play (getting hurt, a throw, a death, a room done): cold at first,
 ##     warmer room by room, like the story
 ##   - the run's numbers (time, deaths, pages, choice) for the end screen
-##   - graphics: fullscreen and High / Low quality (Low: no volumetric fog / AO, lower 3D resolution);
-##     saved in user://graphics.cfg. F11 = fullscreen.
+##   - graphics: always the highest (apply_quality); fullscreen is saved
+##     in user://graphics.cfg. F11 = fullscreen.
 ##   - presenter key for showing the game: F9 = this room is done, on to the next one
-##   - F3: frames per second on screen; when the game runs slowly for a few seconds on High it goes to Low
-##     by itself (once, and never after the players chose the quality themselves)
+##   - F3: frames per second on screen
 ##   - the final blow: slow motion, a white flash, the cameras close in (demon.gd calls final_blow)
 ##   - a title card as each new room fades in: its name and one line of the story
 ##   - badges on the end screen: no falls, under 10 minutes, all six pages, the hard road
@@ -21,13 +20,11 @@ const FADE_OUT := 0.5
 const QUIP_TIME := 3.2
 const QUIP_GAP := 4.0            ## seconds before another line of the same kind
 const GRAPHICS_PATH := "user://graphics.cfg"
-const LOW_3D_SCALE := 0.7        ## Low quality renders 3D at this share of the resolution
+const SHADOW_LIGHTS := 6        ## how many of a room's lamps / candles cast shadows (the strongest)
 ## The floor of each room, for the footsteps (Sound.surface): "" = wood (the steps as they are).
 const SURFACES := ["", "", "stone", "grass", "stone", "", "marble"]
 const KAYA_COLOR := Color("#ffd27a")
 const LIRA_COLOR := Color("#8eeaff")
-const AUTO_LOW_FPS := 35         ## below this many frames per second...
-const AUTO_LOW_AFTER := 4.0      ## ...for this many seconds of play, High goes to Low by itself
 const SLOW_MO := 0.2             ## the final blow: game speed
 const SLOW_MO_TIME := 1.8        ## real seconds of slow motion
 const CARD_HOLD := 2.4           ## real seconds a room's title card stays
@@ -37,11 +34,9 @@ const TEXTS := {
 	"tr": {
 		"continue": "Devam et",
 		"fullscreen_on": "Tam ekran: Açık", "fullscreen_off": "Tam ekran: Kapalı",
-		"quality_high": "Grafik: Yüksek", "quality_low": "Grafik: Düşük",
 		"journey": "Yolculuğunuz", "time": "Süre: %s", "deaths": "Düşüşler: %d", "pages": "Bulunan sayfalar: %d / 6",
 		"choice_fight": "Seçim: doğrudan İblis'e", "choice_weapons": "Seçim: önce efsanevi silahlar",
 		"together": "Dev ve Peri. Birlikte.",
-		"fps_low": "Oyun akıcı olsun diye grafik Düşük'e alındı (Ayarlar'dan değiştirilebilir).",
 		"badges": "Rozetler",
 		"badge_no_falls": "Hiç düşmeden", "badge_fast": "10 dakikanın altında",
 		"badge_pages": "Altı sayfanın hepsi", "badge_hard": "Zor yolu seçtiniz",
@@ -58,11 +53,9 @@ const TEXTS := {
 	"en": {
 		"continue": "Continue",
 		"fullscreen_on": "Fullscreen: On", "fullscreen_off": "Fullscreen: Off",
-		"quality_high": "Graphics: High", "quality_low": "Graphics: Low",
 		"journey": "Your journey", "time": "Time: %s", "deaths": "Falls: %d", "pages": "Pages found: %d / 6",
 		"choice_fight": "Choice: straight to the Demon", "choice_weapons": "Choice: the legendary weapons first",
 		"together": "A Giant and a Fairy. Together.",
-		"fps_low": "Graphics set to Low so the game runs smoothly (you can change it in Settings).",
 		"badges": "Badges",
 		"badge_no_falls": "Not a single fall", "badge_fast": "Under 10 minutes",
 		"badge_pages": "All six pages", "badge_hard": "You chose the hard road",
@@ -94,7 +87,6 @@ const QUIPS := {
 
 var main: Node
 var fullscreen := false
-var quality := "high"
 var deaths := 0
 var play_time := 0.0              ## seconds actually playing (not paused, not in the menu)
 var _layer: CanvasLayer
@@ -105,9 +97,6 @@ var _quip_left := 0.0
 var _quip_last := {}              ## event -> time it was last said
 var _stop_left := 0.0
 var _fps: Label                   ## F3
-var _slow_for := 0.0              ## seconds the game has been running below AUTO_LOW_FPS
-var _auto_low_done := false
-var _quality_chosen := false      ## the players set the quality themselves: no automatic change
 var _white: ColorRect             ## the final blow's flash
 var _card: PanelContainer          ## a room's title card
 var _card_title: Label
@@ -179,10 +168,9 @@ func _process(delta: float) -> void:
 	var fps := Engine.get_frames_per_second()
 	if _fps.visible:
 		_fps.text = "%d FPS" % fps
-		_fps.add_theme_color_override("font_color", Color.LIGHT_GREEN if fps >= 50 else (Color.YELLOW if fps >= AUTO_LOW_FPS else Color.TOMATO))
+		_fps.add_theme_color_override("font_color", Color.LIGHT_GREEN if fps >= 50 else (Color.YELLOW if fps >= 35 else Color.TOMATO))
 	if main and main.room and not get_tree().paused and not main.cinematic:
 		play_time += delta
-		_watch_speed(fps, delta)
 	if _quip_left > 0.0:
 		_quip_left -= delta
 		_quip.modulate.a = clampf(_quip_left / 0.4, 0.0, 1.0)
@@ -317,33 +305,47 @@ func toggle_fullscreen() -> void:
 	_save_graphics()
 
 
-func toggle_quality() -> void:
-	_quality_chosen = true   # the players decided: no automatic change any more
-	quality = "low" if quality == "high" else "high"
-	apply_quality()
-	_save_graphics()
-
-
-## High: the rooms as made. Low: no volumetric fog, ambient occlusion or SSIL, 3D at LOW_3D_SCALE.
+## The game always runs at its highest graphics (the team's choice for the competition). project.godot
+## sets the engine side (4x MSAA + SMAA, 8K shadows, full-size AO / SSIL, 16x texture filtering, finer
+## volumetric fog, no LOD pop); this adds what a split-screen half (a SubViewport) does not take from the
+## project, and the room's own upgrades:
+##   - every 3D view: full resolution, MSAA 4x + SMAA, debanding, an 8K shadow atlas, no mesh LOD
+##   - every room: light bounce (SSIL) and contact shadows (SSAO) on
+##   - the room's strongest lamps and candles cast soft shadows (up to SHADOW_LIGHTS of them)
 func apply_quality() -> void:
-	var low := quality == "low"
-	var scale := LOW_3D_SCALE if low else 1.0
-	get_tree().root.scaling_3d_scale = scale
+	get_tree().root.scaling_3d_scale = 1.0
 	if not main or not main.room:
 		return
-	for v in main.find_children("*", "SubViewport", true, false):
-		(v as SubViewport).scaling_3d_scale = scale
-	for we in main.room.find_children("*", "WorldEnvironment", true, false):
-		var env: Environment = (we as WorldEnvironment).environment
-		if env == null:
-			continue
-		if not env.has_meta("made"):   # remember how the room was made, to go back to High
-			env.set_meta("made", [env.ssao_enabled, env.ssil_enabled, env.volumetric_fog_enabled, env.sdfgi_enabled])
-		var made: Array = env.get_meta("made")
-		env.ssao_enabled = made[0] and not low
-		env.ssil_enabled = made[1] and not low
-		env.volumetric_fog_enabled = made[2] and not low
-		env.sdfgi_enabled = made[3] and not low
+	for v: SubViewport in main.find_children("*", "SubViewport", true, false):
+		v.scaling_3d_scale = 1.0
+		v.msaa_3d = Viewport.MSAA_4X
+		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+		v.use_debanding = true
+		v.mesh_lod_threshold = 0.0
+		v.positional_shadow_atlas_size = 8192
+	for we: WorldEnvironment in main.room.find_children("*", "WorldEnvironment", true, false):
+		var env := we.environment
+		if env:
+			env.ssao_enabled = true
+			env.ssil_enabled = true
+	_light_shadows()
+
+
+## Soft shadows from the room's brightest lamps and candles: the strongest SHADOW_LIGHTS omni / spot
+## lights (by brightness x reach) that don't cast one yet.
+func _light_shadows() -> void:
+	var lights: Array = main.room.find_children("*", "Light3D", true, false).filter(func(l):
+		return (l is OmniLight3D or l is SpotLight3D) and l.visible)
+	var shadowed := lights.filter(func(l): return l.shadow_enabled).size()
+	lights = lights.filter(func(l): return not l.shadow_enabled and l.light_energy > 0.2)
+	lights.sort_custom(func(a, b): return _reach(a) > _reach(b))
+	for l in lights.slice(0, maxi(SHADOW_LIGHTS - shadowed, 0)):
+		l.shadow_enabled = true
+		l.shadow_blur = 1.5   # soft, like candlelight
+
+
+func _reach(l: Light3D) -> float:
+	return l.light_energy * (l.omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range)
 
 
 func _apply_window() -> void:
@@ -356,7 +358,6 @@ func _load_graphics() -> void:
 	var cfg := ConfigFile.new()
 	if Settings.persist and cfg.load(GRAPHICS_PATH) == OK:
 		fullscreen = cfg.get_value("graphics", "fullscreen", fullscreen)
-		quality = cfg.get_value("graphics", "quality", quality)
 	if fullscreen:
 		_apply_window()
 
@@ -366,7 +367,6 @@ func _save_graphics() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("graphics", "fullscreen", fullscreen)
-	cfg.set_value("graphics", "quality", quality)
 	cfg.save(GRAPHICS_PATH)
 
 
@@ -396,20 +396,6 @@ func badges() -> Array:
 	]
 
 
-# ---------------------------------------------------------------- speed check (F3, automatic Low)
-
-## On High, a few seconds below AUTO_LOW_FPS switch the game to Low, once, and say so. Never after the
-## players picked the quality themselves, never headless (tests).
-func _watch_speed(fps: float, delta: float) -> void:
-	if quality != "high" or _auto_low_done or _quality_chosen or DisplayServer.get_name() == "headless":
-		return
-	_slow_for = _slow_for + delta if fps > 0 and fps < AUTO_LOW_FPS else maxf(_slow_for - delta, 0.0)
-	if _slow_for >= AUTO_LOW_AFTER:
-		_auto_low_done = true
-		quality = "low"
-		apply_quality()
-		_save_graphics()
-		main.show_card(t("fps_low"))
 
 
 # ---------------------------------------------------------------- the final blow
