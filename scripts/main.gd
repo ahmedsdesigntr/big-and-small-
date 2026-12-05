@@ -42,10 +42,14 @@ const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
 const PAGE_BANTER := preload("res://scenes/story/page_banter.gd")
 const STORY_DOORS := preload("res://scenes/story/story_doors.gd")
 
-@export var debug_keys := true
+## Test keys 1-7 (jump to a room): only when run from the editor, never in an exported build.
+@export var debug_keys := OS.has_feature("editor")
+
+const RESTART_HOLD := 1.0   ## seconds the touchpad is held to restart (a big pad is easy to press by accident)
 
 var room: Node3D
 var room_index := 0
+var _restart_held := 0.0
 var pages: Array[int] = []
 var menu: Control
 var _screens: CanvasLayer
@@ -424,7 +428,7 @@ func show_card(text: String, time := CARD_TIME, paper := false) -> void:
 	_card_left = time
 
 
-## The close key (X / R3): hides the big page card at once and sends the flying parchment piece to its place.
+## The close key (H / R3): hides the big page card at once and sends the flying parchment piece to its place.
 func close_card() -> void:
 	_card_left = 0.0
 	_card.visible = false
@@ -437,9 +441,27 @@ func card_text() -> String:
 
 
 func _process(delta: float) -> void:
+	_check_restart_hold(delta)
 	if _card_left > 0.0:
 		_card_left -= delta
 		_card.visible = _card_left > 0.0
+
+
+## Touchpad held RESTART_HOLD seconds (either controller) restarts the room; a tap does nothing.
+func _check_restart_hold(delta: float) -> void:
+	var holding := false
+	if room and not menu.visible and not cinematic and not _ending:
+		for pad in Input.get_connected_joypads():
+			holding = holding or Input.is_joy_button_pressed(pad, JOY_BUTTON_TOUCHPAD)
+	if not holding:
+		_restart_held = 0.0
+		return
+	if _restart_held == 0.0:
+		show_card(Settings.t("hold_restart"), RESTART_HOLD + 0.5)
+	_restart_held += delta
+	if _restart_held >= RESTART_HOLD:
+		_restart_held = -1000.0   # once per hold
+		restart_room()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -463,11 +485,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if menu.visible or not room:
 		return
-	var close_pressed: bool = (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK) 			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_X)
+	var close_pressed: bool = (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK) 			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H)   # X also turns Kaya's camera
 	if close_pressed:
 		close_card()
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_TOUCHPAD:
-		restart_room()
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.physical_keycode == KEY_BACKSPACE:
