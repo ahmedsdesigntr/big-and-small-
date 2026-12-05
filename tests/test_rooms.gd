@@ -155,6 +155,21 @@ func _room_3(r: Node3D) -> void:
 
 
 func _room_4(r: Node3D) -> void:
+	var guide4: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var lira4 = r.get_node("Lira")
+	var kaya4 = r.get_node("Kaya")
+	var keep_l: Vector3 = lira4.global_position
+	var keep_k: Vector3 = kaya4.global_position
+	lira4.global_position = Vector3(1.5, 0.2, 0)    # at the pit's edge
+	kaya4.global_position = Vector3(-1.5, 0.3, 3)   # on the near rune tiles
+	await _frames(5)
+	var st := root.get_node("Settings")
+	_check("4: at the pit Lira is told to look with her spirit's sight", guide4._prompts[lira4]._label.text.ends_with(String(st.t("g_spirit_tiles"))))
+	_check("4: and Kaya to step only on tiles with runes", guide4._prompts[kaya4]._label.text.ends_with(String(st.t("g_safe_tiles"))))
+	_check("4: a gold ring on the heavy plate", guide4._markers.size() == 1)
+	lira4.global_position = keep_l
+	kaya4.global_position = keep_k
+	await _frames(3)
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	lira.global_position = Vector3(4.5, 0.2, 0)

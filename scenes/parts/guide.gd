@@ -47,6 +47,8 @@ func _scan() -> void:
 		if _in_decor(n):
 			continue
 		var path := _script_path(n)
+		if String(n.scene_file_path).ends_with("safe_tile.tscn"):
+			_pit_tile(n)
 		match path.get_file():
 			"lever.gd":
 				if String(n.scene_file_path).ends_with("book_lever.tscn"):
@@ -77,6 +79,8 @@ func _scan() -> void:
 				_add(n, "Lira", "jump", "g_glide", func() -> bool: return not n.blocked)
 			"door.gd":
 				_doors[n] = n.is_open
+			"fragile.gd":
+				_pit_tile(n)
 	if room_index in LIFT_LIRA:
 		var lira := _room.get_node_or_null("Lira")
 		if lira:
@@ -200,6 +204,13 @@ func _top(node: Node3D) -> Vector3:
 		return node.global_position + Vector3.UP * 2.0
 	var c := box.get_center()
 	return Vector3(c.x, box.end.y + 0.5, c.z)
+
+
+## A tile over the greenhouse pit (fragile or safe, they look alike): Lira is told to look with her
+## spirit's sight; Kaya to step only on the tiles with runes (the guide never says which).
+func _pit_tile(n: Node3D) -> void:
+	_add(n, "Lira", "action", "g_spirit_tiles", func() -> bool: return not _spirit_used)
+	_add(n, "Kaya", "move", "g_safe_tiles", func() -> bool: return not _targets_done())
 
 
 ## Whether this crate sits on a hot-air shaft's grate (it blocks it).
