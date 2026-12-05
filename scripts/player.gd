@@ -11,6 +11,7 @@ extends CharacterBody3D
 @export var can_push_heavy := false ## Kaya: true. Pushes crates, counts as "heavy"
 @export var camera_distance := 4.0  ## metres the split-screen camera sits behind
 @export var focus_height := 1.0     ## the camera looks at this height above the feet
+@export var camera_fov := 70.0      ## the split-screen camera's field of view (degrees)
 @export var step_length := 1.2      ## metres walked between two footstep sounds
 
 const GRAVITY := 20.0

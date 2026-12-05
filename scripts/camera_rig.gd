@@ -63,7 +63,7 @@ func _ready() -> void:
 	_update_skip()
 	camera = Camera3D.new()
 	camera.current = true
-	camera.fov = 70.0
+	camera.fov = float(target.get("camera_fov")) if target.get("camera_fov") != null else 70.0
 	camera.near = 0.05
 	add_child(camera)
 	yaw = _roomiest_yaw()
