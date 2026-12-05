@@ -36,6 +36,8 @@ const CLAP_HIT := 0.633       ## seconds from the press to the palms meeting (fr
 const CLAP_COOLDOWN := 1.4
 const CLAP_BUSY := 1.2
 const CLAP_REACH_UP := 4.5    ## the wave hits things up to this high above his feet
+const GATE_GRIP := 0.5        ## seconds from bending down to the gate starting to rise (lift_gate frame 15)
+const IronGate := preload("res://scenes/parts/iron_gate.gd")   ## a gate or the chandelier cage (not the Demon's sword)
 const LIGHT_TIME := 8.0       ## seconds Lira's light shield lasts on him (her spark hits him)
 
 var held: Node3D = null
@@ -53,6 +55,7 @@ var _busy := 0.0              ## seconds he stands still (a swing or the clap)
 var _power: KayaPower         ## scenes/parts/fx/kaya_power.gd: the punch, charge and clap effects
 var _clap_hit := {}           ## what the current clap wave already hit
 var _clap_kind := "clap"
+var _feet := {}               ## "R"/"L" -> BoneAttachment3D on the foot (where the dust and the dent go)
 var light_time := 0.0         ## seconds of Lira's light shield left
 var _shield: Node3D           ## scenes/parts/light_shield.gd
 
@@ -64,8 +67,17 @@ func _ready() -> void:
 	add_child(_marker)
 	_shield = preload("res://scenes/parts/light_shield.gd").new()   # Lira's light shield, a bubble of light
 	add_child(_shield)
+	var anim := get_node_or_null("Animator")
+	if anim and anim.has_signal("footstep"):
+		footfalls = true
+		anim.footstep.connect(_on_footstep)
 	var sk: Skeleton3D = find_child("Skeleton3D", true, false)
 	if sk:
+		for side in ["R", "L"]:
+			var foot := BoneAttachment3D.new()
+			foot.bone_name = "foot_" + side
+			sk.add_child(foot)
+			_feet[side] = foot
 		_power = KayaPower.new()
 		add_child(_power)
 		_power.setup(sk, _height())
@@ -335,7 +347,16 @@ func brace() -> bool:
 		if gate.can_brace(global_position):
 			bracing = gate
 			frozen = true
-			gate.hold()
+			var anim := get_node_or_null("Animator")
+			if gate is IronGate and anim and anim.has_method("hold_gate") and anim._names.has("lift_gate"):
+				_face_gate(gate)
+				anim.hold_gate(true)   # squats, grips the bottom bar...
+				_later(GATE_GRIP, func() -> void:
+					if bracing == gate:
+						gate.hold()   # ...and drives it up with his legs
+						_giant_step(0.8))
+			else:
+				gate.hold()
 			Input.start_joy_vibration(device, 0.4, 0.6, 0.3)
 			Sound.loop_on("brace", "hold_gate", -4.0)
 			return true
@@ -345,6 +366,9 @@ func brace() -> bool:
 func stop_bracing() -> void:
 	if bracing:
 		bracing.release()
+	var anim := get_node_or_null("Animator")
+	if anim and anim.has_method("hold_gate"):
+		anim.hold_gate(false)
 	bracing = null
 	frozen = false
 	Sound.loop_off("brace")
@@ -476,3 +500,22 @@ func _shockwave() -> void:
 	var tw := ring.create_tween()
 	tw.tween_property(ring, "scale", Vector3(POUND_RADIUS, 1, POUND_RADIUS), 0.3)
 	tw.tween_callback(ring.queue_free)
+
+
+## A foot of the walk / push clip landed: the giant's stomp where that foot is.
+func _on_footstep(side: String) -> void:
+	if not is_on_floor() or dead or carrier:
+		return
+	var pace := Vector2(velocity.x, velocity.z).length()
+	if pace < 0.3:
+		return
+	var foot: Node3D = _feet.get(side)
+	Sound.play("step_" + voice(), -4.0)
+	_giant_step(clampf(pace / speed, 0.35, 1.4) * (0.45 if crouching() else 1.0), foot.global_position if foot else Vector3.INF)
+
+
+## Turns him square to the gate's bars, facing them.
+func _face_gate(gate: Node3D) -> void:
+	var local := gate.to_local(global_position)
+	var normal := gate.global_basis.z.normalized() * (1.0 if local.z < 0.0 else -1.0)
+	look_at(global_position + Vector3(normal.x, 0.0, normal.z), Vector3.UP)

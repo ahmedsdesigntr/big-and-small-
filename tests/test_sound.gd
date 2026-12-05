@@ -50,7 +50,7 @@ func _initialize() -> void:
 		lira.flap(), 2)
 	await _expect("Kaya braces an iron gate", "iron_gate_open", func() -> void:
 		kaya.global_position = Vector3(-7.2, 0.1, -2)
-		kaya._on_button("action"), 10)
+		kaya._on_button("action"), 45)   # he squats and grips first (kaya.gd GATE_GRIP)
 	_check("holding the gate plays its loop", sound._loops.has("brace"))
 	kaya._on_button("action")
 	await _frames(2)

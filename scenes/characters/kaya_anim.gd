@@ -10,6 +10,9 @@ extends Node
 ##   die()  revive()               dead pose stays until revive()
 ##   play_move("haymaker_R")       a whole-body one-shot from the glb (Kaya: haymaker_R/L, charge, clap)
 ##   charged = true                stands in the charged pose (power in his hands) instead of idle
+##   pushing = true                Kaya: walks bent into a push, both hands on the thing (push clip)
+##   hold_gate(true/false)         Kaya: squats, grips and lifts an iron gate, then holds it up (lift_gate, hold_gate)
+## footstep(side) is emitted when a foot lands in the walk / run / push / knee-walk cycles (FOOTFALLS).
 ## Test keys (debug_keys): B button, O door, C hold crouch, K die/revive, Shift run.
 
 const FADE := 0.15        ## seconds of blending between animations
@@ -20,6 +23,8 @@ const JUMP_KEYS := [KEY_SPACE, KEY_ENTER]
 @export var max_anim_speed := 3.0     ## cap for speed_scale (very fast characters would blur)
 @export var gravity := 20.0           ## used by the double jump (player.gd's GRAVITY)
 @export var run_speed := 3.6          ## above this horizontal speed (m/s) the run animation plays
+@export var walk_cycle := 1.0         ## seconds of the walk clip (Kaya's heavy walk: 44 frames = 1.467 s)
+@export var push_stride := 1.0        ## metres per push cycle
 @export var sprint := false           ## true forces the run animation (e.g. a sprint button)
 @export var double_jump := false      ## true: a second jump press in the air (extra hop + long_jump animation)
 @export var double_jump_height := 0.8 ## metres of the second hop
@@ -28,6 +33,10 @@ const JUMP_KEYS := [KEY_SPACE, KEY_ENTER]
 
 signal died                                  ## die() was called (nox_spirit.gd turns Nox into dust on it)
 signal revived                               ## revive() was called
+signal footstep(side: String)                ## a foot landed (kaya.gd: the giant's stomp, dust, a dent)
+
+## Where the feet land in each looping clip, as shares of the clip (right foot, left foot).
+const FOOTFALLS := {"walk": [0.25, 0.75], "run": [0.25, 0.75], "push": [0.25, 0.75], "crouch_walk": [0.25, 0.75]}
 
 @onready var _body := get_parent() as CharacterBody3D
 @onready var _size: float = _body.get_node("Model").scale.x  ## the model is scaled up to 5 m; strides grow with it
@@ -45,6 +54,10 @@ var _flap_time := 0.0
 var _air_time := 0.0          ## seconds in the air; a real fall ends with the 'land' knee bend
 var _shift_speed := 0.0
 var charged := false          ## Kaya holds the power in his hands: charged_loop replaces idle
+var pushing := false          ## Kaya leans into something heavy: push replaces walk
+var _gate := false            ## Kaya holds an iron gate up
+var _last_share := -1.0       ## where the looping clip was last frame (FOOTFALLS)
+var _prev_pos := Vector3.ZERO  ## body position last physics frame (pushing speed)
 
 
 func _ready() -> void:
@@ -70,6 +83,14 @@ func play_move(key: String) -> void:
 		return
 	_one_shot = key
 	_play(key, true)
+
+
+func hold_gate(on: bool) -> void:
+	_gate = on
+	if on:
+		play_move("lift_gate")
+	elif _one_shot == "lift_gate":
+		_one_shot = ""
 
 
 func crouch(on: bool) -> void:
@@ -205,6 +226,11 @@ func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	var horizontal := Vector2(_body.velocity.x, _body.velocity.z).length()
+	var step := _body.global_position - _prev_pos
+	_prev_pos = _body.global_position
+	if pushing and delta > 0.0:
+		# move_and_slide() cancels the velocity into the crate, but he still walks it along: use how far he went
+		horizontal = maxf(horizontal, Vector2(step.x, step.z).length() / delta)
 	var air := not _body.is_on_floor()
 	if air:
 		_air_time += delta
@@ -227,6 +253,10 @@ func _physics_process(delta: float) -> void:
 		_last_flaps = flaps
 	_flap_time = maxf(_flap_time - delta, 0.0)
 	var want := "charged" if charged and _names.has("charged") else "idle"
+	if _gate and _names.has("hold_gate"):
+		_play("hold_gate")
+		_anim.speed_scale = 1.0
+		return
 	if air:
 		if _flap_time > 0.0 and _names.has("flap"):
 			want = "flap"
@@ -236,18 +266,39 @@ func _physics_process(delta: float) -> void:
 			want = "long_jump" if _long_jump else ("jump" if _body.velocity.y > 0.5 else "fall")
 	elif _crouching:
 		want = "crouch_walk" if horizontal > 0.3 and _names.has("crouch_walk") else "crouch"   # on the knees when moving
+	elif horizontal > 0.3 and pushing and _names.has("push"):
+		want = "push"
 	elif horizontal > 0.3:
 		want = "run" if (sprint or horizontal > run_speed) else "walk"
 	_play(want)
 	match want:
 		"walk":
-			_anim.speed_scale = minf(horizontal / (walk_stride * _size), max_anim_speed)
+			_anim.speed_scale = minf(horizontal / (walk_stride * _size) * walk_cycle, max_anim_speed)
+		"push":
+			_anim.speed_scale = minf(horizontal / (push_stride * _size) * _anim.current_animation_length, max_anim_speed)
 		"run":
 			_anim.speed_scale = minf(horizontal / (run_stride * _size), max_anim_speed)
 		"crouch_walk":
 			_anim.speed_scale = minf(horizontal / (walk_stride * 0.35 * _size), max_anim_speed)
 		_:
 			_anim.speed_scale = 1.0
+	_footfalls(want)
+
+
+## Emits footstep when the looping clip passes a FOOTFALLS share since the last frame.
+func _footfalls(key: String) -> void:
+	if not FOOTFALLS.has(key) or _anim.current_animation_length <= 0.0:
+		_last_share = -1.0
+		return
+	var share := _anim.current_animation_position / _anim.current_animation_length
+	if _last_share >= 0.0:
+		var marks: Array = FOOTFALLS[key]
+		for i in marks.size():
+			var m: float = marks[i]
+			var crossed := (_last_share < m and share >= m) if share >= _last_share else (_last_share < m or share >= m)
+			if crossed:
+				footstep.emit("R" if i == 0 else "L")
+	_last_share = share
 
 
 func _on_finished(anim_name: StringName) -> void:

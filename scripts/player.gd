@@ -83,6 +83,7 @@ var _spawn: Vector3
 var _jump_queued := false
 var _step_walked := 0.0
 var _was_in_air := false
+var footfalls := false            ## Kaya: the walk clip's footfalls (kaya_anim.gd footstep) make the steps, not distance
 var _fall_speed := 0.0
 
 
@@ -477,7 +478,7 @@ func _sounds(delta: float) -> void:
 		_fall_speed = 0.0
 		var pace := Vector2(velocity.x, velocity.z).length()
 		_step_walked += pace * delta
-		if _step_walked >= step_length:
+		if _step_walked >= step_length and not footfalls:
 			_step_walked = 0.0
 			Sound.play("step_" + voice(), -4.0)
 			if can_push_heavy:
@@ -487,8 +488,8 @@ func _sounds(delta: float) -> void:
 
 
 ## The giant's weight: a deep stomp that shakes the ground, both cameras (more when close) and his pad.
-## power 1 = a walking step; landing from a jump is GIANT_LAND_POWER.
-func _giant_step(power: float) -> void:
+## power 1 = a walking step; landing from a jump is GIANT_LAND_POWER. `at`: where the foot came down.
+func _giant_step(power: float, at := Vector3.INF) -> void:
 	if power >= GIANT_LAND_POWER:
 		Sound.play("giant_land", -1.0)
 	else:
@@ -497,13 +498,14 @@ func _giant_step(power: float) -> void:
 		Sound.play("floor_creak", -10.0)
 	get_tree().call_group("camera_rigs", "quake", global_position, power)
 	Input.start_joy_vibration(device, minf(0.25 * power, 1.0), minf(0.5 * power, 1.0), 0.12 + 0.08 * power)
-	_stomp_dust(power)
+	_stomp_dust(power, at)
+	_dent(power, global_position if at == Vector3.INF else at)
 
 
 static var _dust_mesh: QuadMesh   ## shared by every dust puff: a soft round speck that faces the camera
 
 ## A puff of dust around the giant's feet; a landing (power >= GIANT_LAND_POWER) throws a wide ring of it.
-func _stomp_dust(power: float) -> void:
+func _stomp_dust(power: float, at := Vector3.INF) -> void:
 	var room := get_parent()
 	if not room or not is_inside_tree():
 		return
@@ -554,7 +556,7 @@ func _stomp_dust(power: float) -> void:
 	fade.colors = PackedColorArray([Color(0.62, 0.56, 0.48, 0.55), Color(0.55, 0.5, 0.44, 0.0)])
 	dust.color_ramp = fade
 	room.add_child(dust)
-	dust.global_position = global_position + Vector3.UP * 0.05
+	dust.global_position = (global_position if at == Vector3.INF else Vector3(at.x, global_position.y, at.z)) + Vector3.UP * 0.05
 	dust.emitting = true
 	dust.finished.connect(dust.queue_free)
 
@@ -583,7 +585,10 @@ func move_input() -> Vector2:
 
 func _push(dir: Vector3, delta: float) -> void:
 	_push_left = maxf(_push_left - delta, 0.0)
-	if _swing:
+	var anim := get_node_or_null("Animator")
+	if anim and "pushing" in anim and anim._names.has("push"):
+		anim.pushing = _push_left > 0.0   # Kaya's push clip: bent in, both hands on it
+	elif _swing:
 		_swing.push(_push_left > 0.0)   # arms out onto it, leaning in (arm_swing.gd)
 	if not can_push_heavy or dir.length() < 0.1:
 		return
@@ -592,3 +597,34 @@ func _push(dir: Vector3, delta: float) -> void:
 		if other != null and other.has_method("push"):
 			other.push(dir * speed * 0.6, delta)
 			_push_left = PUSH_HOLD
+
+
+static var _dent_tex: GradientTexture2D   ## shared: a dark round print, soft at the rim
+
+## The ground gives under the giant: a dark print where the foot pressed down, fading in a second or two.
+func _dent(power: float, at: Vector3) -> void:
+	var room := get_parent()
+	if room == null:
+		return
+	if _dent_tex == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.08, 0.06, 0.05, 0.75), Color(0.12, 0.09, 0.07, 0.45), Color(0.2, 0.16, 0.12, 0.0)])
+		g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		_dent_tex = GradientTexture2D.new()
+		_dent_tex.gradient = g
+		_dent_tex.fill = GradientTexture2D.FILL_RADIAL
+		_dent_tex.fill_from = Vector2(0.5, 0.5)
+		_dent_tex.fill_to = Vector2(0.5, 0.0)
+		_dent_tex.width = 64
+		_dent_tex.height = 64
+	var d := Decal.new()
+	var r := clampf(0.9 + 0.5 * power, 1.0, 2.6)
+	d.size = Vector3(r, 1.2, r * 1.3)
+	d.texture_albedo = _dent_tex
+	d.cull_mask = 1
+	room.add_child(d)
+	d.global_position = Vector3(at.x, global_position.y + 0.2, at.z)
+	d.rotation.y = rotation.y
+	var t := d.create_tween()
+	t.tween_property(d, "modulate:a", 0.0, 1.6).set_delay(0.4)
+	t.tween_callback(d.queue_free)

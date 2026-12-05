@@ -228,7 +228,7 @@ func _room_5(r: Node3D) -> void:
 	var t5 := root.get_node("Settings")
 	_check("5: at the gate Kaya is told to lift and hold it", guide5._prompts[kaya5]._label.text.ends_with(String(t5.t("g_hold_gate"))))
 	kaya5._on_button("action")
-	await _frames(30)
+	await _frames(60)   # he squats and grips first, then the gate rises (kaya.gd GATE_GRIP)
 	_check("5: holding it, Kaya is told how to let go; Lira to go under", guide5._prompts[kaya5]._label.text.ends_with(String(t5.t("g_holding"))) 			and guide5._prompts[lira5]._label.text.ends_with(String(t5.t("g_under_gate"))))
 	kaya5._on_button("action")
 	lira5.send_spirit()

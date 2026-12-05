@@ -28,4 +28,7 @@ transform = Transform3D(1.634, 0, 0, 0, 1.634, 0, 0, 0, 1.634, 0, 0, 0)
 [node name="Animator" type="Node" parent="."]
 script = ExtResource("3_anim")
 death_impact_time = 1.85
+walk_stride = 2.4
+walk_cycle = 1.4667
+push_stride = 0.9
 debug_keys = false
