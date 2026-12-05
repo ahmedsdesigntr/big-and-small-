@@ -15,7 +15,10 @@
 [ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/vintage_suitcase/vintage_suitcase_1k.gltf" id="e13"]
 [ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/ornate_mirror_01/ornate_mirror_01_1k.gltf" id="e14"]
 [ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/Rockingchair_01/Rockingchair_01_1k.gltf" id="e15"]
-[ext_resource type="Script" path="res://scenes/rooms/giant_margin.gd" id="e16"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_diff_1k.jpg" id="e16"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_nor_gl_1k.jpg" id="e17"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_rough_1k.jpg" id="e18"]
+[ext_resource type="Script" path="res://scenes/rooms/giant_margin.gd" id="e19"]
 
 [sub_resource type="FastNoiseLite" id="r1"]
 frequency = 0.015
@@ -1857,19 +1860,36 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 uv1_scale = Vector3(0.35, 0.35, 0.35)
 
-[sub_resource type="PlaneMesh" id="x529"]
+[sub_resource type="StandardMaterial3D" id="m529"]
+albedo_color = Color(0.7, 0.62, 0.72, 1)
+albedo_texture = ExtResource("e16")
+normal_enabled = true
+normal_texture = ExtResource("e17")
+roughness_texture = ExtResource("e18")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.2, 0.2, 0.2)
+
+[sub_resource type="PlaneMesh" id="x530"]
 material = SubResource("m528")
 size = Vector2(25, 16)
 
-[sub_resource type="BoxMesh" id="x530"]
-material = SubResource("m5")
+[sub_resource type="BoxMesh" id="x531"]
+material = SubResource("m529")
 size = Vector3(23.4, 1.0, 0.4)
 
-[sub_resource type="BoxMesh" id="x531"]
-material = SubResource("m5")
+[sub_resource type="BoxMesh" id="x532"]
+material = SubResource("m529")
 size = Vector3(0.4, 1.0, 14.4)
 
-[sub_resource type="BoxShape3D" id="c532"]
+[sub_resource type="BoxMesh" id="x533"]
+material = SubResource("m529")
+size = Vector3(0.4, 2.5, 14.0)
+
+[sub_resource type="BoxShape3D" id="c534"]
+size = Vector3(0.4, 2.5, 14)
+
+[sub_resource type="BoxShape3D" id="c535"]
 size = Vector3(26, 0.5, 17)
 
 [node name="Room01Decor" type="Node3D"]
@@ -4233,23 +4253,36 @@ shape = SubResource("c526")
 
 [node name="Ceiling" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, -1, -1.225e-16, 0, 1.225e-16, -1, 1.5, 10, 0)
-mesh = SubResource("x529")
+mesh = SubResource("x530")
 cast_shadow = 0
 
 [node name="WallTop0" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 9.5, -7)
-mesh = SubResource("x530")
+mesh = SubResource("x531")
 cast_shadow = 1
 
 [node name="WallTop1" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 9.5, 0)
-mesh = SubResource("x531")
+mesh = SubResource("x532")
 cast_shadow = 1
 
 [node name="WallTop2" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9.5, 0)
-mesh = SubResource("x531")
+mesh = SubResource("x532")
 cast_shadow = 1
+
+[node name="PartitionTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8.75, 0)
+mesh = SubResource("x533")
+cast_shadow = 1
+
+[node name="PartitionTopBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8.75, 0)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="PartitionTopBody"]
+shape = SubResource("c534")
 
 [node name="CeilingStop" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 10.25, 0)
@@ -4257,10 +4290,10 @@ collision_layer = 4
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="CeilingStop"]
-shape = SubResource("c532")
+shape = SubResource("c535")
 
 [node name="ArmMargins" type="Node3D" parent="."]
-script = ExtResource("e16")
+script = ExtResource("e19")
 
 [node name="GiantBuffer" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.525, 4, -3.25)
