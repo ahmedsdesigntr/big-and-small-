@@ -37,7 +37,7 @@ Oyun içinde:
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
-| Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Çelik Eldivenler) | L2 / P: ışık kıvılcımı (Işık Asası) |
+| Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: 3 ağır savurma yumruk, sonra elleri enerjiyle dolar; 4. basış alkış dalgası (Çelik Eldivenler hasarı artırır) | L2 / P: ışık kıvılcımı (Işık Asası) |
 | Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
 | Kral'a kilitlen (yalnız İblis savaşında; kamera ona döner, saldırılar ona gider) | R3 / V | R3 / I |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
@@ -114,10 +114,13 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 | Kaya yumruk / 3. yumruk (L2) | 0 / 1 | 1 / 2 |
 | Lira ışık kıvılcımı (L2) | 0 | 2 |
 | Çelik Eldivenler (gizli parşömen 5) | 2 | 3 |
+| Kaya alkış dalgası (3 savuruştan sonra L2, 12 m ileri gider) | 3 | 4 |
+| Alkış dalgası, Çelik Eldivenlerle | 4 | 6 |
 | Işık Asası (gizli parşömen 6) | 2 | 3 |
 | Kaya Lira'yı kalbe fırlatır | | 3 |
 
    Işık Kalkanı: Lira kıvılcımını Kaya'ya atar, 8 saniye Kaya bir darbeye dayanır ve yumrukları +1 vurur.
+   Kaya'nın dövüşü: her savuruş sayılır (boşa gitse de). 3. savuruştan sonra elleri şok dalgasıyla dolar, 4 sn bekler; basılmazsa söner. Alkış dalgası önündeki ±50° yaydaki kristalleri ve kırılabilir parçaları da kırar. Animasyonlar `kaya.glb` içinde (`haymaker_R/L`, `charge`, `charged`, `clap`), efektler `scenes/parts/fx/kaya_power.gd`.
 3. **Son darbe:** Kalbi kırılan Kral diz çöker. Lira Kaya'nın omzuna çıkar (Üçgen), Kaya kalbin önüne yürür, ikisi birlikte **Üçgen**.
 
 **Tuş ipuçları:** Savaşta her oyuncunun ekranında, kalplerin üstünde, o an ne yapabileceği tuş simgeleriyle yazar (kalkan, kılıç, son darbe aşamasına göre değişir).

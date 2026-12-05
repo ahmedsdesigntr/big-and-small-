@@ -8,6 +8,8 @@ extends Node
 ##   press_button()  open_door()   one-shot, then back to normal
 ##   crouch(true/false)            hold the crouch pose
 ##   die()  revive()               dead pose stays until revive()
+##   play_move("haymaker_R")       a whole-body one-shot from the glb (Kaya: haymaker_R/L, charge, clap)
+##   charged = true                stands in the charged pose (power in his hands) instead of idle
 ## Test keys (debug_keys): B button, O door, C hold crouch, K die/revive, Shift run.
 
 const FADE := 0.15        ## seconds of blending between animations
@@ -42,6 +44,7 @@ var _last_flaps := 99
 var _flap_time := 0.0
 var _air_time := 0.0          ## seconds in the air; a real fall ends with the 'land' knee bend
 var _shift_speed := 0.0
+var charged := false          ## Kaya holds the power in his hands: charged_loop replaces idle
 
 
 func _ready() -> void:
@@ -60,6 +63,13 @@ func press_button() -> void:
 
 func open_door() -> void:
 	_start_one_shot("open_door")
+
+
+func play_move(key: String) -> void:
+	if _dead or not _names.has(key):
+		return
+	_one_shot = key
+	_play(key, true)
 
 
 func crouch(on: bool) -> void:
@@ -216,7 +226,7 @@ func _physics_process(delta: float) -> void:
 			_flap_time = 0.4
 		_last_flaps = flaps
 	_flap_time = maxf(_flap_time - delta, 0.0)
-	var want := "idle"
+	var want := "charged" if charged and _names.has("charged") else "idle"
 	if air:
 		if _flap_time > 0.0 and _names.has("flap"):
 			want = "flap"
