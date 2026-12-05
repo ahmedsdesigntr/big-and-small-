@@ -799,7 +799,19 @@ size = Vector3(24.4, 7.0, 0.4)
 material = SubResource("m30")
 size = Vector3(0.4, 7.0, 16.0)
 
-[sub_resource type="BoxMesh" id="x173"]
+[sub_resource type="BoxShape3D" id="c173"]
+size = Vector3(24.40, 7.00, 0.40)
+
+[sub_resource type="BoxShape3D" id="c174"]
+size = Vector3(0.40, 7.00, 16.00)
+
+[sub_resource type="BoxShape3D" id="c175"]
+size = Vector3(0.40, 7.00, 16.00)
+
+[sub_resource type="BoxShape3D" id="c176"]
+size = Vector3(24.40, 7.00, 0.40)
+
+[sub_resource type="BoxMesh" id="x177"]
 material = SubResource("m30")
 size = Vector3(24.4, 22.0, 0.4)
 
@@ -1910,11 +1922,31 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 18.5, -0.5)
 cast_shadow = 0
 mesh = SubResource("x172")
 
+[node name="UpperWallStops" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Back" type="CollisionShape3D" parent="UpperWallStops"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18.5, -8)
+shape = SubResource("c173")
+
+[node name="Left" type="CollisionShape3D" parent="UpperWallStops"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 18.5, -0.5)
+shape = SubResource("c174")
+
+[node name="Right" type="CollisionShape3D" parent="UpperWallStops"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 18.5, -0.5)
+shape = SubResource("c175")
+
+[node name="Front" type="CollisionShape3D" parent="UpperWallStops"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18.5, 7)
+shape = SubResource("c176")
+
 [node name="FrontWallInside" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11, 7)
 layers = 2
 cast_shadow = 0
-mesh = SubResource("x173")
+mesh = SubResource("x177")
 
 [node name="ArmMargins" type="Node3D" parent="."]
 script = ExtResource("e14")

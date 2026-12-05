@@ -405,9 +405,9 @@ height = 9.0
 
 [sub_resource type="CylinderMesh" id="x64"]
 material = SubResource("m4")
-top_radius = 0.07
-bottom_radius = 0.1
-height = 1.2
+top_radius = 0.06
+bottom_radius = 0.08
+height = 0.66
 
 [sub_resource type="BoxMesh" id="x65"]
 material = SubResource("m5")
@@ -422,7 +422,7 @@ size = Vector3(15.80, 0.10, 0.62)
 
 [sub_resource type="BoxMesh" id="x68"]
 material = SubResource("m5")
-size = Vector3(16.0, 0.2, 0.35)
+size = Vector3(16.0, 0.14, 0.22)
 
 [sub_resource type="BoxMesh" id="x69"]
 material = SubResource("m6")
@@ -1325,87 +1325,87 @@ transform = Transform3D(0.7431, -0.6691, 0, 0.6691, 0.7431, 0, 0, 0, 1, -4.9, 6.
 mesh = SubResource("x63")
 
 [node name="Baluster0" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.83, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.83, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.06, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.06, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster3" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.29, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.29, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster4" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.52, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.52, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster5" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster6" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.98, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.98, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster7" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.21, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.21, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster8" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.44, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.44, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster9" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.67, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.67, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster10" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster11" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.13, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.13, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster12" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster13" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.41, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.41, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster14" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.18, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.18, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster15" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster16" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.72, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.72, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster17" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.49, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.49, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster18" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.26, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.26, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster19" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.03, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.03, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="Baluster20" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 7.6, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 7.33, -4.08)
 mesh = SubResource("x64")
 
 [node name="LeverLedge" type="MeshInstance3D" parent="."]
@@ -1447,7 +1447,7 @@ collision_mask = 0
 shape = SubResource("c67")
 
 [node name="Handrail" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 8.25, -4.05)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 7.73, -4.1)
 mesh = SubResource("x68")
 cast_shadow = 1
 
