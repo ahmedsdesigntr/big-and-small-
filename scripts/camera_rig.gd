@@ -1,13 +1,19 @@
 extends Node3D
 ## One player's camera in split screen: sits behind the player, right stick turns it.
-## Stays inside the room: a SpringArm3D with a small sphere pulls the camera in front of any wall,
-## ceiling, furniture or the room's front wall (rooms 1-2 show it to the player cameras), so it never
-## looks through or out of something. Lira's camera also stops in front of Kaya when he stands in the
-## way; Kaya's camera ignores little Lira. When a room starts it picks the side with the most room
-## behind the player.
+## Stays inside the room: every frame a small sphere is cast from the player back to the camera, and
+## the camera stops in front of any wall, ceiling, furniture or the room's front wall (rooms 1-2 show it
+## to the player cameras), so it never looks through or out of something. Lira's camera also stops in
+## front of Kaya when he stands in the way; Kaya's camera ignores little Lira. Bars and cages (group
+## "camera_pass") never stop it. When a room starts it picks the side with the most room behind the player.
 ## When a wall squeezes it close, the camera rises and looks down over the player instead of sitting
 ## on their back; if it still ends up very close, the player's own model turns see-through.
 ## With the stick left alone for a moment while walking, it eases back behind the player.
+## No flicker at corners and furniture edges:
+##   - how much to tilt is measured along the player's own chosen angle, never along the tilted one,
+##     so tilting can't change its own reason to tilt (that loop made the camera shake);
+##   - the tilt moves at a steady speed;
+##   - the distance has a dead zone: it comes in at once only when something is clearly closer,
+##     and slides back out slowly only when the way is clearly free again.
 ## main.gd creates one rig per player and sets `target`.
 
 const TURN_SPEED := 2.6              ## radians per second at full stick
@@ -16,7 +22,7 @@ const PITCH_MAX := 0.2               ## looking slightly up
 const PITCH_DEFAULT := -0.42
 const PITCH_SQUEEZED := -1.3         ## how far it tips down when a wall pushes it in (almost overhead)
 const FOLLOW := 10.0                 ## how quickly the rig catches up with the player
-const PITCH_EASE := 4.0              ## how quickly the squeeze tilt comes and goes
+const TILT_SPEED := 1.2              ## share of the full squeeze tilt per second, both ways
 const DEADZONE := 0.2
 const WALL_MASK := 5                 ## layers 1 + 3: walls, ceilings, iron, furniture pull the camera in
 const CAMERA_RADIUS := 0.35          ## the camera's own size against walls, so the view never clips
@@ -24,8 +30,9 @@ const CAMERA_RADIUS := 0.35          ## the camera's own size against walls, so 
 const RECENTER_AFTER := 1.6          ## seconds of no stick before it eases behind a walking player
 const RECENTER_SPEED := 1.4          ## radians per second
 const FADE_RATIO := 0.3              ## closer than this share of its distance: the player turns see-through
-const EASE_OUT := 4.0                ## m/s: after a wall lets go the camera slides back out (in is instant),
-                                     ## so an arm grazing an edge (hit, miss, hit...) cannot flicker
+const EASE_OUT := 3.0                ## m/s: the camera slides back out this fast once the way is free
+const IN_SLACK := 0.08               ## metres: a wall must be this much closer before the camera jumps in
+const OUT_SLACK := 0.35              ## metres: the way must be this much freer before it slides back out
 ## Keyboard camera turn for testing without controllers: [left, right] per device.
 const TURN_KEYS := [[KEY_Z, KEY_X], [KEY_J, KEY_L]]
 
@@ -33,30 +40,24 @@ var target: CharacterBody3D
 var yaw := 0.0
 var pitch := PITCH_DEFAULT           ## what the player chose with the stick
 var camera: Camera3D
-var _arm: SpringArm3D
+var _ball := SphereShape3D.new()
+var _skip: Array[RID] = []
 var _tilt := 0.0                     ## 0..1, extra downward tilt while squeezed
 var _idle := 0.0
 var _faded := {}                     ## player -> whether their model is see-through now
-var _dist := 0.0                     ## the camera's distance behind the focus, smoothed outward
+var _dist := 0.0                     ## the camera's distance behind the focus, smoothed
 
 
 func _ready() -> void:
 	top_level = true
-	_arm = SpringArm3D.new()
-	_arm.spring_length = target.camera_distance
-	_arm.collision_mask = WALL_MASK
-	var ball := SphereShape3D.new()
-	ball.radius = clampf(target.focus_height * 0.5, 0.12, CAMERA_RADIUS)   # must not touch the floor at the start
-	_arm.shape = ball
-	_arm.margin = 0.05
-	for p in _ignored():
-		_arm.add_excluded_object(p.get_rid())
-	add_child(_arm)
+	_ball.radius = clampf(target.focus_height * 0.5, 0.12, CAMERA_RADIUS)   # must not touch the floor at the start
+	for n in _ignored():
+		_skip.append(n.get_rid())
 	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 70.0
 	camera.near = 0.05
-	add_child(camera)                # not under the arm: _process places it at the smoothed distance
+	add_child(camera)
 	yaw = _roomiest_yaw()
 	global_position = target.camera_focus()
 	_dist = target.camera_distance
@@ -76,18 +77,37 @@ func _process(delta: float) -> void:
 	pitch = clampf(pitch - stick.y * TURN_SPEED * delta, PITCH_MIN, PITCH_MAX)
 	_idle = 0.0 if stick != Vector2.ZERO else _idle + delta
 	_recenter(delta)
-
-	# How much a wall squeezes the arm: tip the camera down over the player instead.
-	var hit := _arm.get_hit_length()
-	_dist = hit if hit < _dist else move_toward(_dist, hit, EASE_OUT * delta)
-	camera.position = Vector3(0, 0, _dist)
-	var squeeze := 1.0 - clampf(_dist / target.camera_distance, 0.0, 1.0)
-	_tilt = lerpf(_tilt, squeeze, minf(PITCH_EASE * delta, 1.0))
-	var shown_pitch := lerpf(pitch, minf(pitch, PITCH_SQUEEZED), _tilt)
-	rotation = Vector3(shown_pitch, yaw, 0.0)
 	global_position = global_position.lerp(target.camera_focus(), minf(FOLLOW * delta, 1.0))
+
+	var full := float(target.camera_distance)
+	# 1. How squeezed is the player's own chosen angle? That decides the tilt (no feedback from the tilt).
+	var squeeze := 1.0 - _free(pitch, full) / full
+	_tilt = move_toward(_tilt, squeeze, TILT_SPEED * delta)
+	var shown_pitch := lerpf(pitch, minf(pitch, PITCH_SQUEEZED), _tilt)
+	# 2. How far can the camera sit along the angle it actually shows? Dead zone both ways.
+	var free := _free(shown_pitch, full)
+	if free < _dist - IN_SLACK:
+		_dist = free
+	elif free > _dist + OUT_SLACK:
+		_dist = move_toward(_dist, free, EASE_OUT * delta)
+	_dist = minf(_dist, free)   # never inside a wall, whatever the smoothing says
+	rotation = Vector3(shown_pitch, yaw, 0.0)
+	camera.position = Vector3(0, 0, _dist)
 	target.view_yaw = yaw
-	_fade(target, _dist < target.camera_distance * FADE_RATIO)
+	_fade(target, _dist < full * FADE_RATIO)
+
+
+## Free distance behind the focus at this pitch: a sphere the camera's size is cast back from the focus.
+func _free(at_pitch: float, length: float) -> float:
+	var back := Basis.from_euler(Vector3(at_pitch, yaw, 0.0)) * Vector3.BACK
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _ball
+	q.transform = Transform3D(Basis(), global_position)
+	q.motion = back * length
+	q.collision_mask = WALL_MASK
+	q.exclude = _skip
+	var hit := get_world_3d().direct_space_state.cast_motion(q)
+	return length * hit[0]
 
 
 ## Walking with the stick left alone: ease behind the player (not when they walk toward the camera).
