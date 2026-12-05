@@ -13,7 +13,8 @@ const TEXTS := {
 Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırhı çatlar.",
 		"title": "Dev ve Peri",
 		"spirit_time": "RUH",
-		"close_hint": "[X / R3] kapat",
+		"close_hint": "[H / R3] kapat",
+		"hold_restart": "Odayı baştan başlatmak için touchpad'i basılı tut…",
 		"start": "Başla",
 		"levels": "Bölüm seç",
 		"characters": "Karakter seçimi",
@@ -32,6 +33,9 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 		"split_on": "Ekran: Bölünmüş",
 		"split_off": "Ekran: Tek",
 		"motion_on": "Hareket efektleri: Açık",
+		"full_on": "Tam ekran: Açık",
+		"full_off": "Tam ekran: Kapalı",
+		"continue": "Devam et (Oda %d)",
 		"door_stuck": "Kapı kıpırdamadı… Aşağıda bir şey eksik.",
 		"door_needs_more": "Kol çekildi ama kapı kıpırdamadı… Bir ağırlık daha gerekiyor.",
 		"boss_shield": "Dört kristal Kral'ın kalkanını besliyor! Amber dev kristallerini Kaya, mavi peri kristallerini Lira kırar. Gölgelere dikkat!",
@@ -108,7 +112,8 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 The Kings' secret is out: when giant and fairy stand together, the Demon's armour cracks.",
 		"title": "Giant & Fairy",
 		"spirit_time": "SPIRIT",
-		"close_hint": "[X / R3] close",
+		"close_hint": "[H / R3] close",
+		"hold_restart": "Keep holding the touchpad to restart the room…",
 		"start": "Start",
 		"levels": "Choose room",
 		"characters": "Characters",
@@ -127,6 +132,9 @@ The Kings' secret is out: when giant and fairy stand together, the Demon's armou
 		"split_on": "Screen: Split",
 		"split_off": "Screen: Shared",
 		"motion_on": "Motion effects: On",
+		"full_on": "Full screen: On",
+		"full_off": "Full screen: Off",
+		"continue": "Continue (Room %d)",
 		"door_stuck": "The door won't move… something is missing downstairs.",
 		"door_needs_more": "The lever moved, the door didn't… it needs more weight.",
 		"boss_shield": "Four crystals feed the King's shield! Kaya breaks the amber giant's crystals, Lira the blue fairy crystals. Watch the shadows!",
@@ -206,11 +214,19 @@ var music_volume := 0.7    ## 0..1, the Music bus under the main volume
 var swapped := false       ## true: player 1 (controller 1) plays Lira, player 2 plays Kaya
 var split_screen := true
 var reduce_motion := false  ## true: menus skip the floating logo, sparkles and fades
+## Full screen: on by default in an exported game, off when run from the editor (F11 switches).
+var fullscreen := not OS.has_feature("editor")
+## Where the last game got to (main.gd saves it on every room): -1 = nothing to continue.
+var progress_room := -1
+var progress_pages: Array = []
+var progress_choice := ""
 var persist := true        ## tests turn this off so they never touch the real settings file
 
 
 func _ready() -> void:
 	_controller_confirms_menus()
+	if "--script" in OS.get_cmdline_args() or "-s" in OS.get_cmdline_args():
+		persist = false   # test runs (godot --script tests/...) never touch the real settings or progress
 	var cfg := ConfigFile.new()
 	if cfg.load(PATH) == OK:
 		language = cfg.get_value("game", "language", language)
@@ -220,9 +236,14 @@ func _ready() -> void:
 		swapped = cfg.get_value("game", "swapped", swapped)
 		split_screen = cfg.get_value("game", "split_screen", split_screen)
 		reduce_motion = cfg.get_value("game", "reduce_motion", reduce_motion)
+		fullscreen = cfg.get_value("game", "fullscreen", fullscreen)
+		progress_room = cfg.get_value("progress", "room", -1)
+		progress_pages = cfg.get_value("progress", "pages", [])
+		progress_choice = cfg.get_value("progress", "choice", "")
 	if language not in LANGUAGES:
 		language = "tr"
 	_apply_sound()
+	_apply_window()
 
 
 ## Godot's built-in "ui_accept" only lists Enter / Space, so Cross (and Xbox A) did nothing in
@@ -283,6 +304,33 @@ func toggle_motion() -> void:
 	_save()
 
 
+func toggle_fullscreen() -> void:
+	fullscreen = not fullscreen
+	_apply_window()
+	_save()
+
+
+func _apply_window() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## Saves how far the players got, so the menu can offer "Continue".
+func save_progress(room: int, pages: Array, choice: String) -> void:
+	progress_room = room
+	progress_pages = pages.duplicate()
+	progress_choice = choice
+	_save()
+
+
+func clear_progress() -> void:
+	progress_room = -1
+	progress_pages = []
+	progress_choice = ""
+	_save()
+
+
 func _apply_sound() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	AudioServer.set_bus_mute(0, muted)
@@ -303,4 +351,8 @@ func _save() -> void:
 	cfg.set_value("game", "swapped", swapped)
 	cfg.set_value("game", "split_screen", split_screen)
 	cfg.set_value("game", "reduce_motion", reduce_motion)
+	cfg.set_value("game", "fullscreen", fullscreen)
+	cfg.set_value("progress", "room", progress_room)
+	cfg.set_value("progress", "pages", progress_pages)
+	cfg.set_value("progress", "choice", progress_choice)
 	cfg.save(PATH)
