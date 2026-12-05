@@ -1,38 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/parts/demon.gd" id="1_s"]
-
-[sub_resource type="StandardMaterial3D" id="body"]
-albedo_color = Color(0.45, 0.05, 0.06, 1)
-emission_enabled = true
-emission = Color(0.6, 0.05, 0.02, 1)
-emission_energy_multiplier = 0.4
-
-[sub_resource type="StandardMaterial3D" id="horn"]
-albedo_color = Color(0.15, 0.12, 0.1, 1)
-
-[sub_resource type="StandardMaterial3D" id="eye"]
-albedo_color = Color(1, 0.85, 0.2, 1)
-emission_enabled = true
-emission = Color(1, 0.7, 0.1, 1)
-emission_energy_multiplier = 4.0
-
-[sub_resource type="BoxMesh" id="M_body"]
-size = Vector3(3, 6, 2.6)
-
-[sub_resource type="CylinderMesh" id="M_horn"]
-material = SubResource("horn")
-top_radius = 0.0
-bottom_radius = 0.35
-height = 1.6
-
-[sub_resource type="SphereMesh" id="M_eye"]
-material = SubResource("eye")
-radius = 0.22
-height = 0.44
+[ext_resource type="PackedScene" path="res://scenes/parts/wraith_king.glb" id="2_model"]
 
 [sub_resource type="BoxShape3D" id="S_body"]
-size = Vector3(3, 7, 2.6)
+size = Vector3(3.4, 20, 3.2)
 
 [node name="Demon" type="AnimatableBody3D"]
 collision_layer = 1
@@ -41,26 +13,11 @@ sync_to_physics = false
 script = ExtResource("1_s")
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
 shape = SubResource("S_body")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-material_override = SubResource("body")
-mesh = SubResource("M_body")
+; 20 m tall = five Kayas (Kaya is about 4 m). The model is 5.16 units tall (feet 0.05 below its origin), so scale 3.88.
+[node name="Body" type="Node3D" parent="."]
 
-[node name="HornL" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(0.94, -0.34, 0, 0.34, 0.94, 0, 0, 0, 1, -1.0, 3.6, 0)
-mesh = SubResource("M_horn")
-
-[node name="HornR" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(0.94, 0.34, 0, -0.34, 0.94, 0, 0, 0, 1, 1.0, 3.6, 0)
-mesh = SubResource("M_horn")
-
-[node name="EyeL" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.9, 1.32)
-mesh = SubResource("M_eye")
-
-[node name="EyeR" type="MeshInstance3D" parent="Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.9, 1.32)
-mesh = SubResource("M_eye")
+[node name="Model" parent="Body" instance=ExtResource("2_model")]
+transform = Transform3D(3.88, 0, 0, 0, 3.88, 0, 0, 0, 3.88, 0, 0.2, 0)
