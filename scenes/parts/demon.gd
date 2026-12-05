@@ -532,6 +532,7 @@ func _final_strike() -> void:
 	Sound.play("final_blow")
 	_flash(Color(1, 1, 1))
 	_heart.visible = false
+	get_tree().call_group("polish", "final_blow")   # scripts/polish.gd: slow motion, flash, cameras close in
 	await _fade(1.0, 1.5)
 	collision_layer = 0
 	defeated.emit()

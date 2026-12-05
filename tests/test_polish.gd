@@ -27,8 +27,8 @@ func _initialize() -> void:
 	main.start_game(0)
 	await _frames(2)
 	_check("a new room starts black", polish._fade.color.a > 0.8)
-	await _seconds(2.5)   # the first room load is slow headless
-	_check("then fades in (%.2f)" % polish._fade.color.a, polish._fade.color.a < 0.5)   # headless frames run slow; windowed it is 0.6 s
+	await _until(func(): return polish._fade.color.a < 0.05, 8.0)   # headless frames run slow; windowed it is 0.6 s
+	_check("then fades in (%.2f)" % polish._fade.color.a, polish._fade.color.a < 0.05)
 	_check("room 1's floor is wood (plain steps)", root.get_node("Sound").surface == "")
 
 	# graphics: Low turns the heavy effects off, High brings back what the room had
@@ -121,6 +121,45 @@ func _initialize() -> void:
 			var texts: Array = layer.find_children("*", "Label", true, false).map(func(l): return l.text)
 			shown = texts.has(polish.t("deaths") % 3)
 	_check("the end screen shows the falls", shown)
+	var badge_texts := []
+	for layer in polish.get_children():
+		if layer is CanvasLayer and layer.layer == 4:
+			badge_texts = layer.find_children("*", "Label", true, false).map(func(l): return l.text)
+	_check("the end screen shows the badges", badge_texts.has(polish.t("badges")) and badge_texts.has(polish.t("badge_pages")))
+	polish.deaths = 0
+	main.pages.assign([1, 2, 3, 4, 5, 6])
+	main.story_choice = "fight"
+	polish.play_time = 400.0
+	_check("all four badges earned on a perfect run", polish.badges().all(func(b): return b[1]))
+	polish.deaths = 2
+	main.story_choice = "weapons"
+	_check("falls and the weapons road leave those badges dim",
+			not polish.badges()[0][1] and not polish.badges()[3][1] and polish.badges()[2][1])
+
+	# a room's title card: on a new room, not again when the same room restarts
+	main.start_game(1)
+	await _until(func(): return polish._card.modulate.a > 0.9, 8.0)
+	_check("a new room shows its title card", polish._card.modulate.a > 0.5 and polish._card_title.text != "")
+	await _until(func(): return polish._card.modulate.a < 0.01, 15.0)
+	main.restart_room()
+	await _seconds(1.2)
+	_check("a restart of the same room shows no card", polish._card.modulate.a < 0.1)
+
+	# F3: the frame counter
+	var f3 := InputEventKey.new()
+	f3.physical_keycode = KEY_F3
+	f3.pressed = true
+	Input.parse_input_event(f3)
+	await _frames(3)
+	_check("F3 shows the frame counter", polish._fps.visible and polish._fps.text.ends_with("FPS"))
+
+	# the final blow: slow motion, then full speed again
+	polish.final_blow()
+	await _frames(2)
+	_check("final blow: slow motion", Engine.time_scale < 0.5)
+	_check("final blow: a white flash", polish._white.color.a > 0.3)
+	await _seconds(polish.SLOW_MO_TIME + 0.8)
+	_check("then full speed again", is_equal_approx(Engine.time_scale, 1.0))
 
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
@@ -139,3 +178,10 @@ func _frames(n: int) -> void:
 
 func _seconds(s: float) -> void:
 	await create_timer(s, true, false, true).timeout
+
+
+## Waits until `cond` is true, at most `limit` real seconds.
+func _until(cond: Callable, limit: float) -> void:
+	var start := Time.get_ticks_msec()
+	while not cond.call() and Time.get_ticks_msec() - start < limit * 1000.0:
+		await process_frame

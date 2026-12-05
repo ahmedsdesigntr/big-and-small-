@@ -9,6 +9,11 @@ extends Node
 ##   - graphics: fullscreen and High / Low quality (Low: no volumetric fog / AO, lower 3D resolution);
 ##     saved in user://graphics.cfg. F11 = fullscreen.
 ##   - presenter key for showing the game: F9 = this room is done, on to the next one
+##   - F3: frames per second on screen; when the game runs slowly for a few seconds on High it goes to Low
+##     by itself (once, and never after the players chose the quality themselves)
+##   - the final blow: slow motion, a white flash, the cameras close in (demon.gd calls final_blow)
+##   - a title card as each new room fades in: its name and one line of the story
+##   - badges on the end screen: no falls, under 10 minutes, all six pages, the hard road
 ## Texts here are its own (TR / EN, Settings.language) so the shared settings file stays as it is.
 
 const FADE_IN := 0.6
@@ -21,6 +26,12 @@ const LOW_3D_SCALE := 0.7        ## Low quality renders 3D at this share of the 
 const SURFACES := ["", "", "stone", "grass", "stone", "", "marble"]
 const KAYA_COLOR := Color("#ffd27a")
 const LIRA_COLOR := Color("#8eeaff")
+const AUTO_LOW_FPS := 35         ## below this many frames per second...
+const AUTO_LOW_AFTER := 4.0      ## ...for this many seconds of play, High goes to Low by itself
+const SLOW_MO := 0.2             ## the final blow: game speed
+const SLOW_MO_TIME := 1.8        ## real seconds of slow motion
+const CARD_HOLD := 2.4           ## real seconds a room's title card stays
+const FAST_RUN := 600.0          ## seconds: the "under 10 minutes" badge
 
 const TEXTS := {
 	"tr": {
@@ -30,6 +41,19 @@ const TEXTS := {
 		"journey": "Yolculuğunuz", "time": "Süre: %s", "deaths": "Düşüşler: %d", "pages": "Bulunan sayfalar: %d / 6",
 		"choice_fight": "Seçim: doğrudan İblis'e", "choice_weapons": "Seçim: önce efsanevi silahlar",
 		"together": "Dev ve Peri. Birlikte.",
+		"fps_low": "Oyun akıcı olsun diye grafik Düşük'e alındı (Ayarlar'dan değiştirilebilir).",
+		"badges": "Rozetler",
+		"badge_no_falls": "Hiç düşmeden", "badge_fast": "10 dakikanın altında",
+		"badge_pages": "Altı sayfanın hepsi", "badge_hard": "Zor yolu seçtiniz",
+		"room_lines": [
+			"Kilitli bir kapının ardında, iki düşman ilk kez aynı odada.",
+			"Kütüphane, kralların unuttuğunu hatırlar.",
+			"Yağmur, eski bir savaşın izlerini yıkıyor.",
+			"Bir zamanlar devler ve periler burada yan yana çiçek ekerdi.",
+			"Demir, perinin büyüsüne direnir. Devin gücüne değil.",
+			"Mavren'in sırları tozlu rafların arasında bekliyor.",
+			"Son vals. İblis bekliyor.",
+		],
 	},
 	"en": {
 		"continue": "Continue",
@@ -38,6 +62,19 @@ const TEXTS := {
 		"journey": "Your journey", "time": "Time: %s", "deaths": "Falls: %d", "pages": "Pages found: %d / 6",
 		"choice_fight": "Choice: straight to the Demon", "choice_weapons": "Choice: the legendary weapons first",
 		"together": "A Giant and a Fairy. Together.",
+		"fps_low": "Graphics set to Low so the game runs smoothly (you can change it in Settings).",
+		"badges": "Badges",
+		"badge_no_falls": "Not a single fall", "badge_fast": "Under 10 minutes",
+		"badge_pages": "All six pages", "badge_hard": "You chose the hard road",
+		"room_lines": [
+			"Behind a locked door, two enemies share a room for the first time.",
+			"The library remembers what the kings forgot.",
+			"The rain washes over the scars of an old war.",
+			"Giants and fairies once planted flowers here, side by side.",
+			"Iron resists a fairy's magic. Not a giant's strength.",
+			"Mavren's secrets wait between the dusty shelves.",
+			"The last waltz. The Demon is waiting.",
+		],
 	},
 }
 ## Lines during play: event -> [who speaks, [early TR, early EN], [late TR, late EN]].
@@ -67,6 +104,15 @@ var _quip: Label
 var _quip_left := 0.0
 var _quip_last := {}              ## event -> time it was last said
 var _stop_left := 0.0
+var _fps: Label                   ## F3
+var _slow_for := 0.0              ## seconds the game has been running below AUTO_LOW_FPS
+var _auto_low_done := false
+var _quality_chosen := false      ## the players set the quality themselves: no automatic change
+var _white: ColorRect             ## the final blow's flash
+var _card: PanelContainer          ## a room's title card
+var _card_title: Label
+var _card_line: Label
+var _card_room := -1              ## the room whose card was shown last (no card again on a restart)
 
 
 func _ready() -> void:
@@ -104,6 +150,19 @@ func _ready() -> void:
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_fade)
+	_white = ColorRect.new()
+	_white.color = Color(1, 1, 1, 0)
+	_white.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_white)
+	_make_card()
+	_fps = Label.new()
+	_fps.position = Vector2(12, 8)
+	_fps.add_theme_font_size_override("font_size", 22)
+	_fps.add_theme_color_override("font_outline_color", Color.BLACK)
+	_fps.add_theme_constant_override("outline_size", 6)
+	_fps.visible = false
+	_layer.add_child(_fps)
 	_load_graphics()
 
 
@@ -111,9 +170,19 @@ func t(key: String) -> String:
 	return TEXTS[Settings.language if Settings.language in TEXTS else "en"].get(key, key)
 
 
+## A text list (room_lines) in the menu's language.
+func t_list(key: String) -> Array:
+	return TEXTS[Settings.language if Settings.language in TEXTS else "en"].get(key, [])
+
+
 func _process(delta: float) -> void:
+	var fps := Engine.get_frames_per_second()
+	if _fps.visible:
+		_fps.text = "%d FPS" % fps
+		_fps.add_theme_color_override("font_color", Color.LIGHT_GREEN if fps >= 50 else (Color.YELLOW if fps >= AUTO_LOW_FPS else Color.TOMATO))
 	if main and main.room and not get_tree().paused and not main.cinematic:
 		play_time += delta
+		_watch_speed(fps, delta)
 	if _quip_left > 0.0:
 		_quip_left -= delta
 		_quip.modulate.a = clampf(_quip_left / 0.4, 0.0, 1.0)
@@ -129,6 +198,9 @@ func room_loaded() -> void:
 	Sound.surface = SURFACES[main.room_index] if main.room_index < SURFACES.size() else ""
 	apply_quality()
 	preload("res://scripts/progress.gd").save(main)
+	if main.room_index != _card_room:   # a new room (not a restart of the same one): its title card
+		_card_room = main.room_index
+		_show_card(main.room_index)
 
 
 ## Before the next room: the screen goes black (main waits out the same time it always did).
@@ -139,6 +211,7 @@ func fade_out() -> void:
 func new_run() -> void:
 	deaths = 0
 	play_time = 0.0
+	_card_room = -1   # the first room of a run always gets its card
 
 
 func player_died() -> void:
@@ -212,6 +285,10 @@ func end_screen() -> void:
 		[t("pages") % main.pages.size(), 38, Color("#f4e9d2")]]
 	if main.story_choice != "":
 		rows.append([t("choice_" + main.story_choice), 38, Color("#f4e9d2")])
+	# badges: the earned ones shine gold, the others stay dim (something to come back for)
+	rows.append([t("badges"), 40, Color("#ffe2a0")])
+	for b in badges():
+		rows.append([t(b[0]), 32, Color("#ffd27a") if b[1] else Color(0.6, 0.56, 0.68, 0.45)])
 	rows.append([t("together"), 44, Color("#8eeaff")])
 	for i in rows.size():
 		var l := Label.new()
@@ -241,6 +318,7 @@ func toggle_fullscreen() -> void:
 
 
 func toggle_quality() -> void:
+	_quality_chosen = true   # the players decided: no automatic change any more
 	quality = "low" if quality == "high" else "high"
 	apply_quality()
 	_save_graphics()
@@ -300,9 +378,121 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.physical_keycode == KEY_F11:
 		toggle_fullscreen()
 		get_viewport().set_input_as_handled()
+	elif event.physical_keycode == KEY_F3:
+		_fps.visible = not _fps.visible
+		get_viewport().set_input_as_handled()
 	elif event.physical_keycode == KEY_F9 and main and main.room and not main.cinematic and not get_tree().paused:
 		get_viewport().set_input_as_handled()
 		main._on_room_done()   # presenting the game: this room counts as done
+
+
+## The end screen's badges: [text key, earned].
+func badges() -> Array:
+	return [
+		["badge_no_falls", deaths == 0],
+		["badge_fast", play_time < FAST_RUN],
+		["badge_pages", main.pages.size() >= 6],
+		["badge_hard", main.story_choice == "fight"],   # page 4's red door: the Demon without the legendary weapons
+	]
+
+
+# ---------------------------------------------------------------- speed check (F3, automatic Low)
+
+## On High, a few seconds below AUTO_LOW_FPS switch the game to Low, once, and say so. Never after the
+## players picked the quality themselves, never headless (tests).
+func _watch_speed(fps: float, delta: float) -> void:
+	if quality != "high" or _auto_low_done or _quality_chosen or DisplayServer.get_name() == "headless":
+		return
+	_slow_for = _slow_for + delta if fps > 0 and fps < AUTO_LOW_FPS else maxf(_slow_for - delta, 0.0)
+	if _slow_for >= AUTO_LOW_AFTER:
+		_auto_low_done = true
+		quality = "low"
+		apply_quality()
+		_save_graphics()
+		main.show_card(t("fps_low"))
+
+
+# ---------------------------------------------------------------- the final blow
+
+## The Demon's final strike (demon.gd): the world slows down, a white flash, both cameras close in;
+## then the game runs on at full speed into the ending.
+func final_blow() -> void:
+	_stop_left = 99.0   # no hit-stop in the middle of it
+	_white.color.a = 0.9
+	var flash := create_tween().set_ignore_time_scale(true)
+	flash.tween_property(_white, "color:a", 0.0, 0.7)
+	Engine.time_scale = SLOW_MO
+	var cams: Array[Camera3D] = []
+	for rig in get_tree().get_nodes_in_group("camera_rigs"):
+		if rig.camera:
+			cams.append(rig.camera)
+	for c in cams:
+		var zoom := create_tween().set_ignore_time_scale(true)
+		zoom.tween_property(c, "fov", c.fov * 0.72, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		zoom.tween_interval(SLOW_MO_TIME - 0.8)
+		zoom.tween_property(c, "fov", c.fov, 0.6).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(SLOW_MO_TIME, true, false, true).timeout
+	var back := create_tween().set_ignore_time_scale(true)
+	back.tween_property(Engine, "time_scale", 1.0, 0.4)
+	await back.finished
+	Engine.time_scale = 1.0
+	_stop_left = 0.0
+
+
+# ---------------------------------------------------------------- a room's title card
+
+func _make_card() -> void:
+	_card = PanelContainer.new()
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(0.02, 0.015, 0.035, 0.6)
+	panel.set_corner_radius_all(16)
+	panel.content_margin_left = 40
+	panel.content_margin_right = 40
+	panel.content_margin_top = 14
+	panel.content_margin_bottom = 18
+	_card.add_theme_stylebox_override("panel", panel)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(rows)
+	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_card.offset_top = -180
+
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.modulate.a = 0.0
+	var font := load("res://ui/fonts/EBGaramond.ttf") as Font
+	_card_title = Label.new()
+	_card_line = Label.new()
+	for l in [_card_title, _card_line]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+		l.add_theme_constant_override("outline_size", 10)
+		if font:
+			l.add_theme_font_override("font", font)
+		rows.add_child(l)
+	_card_title.add_theme_font_size_override("font_size", 64)
+	_card_title.add_theme_color_override("font_color", Color("#ffe2a0"))
+	_card_line.add_theme_font_size_override("font_size", 30)
+	_card_line.add_theme_color_override("font_color", Color("#f4e9d2"))
+	_layer.add_child(_card)
+
+
+## The room's name and one line of the story, over the fade-in; it leaves by itself.
+func _show_card(index: int) -> void:
+	var names: Array = Settings.t("room_names")
+	var lines := t_list("room_lines")
+	if index >= names.size():
+		return
+	_card_title.text = names[index]
+	_card_line.text = lines[index] if index < lines.size() else ""
+	_card.modulate.a = 0.0
+	var tw := create_tween().set_ignore_time_scale(true)
+	tw.tween_property(_card, "modulate:a", 1.0, 0.5).set_delay(0.2)
+	tw.tween_interval(CARD_HOLD)
+	tw.tween_property(_card, "modulate:a", 0.0, 0.7)
 
 
 ## A soft red edge, clear in the middle.
