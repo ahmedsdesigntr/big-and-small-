@@ -119,6 +119,10 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
    Işık Kalkanı: Lira kıvılcımını Kaya'ya atar, 8 saniye Kaya bir darbeye dayanır ve yumrukları +1 vurur.
 3. **Son darbe:** Kalbi kırılan Kral diz çöker. Lira Kaya'nın omzuna çıkar (Üçgen), Kaya kalbin önüne yürür, ikisi birlikte **Üçgen**.
 
+**Kalpler:** Savaşta Kaya'nın 6, Lira'nın 4 kalbi var (her oyuncunun ekranının sol altında). Şok dalgası ve kılıcın indiği yer 2, bıçağın altında kalmak 3 kalp götürür; vurulan geri fırlar ve bir an yanıp söner. Kalpler bitince o aşama baştan başlar, kalpler dolar.
+
+**Kılıç:** Saplanan kılıcın üstünde bir çubuk Kral'ın onu ne zaman çekeceğini gösterir ("Daire: TUT!"). Kaya tutarken Kral kılıcı çekiştirir; süre dolunca söküp alır, Kaya geri fırlar, bıçaktaki Lira havaya fırlar.
+
 **Kralların Sırrı:** Altı parşömen parçasının hepsi (4 sayfa + 2 gizli parşömen) toplandıysa, öfke evresinde Kaya ve Lira birbirine 11 m'den yakın durdukça Kral'ın zırhı parlayan çatlaklarla yarılır ve her vuruş +1 hasar verir.
 
 **Çıkış hareketleri** (iki oyuncu çıkışta Üçgen'e basınca) dostluk büyüdükçe ısınır: 1–2. odada soğuk bir baş sallama, 3–5. odada yumruk tokuşturma, 6–7. odada çak bir beşlik (Kaya eğilir, Lira zıplar).
