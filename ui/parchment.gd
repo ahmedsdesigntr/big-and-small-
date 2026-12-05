@@ -153,7 +153,7 @@ func _big_rect() -> Rect2:
 
 ## The same parchment, larger, for the moment one piece is shown: that piece is centred on the screen.
 func _piece_rect_big(i: int) -> Rect2:
-	var w := minf(size.x * 0.6, size.y * 0.75 * 1.5)
+	var w := minf(size.x * 0.33, size.y * 0.45 * 1.5)
 	var sz := Vector2(w, w / 1.5)
 	var cell := Vector2((i % 3 + 0.5) / 3.0, (i / 3 + 0.5) / 2.0)           # where the piece sits in the whole
 	return Rect2(size * 0.5 - cell * sz, sz)
@@ -233,7 +233,7 @@ func _fly_in(i: int) -> void:
 	t.tween_property(glow, "modulate:a", 0.55, 0.4)
 	await t.finished
 	_skip = false
-	var hold := 1.4
+	var hold := 1.0
 	while hold > 0.0 and not _skip:
 		await get_tree().process_frame
 		hold -= get_process_delta_time()
