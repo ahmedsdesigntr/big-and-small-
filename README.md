@@ -89,6 +89,8 @@ Sinematik bitince parşömen parçası gelir. Atla: Options / Esc (4. sayfada se
 
 **4. sayfa ve iki kapı:** Mavren karanlıkta **ışıktan bir figür** olarak belirir ve hemen kahramanlarla konuşur; o anlatırken anıları ışıkla çevresinde belirir (annesi ve babası altın, Büyücüler mavi, iki halk yan yana). İblis'in adı geçince arkasında kırmızı ışıkla İblis, öldürülen krallar ve savaş belirir. Silahlar ve seçim yine eski sayfada anlatılır (çelik eldivenler, ışık asası, iki gizli parşömen). Sonra sayfa yanar ve bahçede, mezarların iki yanında **iki kapı yerden yükselir** (`scenes/story/story_doors.gd`): **kırmızı kapı "İBLİS"** → seradan doğrudan balo salonuna (oda 7); **altın kapı "EFSANEVİ SİLAHLAR"** (odanın kendi çıkışı) → önce demir galeri (oda 5) ve çalışma odası (oda 6), sonra balo salonu. Kapı da bir çıkıştır: ikiniz kapının ışıklı zeminine durup birlikte Üçgen'e basarsınız. Oda baştan başlarsa kapılar zaten oradadır.
 
+**5. parşömen (çelik eldivenler):** kısa bir sahne. Parşömen kendi kendine yazar: *"Bir devin gururu… yumruklarıdır."* (Mavren'in sesi, `S5_A`), alevli iki yumruk çizimi belirir ve tutuşur. Sonra demir galeride Kaya parşömeni elinde tutar; parşömen yanar, eski Dev Kralı'nın çelik eldivenleri (`hand_weapon.gd` modeli) önünde belirir, yumruklarına uçar ve Kaya bir kez vurur. Toplam ~10 sn; Esc/Options ile geçilir (geçilse de eldivenler verilir).
+
 | Gizli parşömen | Oda | Ne veriyor |
 | --- | --- | --- |
 | 5 | Demir galeri | **Çelik Eldivenler** (eski Dev Kralı'nın): Kaya çelik yumruk atar (yakın dövüş). İblis'in zayıf noktası: daha uzun sersem kalır |

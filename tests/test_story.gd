@@ -102,6 +102,19 @@ func _initialize() -> void:
 	_check("weapons: from the greenhouse to the iron gallery", main.room_index == 4)
 	_check("the iron gallery's scroll is a secret scroll", main.room.get_node("Page").number == 5)
 
+	# Scroll 5: a short scroll scene, then the scroll turns into the steel gloves in Kaya's hand.
+	var kaya = main.room.get_node("Kaya")
+	_check("no gloves before the scroll", kaya.ability == "")
+	await _take_page()
+	_check("scroll 5: its scene starts", main.cinematic != null and main.cinematic.number == 5)
+	var short := await _until_reaction(20.0)
+	_check("then Kaya holds it in the room", main.cinematic != null and kaya.find_child("HeldPage", true, false) != null)
+	short += await _until_done(20.0)
+	_check("scroll 5 is short and ends by itself (%.1f s)" % short, main.cinematic == null and short < 14.0)
+	_check("the scroll became the steel gloves on his fists", kaya.ability == "punch" and kaya.equipped and kaya.get("_weapon") != null)
+	_check("no floating gloves left behind", main.room.get_node_or_null("FloatingGloves") == null)
+	_check("the card says what they do", "Çelik Eldivenler" in main.card_text())
+
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 

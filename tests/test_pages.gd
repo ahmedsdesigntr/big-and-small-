@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_check("scroll 5: Kaya gets the Steel Gloves", kaya.ability == "punch" and kaya.equipped)
 	_check("the card says so", "Çelik Eldivenler" in main.card_text())
 	await _frames(2)
+	huds = main._huds.get_children().filter(func(n): return n.get_script() == load("res://ui/equip_hud.gd"))   # rebuilt after the scene
 	_check("the slot shows it", huds[0]._power.text == "Çelik Eldivenler")
 	main.load_room(5)
 	await _frames(20)
@@ -115,6 +116,11 @@ func _take_page(lira: Node3D) -> void:
 	lira.global_position = page.global_position + Vector3(0, 0.2, 0.8)
 	await _frames(3)   # the page's zone notices her on the next physics step
 	page.try_use(lira)
+	for i in 6:   # scroll 5 plays its short scene (test_story.gd); end it here
+		await _frames(2)
+		while main.cinematic:
+			main.cinematic.end()
+			await _frames(3)
 
 
 func _pad_button(button: JoyButton, device: int) -> void:

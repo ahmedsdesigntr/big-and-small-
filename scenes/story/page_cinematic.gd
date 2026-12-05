@@ -43,6 +43,9 @@ const PAGES := {
 		"caption": ["Güllerin altında iki mezar: Mavren'in anne babası, bir dev ve bir peri.",
 				"Two graves under the roses: Mavren's parents, a giant and a fairy."],
 		"cells": ["graves", "demon", "scrolls"]},
+	5: {"title": ["Çelik Eldivenler", "Steel Gloves"],
+		"caption": ["Dev Kralı'nın mührüyle kapalı gizli bir parşömen.", "A secret scroll sealed with the Giant King's seal."],
+		"cells": ["fists"]},
 }
 ## Mavren's lines [Turkish, English] (bbcode: the words that matter in red or gold).
 const LINES := {
@@ -70,6 +73,8 @@ const LINES := {
 			"I hid the old Giant King's [color=%s]steel gloves[/color] and the Fairy Queen's [color=%s]light wand[/color] in two secret scrolls, sealed with the kings' seals: one in the iron gallery, one in my study." % [GOLD, GOLD]],
 	"S4_D": ["İblis balo salonunda sizi bekliyor. Kendinize güveniyorsanız hemen gidin… yoksa önce efsanevi silahları bulun. [color=%s]Seçim sizin.[/color]" % RED,
 			"The Demon waits for you in the ballroom. If you trust yourselves, go now… or first find the legendary weapons. [color=%s]The choice is yours.[/color]" % RED],
+	"S5_A": ["Bir devin gururu… [color=%s]yumruklarıdır[/color]." % RED,
+			"A giant's pride… [color=%s]is his fists[/color]." % RED],
 }
 ## Ink appears with a ragged edge sweeping left to right, glowing like hot embers as it is drawn
 ## (and burns away the same way when progress goes back to 0).
@@ -173,6 +178,7 @@ func _run() -> void:
 		1: await _page_1()
 		2: await _page_2()
 		3: await _page_3()
+		5: await _page_5()
 		_: await _page_4()
 	if _done:
 		return
@@ -414,6 +420,58 @@ func _page_4() -> void:
 	_flare(2, Color(1.0, 0.82, 0.4))
 	if await _wait(choice_line - 7.15 + 0.5):
 		return
+
+
+## Secret scroll 5, the Steel Gloves: the scroll writes the old Giant King's words, then the fists catch fire.
+## Kept very short; Kaya then holds the scroll in the room and it turns into the gloves (page_reaction.gd).
+func _page_5() -> void:
+	_view(0, 1.06, 0.0)
+	_fade_to(0.0, 0.4)
+	_loop_play("drone_loop", -18.0)
+	_view(0, 1.0, 3.6)
+	_sfx("story_magic", -8.0)
+	if await _wait(0.2):
+		return
+	var words := _speak("S5_A", 0)
+	_ink_in(_cells[0].ink, 1.1)                # the fists, in ink, while he reads
+	if await _wait(1.45):                      # "…yumruklarıdır."
+		return
+	_sfx("intro_burn", -3.0)
+	_sfx("ground_slam", -10.0)
+	_flash(Color(1.0, 0.5, 0.12), 0.4, 0.35)
+	_shake(0.45, 18.0)
+	_fx.embers.emitting = true
+	_tint(Color(1.04, 0.95, 0.86), 0.5)
+	_vignette_to(0.55, 0.6)
+	_fire(0)
+	_focus(0, Vector2(0.5, 0.5), 1.12, 2.2)
+	if await _wait(words - 1.45 + 0.9):
+		return
+
+
+## The drawing in a cell catches fire: its lines glow orange over the ink and flicker.
+func _fire(cell: int) -> void:
+	var shader := Shader.new()
+	shader.code = LIGHT_SHADER
+	var ink: TextureRect = _cells[cell].ink
+	var fire := TextureRect.new()
+	fire.texture = ink.texture
+	fire.expand_mode = ink.expand_mode
+	fire.stretch_mode = ink.stretch_mode
+	fire.size = ink.size
+	fire.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	m.set_shader_parameter("tint", Color(1.0, 0.42, 0.08))
+	m.set_shader_parameter("noise_tex", _noise)
+	m.set_shader_parameter("progress", 0.0)
+	m.set_shader_parameter("strength", 0.7)
+	fire.material = m
+	ink.add_child(fire)                        # zooms with the drawing
+	create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("progress", v), 0.0, 1.0, 0.45)
+	var flicker := create_tween().set_loops(12).set_trans(Tween.TRANS_SINE)
+	flicker.tween_method(func(v: float) -> void: m.set_shader_parameter("strength", v), 0.7, 0.45, 0.12)
+	flicker.tween_method(func(v: float) -> void: m.set_shader_parameter("strength", v), 0.45, 0.75, 0.17)
 
 
 ## Page 4: the dark where Mavren appears (over the page, under the vignette and the particles).
@@ -1019,7 +1077,8 @@ func _build_page() -> void:
 		text.add_theme_constant_override("separation", 26)
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_page.add_child(text)
-		_page.add_child(_label("%s · %s" % [("Page %d/4" if en else "Sayfa %d/4") % number, data.title[en]],
+		var heading: String = (("Page %d/4" if en else "Sayfa %d/4") % number) if number <= 4 else ("Secret scroll" if en else "Gizli parşömen")
+		_page.add_child(_label("%s · %s" % [heading, data.title[en]],
 				origin + Vector2(750, 78), Vector2(610, 60), 34, 640, HORIZONTAL_ALIGNMENT_RIGHT))
 		_cells.append({"frame": frame, "ink": ink, "text": text, "rays": rays})
 	_page.add_child(_label(data.caption[en], Vector2(90, 74), Vector2(620, 80), 26, 420, HORIZONTAL_ALIGNMENT_LEFT, true))

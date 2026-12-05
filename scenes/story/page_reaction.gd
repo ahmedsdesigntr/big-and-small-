@@ -2,6 +2,8 @@ extends Node
 ## After a story page's cinematic: a short scene in the room itself. Kaya holds the torn page in his hand,
 ## Lira hovers over it, and they react. Then it fades back to the game.
 ##   page 1 (bedroom): a shock; she darts up to his face; both at once: "Bu… gerçek mi?"
+##   scroll 5 (iron gallery): the scroll in his hand burns into the old Giant King's steel gloves
+##     (scenes/parts/hand_weapon.gd), they fly onto his fists and he learns the steel punch.
 ## Kept short; pages whose reaction can be played instead of watched use scenes/story/page_banter.gd.
 ## main.gd starts it when the page cinematic ends (only pages listed in SCENES).
 ## The players are frozen meanwhile and stay where the scene put them. Skip: Options / Esc / Enter / Cross.
@@ -14,6 +16,7 @@ const SFX := "res://audio/sfx/%s.ogg"
 ## 180 = toward the open front); Lira hovers in front of him.
 const SCENES := {
 	1: {"kaya": Vector3(-2.0, 0, 3.0), "facing": 0.0},
+	5: {"kaya": Vector3(8.0, 0, -2.5), "facing": 180.0},
 }
 ## Subtitles: who, Turkish, English (the voice files have the same names).
 const LINES := {
@@ -38,10 +41,12 @@ var _kaya: CharacterBody3D
 var _lira: CharacterBody3D
 var _paper: Node3D
 var _glow: OmniLight3D
+var _sheet: Sprite3D          ## the page itself, in his hand
 var _voices: Array[AudioStreamPlayer] = []
 var _shake := 0.0
 var _hand := Vector3.ZERO
 var _head := Vector3.ZERO
+var _gloves: Node3D           ## scroll 5: the two gloves floating out of the burning scroll
 
 
 func _ready() -> void:
@@ -92,6 +97,130 @@ func _scene_1() -> bool:
 	var mid := (_head + face) * 0.5
 	_shot(mid + _local(4.4, 1.1, 2.6), mid + Vector3(0, -0.1, 0), mid + _local(3.8, 0.95, 2.2), 2.8, 42.0)   # both faces
 	return await _say(["R1_KAYA", "R1_LIRA"], "R1_KAYA", 0.2)
+
+
+## Scroll 5: the scroll glows and burns away in his hand; the steel gloves form out of the fire in front of
+## him, fly onto his fists, and he strikes once with them.
+func _scene_5() -> bool:
+	_sfx("story_magic", -2.0)
+	var paper := _sheet
+	var heat := create_tween().set_parallel()
+	if _glow:
+		heat.tween_property(_glow, "light_color", Color(1.0, 0.45, 0.12), 0.7)
+		heat.tween_property(_glow, "light_energy", 7.0, 0.7)
+	if paper:
+		heat.tween_property(paper, "modulate", Color(1.0, 0.55, 0.25), 0.7)
+	var sparks := _embers(_hand + _local(0, 0.25, 0.3))
+	var front := _hand + _local(0, 0.35, 1.0)        # where the gloves form: in front of his chest
+	_shot(front + _local(2.6, 1.0, 4.3), front, front + _local(2.2, 0.9, 3.7), 1.5, 44.0)
+	if await _wait(0.75):
+		return true
+	# The scroll burns away; the gloves form out of the fire.
+	_sfx("intro_burn", -2.0)
+	_flash_light(_hand + _local(0, 0.4, 0.6))
+	if paper:
+		var burn := create_tween().set_parallel()
+		burn.tween_property(paper, "modulate:a", 0.0, 0.3)
+		burn.tween_property(paper, "scale", Vector3(0.3, 0.3, 0.3), 0.3)
+	_gloves = _make_gloves(front)
+	if await _wait(0.85):
+		return true
+	# They fly onto his fists.
+	_sfx("ground_slam", -6.0)
+	var fly := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	for g in _gloves.get_children():
+		fly.tween_property(g, "global_position", _bone("hand_" + String(g.name)), 0.32)
+		fly.tween_property(g, "scale", Vector3.ONE * 0.85, 0.32)
+	if await _wait(0.32):
+		return true
+	_gloves.queue_free()
+	_gloves = null
+	if is_instance_valid(sparks):
+		sparks.emitting = false
+	if is_instance_valid(_paper):
+		_paper.queue_free()
+	_kaya.learn("punch")
+	_anim(_kaya).play("idle", 0.15)
+	_shake = 0.35
+	_sfx("final_blow", -6.0)
+	var w: Node = _kaya.get("_weapon")
+	if w and w.has_method("flare"):
+		w.flare()
+	var chest := _bone("head_2") + Vector3(0, -1.3, 0)   # the whole giant, head to fists
+	_shot(chest + _local(-3.0, 0.4, 6.2), chest, chest + _local(-2.6, 0.3, 5.6), 1.6, 52.0)
+	if await _wait(0.35):
+		return true
+	_kaya.play_attack("heavy", "R")                   # one strike with the King's fists
+	return await _wait(1.1)
+
+
+## The two gloves (the same models as in his hands, hand_weapon.gd), floating and turning in front of him.
+func _make_gloves(at: Vector3) -> Node3D:
+	var shape: CollisionShape3D = _kaya.get_node_or_null("Collision")
+	var height: float = shape.shape.height if shape and shape.shape is CapsuleShape3D else 5.0
+	var maker: Node3D = load("res://scenes/parts/hand_weapon.gd").new()
+	maker.set("_height", height)
+	maker.name = "FloatingGloves"
+	room.add_child(maker)
+	for side in ["L", "R"]:
+		var g: Node3D = maker.call("_glove")
+		g.name = side
+		maker.add_child(g)
+		var sign := -1.0 if side == "L" else 1.0
+		g.global_position = at + _local(sign * 0.55, 0, 0)
+		g.rotation = Vector3(0.3, 0, sign * -0.4)
+		g.scale = Vector3.ONE * 0.01
+		var grow := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		grow.tween_property(g, "scale", Vector3.ONE, 0.45)
+		var spin := create_tween().set_loops(4)
+		spin.tween_property(g, "rotation:y", g.rotation.y + TAU, 1.2).from(g.rotation.y)
+	maker.call("_set_power", 0.4)                     # the steel glows as it forms
+	return maker
+
+
+## A short burst of warm light at `at`.
+func _flash_light(at: Vector3) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.6, 0.25)
+	l.omni_range = 5.0
+	l.light_energy = 9.0
+	room.add_child(l)
+	l.global_position = at
+	var t := create_tween()
+	t.tween_property(l, "light_energy", 0.0, 0.6)
+	t.tween_callback(l.queue_free)
+
+
+## Embers rising from the burning scroll.
+func _embers(at: Vector3) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 60
+	p.lifetime = 1.1
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.35
+	p.direction = Vector3.UP
+	p.spread = 35.0
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 2.2
+	p.gravity = Vector3(0, 0.6, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.06, 0.06)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.albedo_color = Color(1.0, 0.55, 0.15)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.5, 0.1)
+	mat.emission_energy_multiplier = 3.0
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mesh.material = mat
+	p.mesh = mesh
+	room.add_child(p)
+	p.global_position = at
+	get_tree().create_timer(3.0).timeout.connect(p.queue_free)
+	return p
 
 
 ## Plays voice lines together, shows the subtitle; true if the scene was ended meanwhile.
@@ -176,6 +305,7 @@ func _hold_paper() -> void:
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED       # always readable from the camera
 	sprite.position = Vector3(0, 0.25, 0.3)
 	holder.add_child(sprite)
+	_sheet = sprite
 	var glow := OmniLight3D.new()                             # the page glows faintly, like in the cinematic
 	glow.light_color = Color(1.0, 0.8, 0.45)
 	glow.light_energy = 1.6
@@ -211,6 +341,8 @@ func _cleanup() -> void:
 		p.stop()
 	if is_instance_valid(_paper):
 		_paper.queue_free()
+	if is_instance_valid(_gloves):
+		_gloves.queue_free()
 	_anim(_kaya).play("idle")
 	_anim(_lira).speed_scale = 1.0
 	_freeze(false)

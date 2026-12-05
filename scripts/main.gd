@@ -262,7 +262,7 @@ func piece_for(number: int) -> int:
 ## scrolls 5-6 (the legendary weapons) and pages found again show the paper card.
 func page_found(number: int, text: String) -> void:
 	Sound.play("clue_pickup")
-	if number <= 4 and number not in pages:
+	if (number <= 4 or number == 5) and number not in pages:   # scroll 5 has its own short scene too
 		pages.append(number)
 		_play_page_story(number, text)
 		return
@@ -283,7 +283,7 @@ func page_found(number: int, text: String) -> void:
 " + String(Settings.t("close_hint")), PAGE_CARD_TIME, true)
 
 
-## Pages 1-4: the story cinematic (scenes/story) with the game paused under it; then the parchment piece
+## Pages 1-4 and scroll 5: the story cinematic (scenes/story) with the game paused under it; then the parchment piece
 ## flies in and the page's text stays small under the parchment. Page 4 ends with the choice of route.
 func _play_page_story(number: int, text: String) -> void:
 	get_tree().paused = true
@@ -316,7 +316,13 @@ func _play_page_story(number: int, text: String) -> void:
 		banter.room = room
 		room.add_child(banter)
 	parchment.add_piece(piece_for(number))
-	_note_text = (Settings.t("page") % number) + "\n" + text
+	_note_text = (Settings.t("page") % number if number <= 4 else Settings.t("scroll")) + "\n" + text
+	if number == 5:   # the steel gloves (the scene puts them on; a skipped scene still gives them)
+		var kaya: Node = room.get_node("Kaya")
+		if kaya.get("ability") != "punch":
+			kaya.learn("punch")
+		_note_text += "\n\n" + Settings.t("learned_punch")
+		show_card(Settings.t("learned_punch"), 6.0)
 	_update_note()
 
 
