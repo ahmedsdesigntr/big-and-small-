@@ -803,10 +803,10 @@ size = Vector3(0.4, 7.0, 19.0)
 size = Vector3(24.40, 7.00, 0.40)
 
 [sub_resource type="BoxShape3D" id="c174"]
-size = Vector3(0.40, 7.00, 16.00)
+size = Vector3(0.40, 7.00, 19.00)
 
 [sub_resource type="BoxShape3D" id="c175"]
-size = Vector3(0.40, 7.00, 16.00)
+size = Vector3(0.40, 7.00, 19.00)
 
 [sub_resource type="BoxShape3D" id="c176"]
 size = Vector3(24.40, 7.00, 0.40)
@@ -1931,15 +1931,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18.5, -8)
 shape = SubResource("c173")
 
 [node name="Left" type="CollisionShape3D" parent="UpperWallStops"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 18.5, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 18.5, 1)
 shape = SubResource("c174")
 
 [node name="Right" type="CollisionShape3D" parent="UpperWallStops"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 18.5, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 18.5, 1)
 shape = SubResource("c175")
 
 [node name="Front" type="CollisionShape3D" parent="UpperWallStops"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18.5, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18.5, 10)
 shape = SubResource("c176")
 
 [node name="FrontWallInside" type="MeshInstance3D" parent="."]
