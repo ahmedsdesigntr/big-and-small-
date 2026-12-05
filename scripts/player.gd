@@ -80,7 +80,11 @@ var carrier: Node3D = null
 ## True after being thrown: the body keeps its flying speed until it lands or takes control.
 var launched := false
 var _spawn: Vector3
-var _jump_queued := false
+var _jump_queued := 0.0        ## seconds a jump press stays waiting for the floor (jump buffer)
+var _coyote := 0.0             ## seconds since walking off a ledge in which a jump still counts
+
+const COYOTE_TIME := 0.12      ## jump still allowed this long after leaving a ledge
+const JUMP_BUFFER := 0.12      ## a jump pressed this long before landing still happens
 var _step_walked := 0.0
 var _was_in_air := false
 var _fall_speed := 0.0
@@ -123,7 +127,7 @@ func _on_button(button: String) -> void:
 	if carrier and button == "jump":
 		carrier.let_go(self)  # hop off Kaya's hands or shoulder
 	elif button == "jump" and not frozen:
-		_jump_queued = true
+		_jump_queued = JUMP_BUFFER
 	elif button == "use" and not frozen:
 		get_tree().call_group("usable", "try_use", self)
 	elif button == "gesture" and not frozen:
@@ -208,12 +212,17 @@ func _physics_process(delta: float) -> void:
 		velocity.z = dir.z * pace
 
 	if is_on_floor():
-		if _jump_queued:
-			velocity.y = sqrt(2.0 * GRAVITY * jump_height)
-			Sound.play("jump_" + voice())
+		_coyote = COYOTE_TIME
 	else:
+		_coyote = maxf(_coyote - delta, 0.0)
+	if _jump_queued > 0.0 and can_ground_jump() and not frozen:
+		velocity.y = sqrt(2.0 * GRAVITY * jump_height)
+		Sound.play("jump_" + voice())
+		_jump_queued = 0.0
+		_coyote = 0.0
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	_jump_queued = false
+	_jump_queued = maxf(_jump_queued - delta, 0.0)
 
 	_fall_speed = maxf(_fall_speed, -velocity.y) if not is_on_floor() else _fall_speed
 	move_and_slide()
@@ -226,6 +235,11 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), TURN_SPEED * delta)
 	if global_position.y < FALL_LIMIT:
 		die()
+
+
+## On the floor, or just walked off a ledge (coyote time): a jump press is a real jump.
+func can_ground_jump() -> bool:
+	return is_on_floor() or _coyote > 0.0
 
 
 func respawn() -> void:
