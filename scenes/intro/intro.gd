@@ -434,10 +434,16 @@ func _say(id: String, gap: float) -> void:
 		_sub.visible = false
 
 
+## The game's buses (scripts/sound.gd), so the volume setting applies; Master if a bus is missing.
+func _bus(name: String) -> StringName:
+	return StringName(name) if AudioServer.get_bus_index(name) != -1 else &"Master"
+
+
 func _sfx(path: String, db := 0.0) -> void:
 	var p := AudioStreamPlayer.new()
 	p.stream = load(path)
 	p.volume_db = db
+	p.bus = _bus("SFX")
 	add_child(p)
 	p.play()
 	get_tree().create_timer(p.stream.get_length() + 0.5).timeout.connect(p.queue_free)
@@ -459,6 +465,7 @@ func _music_play(path: String, db: float) -> void:
 func _music_crossfade(path: String, db: float, seconds: float) -> void:
 	var old := _music
 	_music = AudioStreamPlayer.new()
+	_music.bus = _bus("Music")
 	add_child(_music)
 	_music.stream = _looped(path)
 	_music.volume_db = -40.0
@@ -1036,10 +1043,13 @@ func _load_room() -> void:
 func _build_audio() -> void:
 	_voice = AudioStreamPlayer.new()
 	_voice.volume_db = 2.0
+	_voice.bus = _bus("SFX")
 	add_child(_voice)
 	_music = AudioStreamPlayer.new()
+	_music.bus = _bus("Music")
 	add_child(_music)
 	_ambience = AudioStreamPlayer.new()
+	_ambience.bus = _bus("SFX")
 	add_child(_ambience)
 
 
