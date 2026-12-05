@@ -77,15 +77,16 @@ func _initialize() -> void:
 	kaya._on_button("attack")
 	await _frames(3)
 	_check("the shield stops the Steel Gloves", demon.phase == demon.Phase.SHIELD)
-	for c in ["CrystalFloor", "CrystalHigh", "CrystalBars"]:
+	for c in ["CrystalFloor", "CrystalGiant", "CrystalHigh", "CrystalBars"]:
 		room.get_node(c).smash()
 	await _frames(3)
 	var hp_before: int = demon.hp
 	kaya.global_position = demon.global_position + Vector3(0, 0.2, 4)
 	await _frames(40)
 	demon.dazed = true   # stands in for his sword stuck in the floor (test_combat.gd plays the real one)
+	kaya._attack_wait = 0.0
 	kaya._on_button("attack")
-	await _frames(3)
+	await _frames(45)    # the heavy swing lands 0.6 s after the press (kaya.gd SWING_HIT)
 	_check("the Steel Gloves hurts the Demon", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
 	hp_before = demon.hp
 	kaya.global_position = Vector3(-10, 0.2, 7)

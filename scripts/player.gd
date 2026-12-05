@@ -11,6 +11,7 @@ extends CharacterBody3D
 @export var can_push_heavy := false ## Kaya: true. Pushes crates, counts as "heavy"
 @export var camera_distance := 4.0  ## metres the split-screen camera sits behind
 @export var focus_height := 1.0     ## the camera looks at this height above the feet
+@export var camera_fov := 70.0      ## the split-screen camera's field of view (degrees)
 @export var step_length := 1.2      ## metres walked between two footstep sounds
 
 const GRAVITY := 20.0
@@ -19,6 +20,10 @@ const FALL_LIMIT := -10.0           ## below this height the character respawns
 const TURN_SPEED := 12.0            ## how fast the body turns to face where it walks
 const RUN_FACTOR := 1.6             ## speed while running (R2 / L3)
 const CROUCH_FACTOR := 0.4          ## speed while crouching (L1)
+const COYOTE_TIME := 0.12          ## seconds after walking off an edge when jump still works
+const JUMP_BUFFER := 0.15          ## seconds a jump press waits for the feet to touch the ground
+const GIANT_LAND_POWER := 2.2      ## Kaya landing from a jump shakes this much harder than a step
+const GIANT_CREAK_CHANCE := 0.3     ## share of Kaya's steps that also make the floorboards creak
 const DEATH_TIME := 1.2             ## shortest wait before the room restarts after a death
 const DEATH_HOLD := 0.5             ## extra seconds on the last frame of the death animation
 ## PS button -> action name. Cross = A, Circle = B, Square = X, Triangle = Y in Godot's naming.
@@ -78,8 +83,11 @@ var carrier: Node3D = null
 var launched := false
 var _spawn: Vector3
 var _jump_queued := false
+var _coyote := 0.0                  ## seconds left to jump after leaving the ground
+var _buffer := 0.0                  ## seconds a jump press is still waiting to happen
 var _step_walked := 0.0
 var _was_in_air := false
+var footfalls := false            ## Kaya: the walk clip's footfalls (kaya_anim.gd footstep) make the steps, not distance
 var _fall_speed := 0.0
 
 
@@ -204,13 +212,22 @@ func _physics_process(delta: float) -> void:
 		velocity.x = dir.x * pace
 		velocity.z = dir.z * pace
 
+	# Forgiving jumps: a press just before landing still jumps when the feet touch (JUMP_BUFFER), and a
+	# press just after walking off an edge still jumps (COYOTE_TIME).
 	if is_on_floor():
-		if _jump_queued:
-			velocity.y = sqrt(2.0 * GRAVITY * jump_height)
-			Sound.play("jump_" + voice())
+		_coyote = COYOTE_TIME
 	else:
+		_coyote -= delta
 		velocity.y -= GRAVITY * delta
+	if _jump_queued:
+		_buffer = JUMP_BUFFER
 	_jump_queued = false
+	if _buffer > 0.0 and _coyote > 0.0:
+		velocity.y = sqrt(2.0 * GRAVITY * jump_height)
+		Sound.play("jump_" + voice())
+		_buffer = 0.0
+		_coyote = 0.0
+	_buffer = maxf(_buffer - delta, 0.0)
 
 	_fall_speed = maxf(_fall_speed, -velocity.y) if not is_on_floor() else _fall_speed
 	move_and_slide()
@@ -289,6 +306,10 @@ func hurt(amount: int, from: Vector3) -> void:
 		die()
 		return
 	_hurt_left = HURT_GRACE
+	Sound.play("hurt_" + voice())
+	get_tree().call_group("polish", "hit_stop", 0.07)       # scripts/polish.gd: the hit lands
+	get_tree().call_group("polish", "hurt_flash", self)     # red edges on this player's half
+	get_tree().call_group("polish", "quip", voice() + "_hurt")
 	if has_method("stop_bracing") and get("bracing") != null:
 		call("stop_bracing")   # a hit knocks Kaya's hands off the gate / the sword
 	var away := global_position - from
@@ -382,6 +403,7 @@ func die() -> void:
 		return
 	dead = true
 	frozen = true
+	Sound.play("death_" + voice())
 	if carrier:
 		carrier.let_go(self)
 	var anim := get_node_or_null("Animator")
@@ -465,14 +487,96 @@ func _sounds(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor and _was_in_air and _fall_speed > 6.0:
 		Sound.play("land_crate" if can_push_heavy else "step_lira")
+		if can_push_heavy:
+			_giant_step(GIANT_LAND_POWER)
 		_step_walked = 0.0
 	if on_floor:
 		_fall_speed = 0.0
-		_step_walked += Vector2(velocity.x, velocity.z).length() * delta
-		if _step_walked >= step_length:
+		var pace := Vector2(velocity.x, velocity.z).length()
+		_step_walked += pace * delta
+		if _step_walked >= step_length and not footfalls:
 			_step_walked = 0.0
 			Sound.play("step_" + voice(), -4.0)
+			if Sound.surface != "":   # stone, grass or marble under the feet (scripts/polish.gd SURFACES)
+				Sound.play("surf_" + Sound.surface, -3.0 if can_push_heavy else -7.0)
+			if can_push_heavy:
+				# knee-walking is soft, running hits hardest
+				_giant_step(clampf(pace / speed, 0.35, 1.4) * (0.45 if crouching() else 1.0))
 	_was_in_air = not on_floor
+
+
+## The giant's weight: a deep stomp that shakes the ground, both cameras (more when close) and his pad.
+## power 1 = a walking step; landing from a jump is GIANT_LAND_POWER. `at`: where the foot came down.
+func _giant_step(power: float, at := Vector3.INF) -> void:
+	if power >= GIANT_LAND_POWER:
+		Sound.play("giant_land", -1.0)
+	else:
+		Sound.play("giant_stomp", linear_to_db(clampf(power, 0.2, 1.2)) - 2.0)
+	if randf() < GIANT_CREAK_CHANCE:
+		Sound.play("floor_creak", -10.0)
+	get_tree().call_group("camera_rigs", "quake", global_position, power)
+	Input.start_joy_vibration(device, minf(0.25 * power, 1.0), minf(0.5 * power, 1.0), 0.12 + 0.08 * power)
+	_stomp_dust(power, at)
+	_dent(power, global_position if at == Vector3.INF else at)
+
+
+static var _dust_mesh: QuadMesh   ## shared by every dust puff: a soft round speck that faces the camera
+
+## A puff of dust around the giant's feet; a landing (power >= GIANT_LAND_POWER) throws a wide ring of it.
+func _stomp_dust(power: float, at := Vector3.INF) -> void:
+	var room := get_parent()
+	if not room or not is_inside_tree():
+		return
+	if _dust_mesh == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 1.0
+		_dust_mesh = QuadMesh.new()
+		_dust_mesh.size = Vector2(0.7, 0.7)
+		_dust_mesh.material = mat
+	var land := power >= GIANT_LAND_POWER
+	var dust := CPUParticles3D.new()
+	dust.mesh = _dust_mesh
+	dust.one_shot = true
+	dust.explosiveness = 0.95
+	dust.amount = 26 if land else int(clampf(10.0 * power, 4.0, 14.0))
+	dust.lifetime = 1.6 if land else 1.1
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	dust.emission_ring_axis = Vector3.UP
+	dust.emission_ring_radius = 0.9 if land else 0.45
+	dust.emission_ring_inner_radius = 0.2
+	dust.emission_ring_height = 0.05
+	dust.direction = Vector3(0, 0.25, 0)
+	dust.spread = 90.0
+	dust.flatness = 0.7                       # spreads out along the floor more than up
+	dust.initial_velocity_min = 1.5 * minf(power, 2.5)
+	dust.initial_velocity_max = 3.0 * minf(power, 2.5)
+	dust.gravity = Vector3(0, 0.4, 0)         # dust drifts up a little, it doesn't fall
+	dust.damping_min = 3.0
+	dust.damping_max = 5.0
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.6 if land else 1.1
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.5))
+	grow.add_point(Vector2(1, 1.6))
+	dust.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.62, 0.56, 0.48, 0.55), Color(0.55, 0.5, 0.44, 0.0)])
+	dust.color_ramp = fade
+	room.add_child(dust)
+	dust.global_position = (global_position if at == Vector3.INF else Vector3(at.x, global_position.y, at.z)) + Vector3.UP * 0.05
+	dust.emitting = true
+	dust.finished.connect(dust.queue_free)
 
 
 ## The stick turned into a world direction, as seen from this player's camera.
@@ -499,7 +603,10 @@ func move_input() -> Vector2:
 
 func _push(dir: Vector3, delta: float) -> void:
 	_push_left = maxf(_push_left - delta, 0.0)
-	if _swing:
+	var anim := get_node_or_null("Animator")
+	if anim and "pushing" in anim and anim._names.has("push"):
+		anim.pushing = _push_left > 0.0   # Kaya's push clip: bent in, both hands on it
+	elif _swing:
 		_swing.push(_push_left > 0.0)   # arms out onto it, leaning in (arm_swing.gd)
 	if not can_push_heavy or dir.length() < 0.1:
 		return
@@ -508,3 +615,34 @@ func _push(dir: Vector3, delta: float) -> void:
 		if other != null and other.has_method("push"):
 			other.push(dir * speed * 0.6, delta)
 			_push_left = PUSH_HOLD
+
+
+static var _dent_tex: GradientTexture2D   ## shared: a dark round print, soft at the rim
+
+## The ground gives under the giant: a dark print where the foot pressed down, fading in a second or two.
+func _dent(power: float, at: Vector3) -> void:
+	var room := get_parent()
+	if room == null:
+		return
+	if _dent_tex == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.08, 0.06, 0.05, 0.75), Color(0.12, 0.09, 0.07, 0.45), Color(0.2, 0.16, 0.12, 0.0)])
+		g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		_dent_tex = GradientTexture2D.new()
+		_dent_tex.gradient = g
+		_dent_tex.fill = GradientTexture2D.FILL_RADIAL
+		_dent_tex.fill_from = Vector2(0.5, 0.5)
+		_dent_tex.fill_to = Vector2(0.5, 0.0)
+		_dent_tex.width = 64
+		_dent_tex.height = 64
+	var d := Decal.new()
+	var r := clampf(0.9 + 0.5 * power, 1.0, 2.6)
+	d.size = Vector3(r, 1.2, r * 1.3)
+	d.texture_albedo = _dent_tex
+	d.cull_mask = 1
+	room.add_child(d)
+	d.global_position = Vector3(at.x, global_position.y + 0.2, at.z)
+	d.rotation.y = rotation.y
+	var t := d.create_tween()
+	t.tween_property(d, "modulate:a", 0.0, 1.6).set_delay(0.4)
+	t.tween_callback(d.queue_free)

@@ -23,6 +23,7 @@ func shown_text() -> String:
 func _ready() -> void:
 	add_to_group("usable")
 	_show_piece()
+	_make_glow()
 	if not revealed_by.is_empty():
 		hide()
 		get_node(revealed_by).smashed.connect(show)
@@ -42,6 +43,56 @@ func _show_piece() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_paper.position.y = 0.9 + 0.08 * sin(_t * 2.0)       # a gentle float
+	if _glow:
+		_glow.light_energy = 1.1 + 0.5 * sin(_t * 2.6)   # a slow warm pulse, so it is seen across the room
+
+
+var _glow: OmniLight3D
+
+## A warm light and golden sparkles rising around the page, so players spot it from across the room.
+func _make_glow() -> void:
+	_glow = OmniLight3D.new()
+	_glow.light_color = Color(1.0, 0.78, 0.42)
+	_glow.omni_range = 2.6
+	_glow.position = Vector3(0, 0.9, 0)
+	_glow.shadow_enabled = false
+	add_child(_glow)
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 32
+	tex.height = 32
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.15, 0.15)
+	mesh.material = mat
+	var sparks := CPUParticles3D.new()
+	sparks.mesh = mesh
+	sparks.amount = 24
+	sparks.lifetime = 1.8
+	sparks.position = Vector3(0, 0.55, 0)
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = 0.45
+	sparks.direction = Vector3.UP
+	sparks.spread = 20.0
+	sparks.gravity = Vector3.ZERO
+	sparks.initial_velocity_min = 0.15
+	sparks.initial_velocity_max = 0.4
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.85, 0.45, 1.0), Color(1.0, 0.7, 0.3, 0.0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	sparks.color_ramp = fade
+	add_child(sparks)
 
 
 func try_use(player: Node3D) -> void:

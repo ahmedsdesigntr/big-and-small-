@@ -53,10 +53,10 @@ func _initialize() -> void:
 	_check("the hearts fill up again", kaya.hp == kaya.max_hp and lira.hp == lira.max_hp)
 	_check("still the shield phase", demon.phase == demon.Phase.SHIELD)
 
-	for c in ["CrystalFloor", "CrystalHigh", "CrystalBars"]:
+	for c in ["CrystalFloor", "CrystalGiant", "CrystalHigh", "CrystalBars"]:
 		room.get_node(c).smash()
 	await _frames(5)
-	_check("three broken crystals start the fury phase", demon.phase == demon.Phase.FURY)
+	_check("four broken crystals start the fury phase", demon.phase == demon.Phase.FURY)
 
 	# Fury: dodge every shadow; when his sword sticks, Kaya holds it down (Circle) and Lira, at the top
 	# of the blade, hits his heart with her spark (L2) until he pulls it out.

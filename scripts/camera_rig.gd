@@ -43,6 +43,11 @@ const IN_SLACK := 0.08               ## metres: a wall must be this much closer 
 const OUT_SLACK := 0.35              ## metres: the way must be this much freer before it slides back out
 ## Keyboard camera turn for testing without controllers: [left, right] per device.
 const TURN_KEYS := [[KEY_Z, KEY_X], [KEY_J, KEY_L]]
+## Ground shake from the giant's steps (quake()): metres the camera jolts at power 1 right next to him,
+## how fast it settles, and how far away it can still be felt.
+const QUAKE_JOLT := 0.06
+const QUAKE_SETTLE := 7.0
+const QUAKE_REACH := 18.0
 
 var target: CharacterBody3D
 var yaw := 0.0
@@ -55,15 +60,17 @@ var _tilt := 0.0                     ## 0..1, extra downward tilt while squeezed
 var _idle := 0.0
 var _faded := {}                     ## player -> whether their model is see-through now
 var _dist := 0.0                     ## the camera's distance behind the focus, smoothed
+var _quake := 0.0                    ## how hard the ground is shaking under this camera now
 
 
 func _ready() -> void:
 	top_level = true
+	add_to_group("camera_rigs")
 	_ball.radius = clampf(target.focus_height * 0.5, 0.12, CAMERA_RADIUS)   # must not touch the floor at the start
 	_update_skip()
 	camera = Camera3D.new()
 	camera.current = true
-	camera.fov = 70.0
+	camera.fov = float(target.get("camera_fov")) if target.get("camera_fov") != null else 70.0
 	camera.near = 0.05
 	add_child(camera)
 	yaw = _roomiest_yaw()
@@ -108,8 +115,23 @@ func _process(delta: float) -> void:
 	rotation = Vector3(shown_pitch, yaw, 0.0)
 	camera.position = Vector3(0, 0, _dist)
 	camera.rotation.x = pitch - orbit
+	camera.rotation.z = 0.0
+	if _quake > 0.001:   # the giant's step: a short jolt, mostly up and down, that settles quickly
+		camera.position += Vector3(randf_range(-0.4, 0.4), randf_range(-1.0, 1.0), 0.0) * _quake * QUAKE_JOLT
+		camera.rotation.z = randf_range(-1.0, 1.0) * _quake * 0.004
+		_quake = move_toward(_quake, 0.0, QUAKE_SETTLE * _quake * delta + 0.2 * delta)
 	target.view_yaw = yaw
 	_fade(target, _dist < full * FADE_RATIO)
+
+
+## The giant stomped at `at` (player.gd _giant_step, through the "camera_rigs" group): shake this camera,
+## harder the closer its player is. Lira, small and close to the floor, feels it the most.
+func quake(at: Vector3, power: float) -> void:
+	if not is_instance_valid(target):
+		return
+	var near := 1.0 - clampf(target.global_position.distance_to(at) / QUAKE_REACH, 0.0, 1.0)
+	var small := 1.0 if target.can_push_heavy else 1.5
+	_quake = maxf(_quake, power * near * near * small)
 
 
 ## Free distance behind the focus at this pitch: a sphere the camera's size is cast back from the focus.

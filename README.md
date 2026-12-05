@@ -37,7 +37,7 @@ Oyun içinde:
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
-| Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Çelik Eldivenler) | L2 / P: ışık kıvılcımı (Işık Asası) |
+| Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: 3 ağır savurma yumruk, sonra elleri enerjiyle dolar; 4. basış alkış dalgası (Çelik Eldivenler hasarı artırır) | L2 / P: ışık kıvılcımı (Işık Asası) |
 | Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
 | Kral'a kilitlen (yalnız İblis savaşında; kamera ona döner, saldırılar ona gider) | R3 / V | R3 / I |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
@@ -104,7 +104,7 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 
 ### İblis'le dövüş (20 m'lik Hayalet Kral, 3 evre)
 
-1. **Kalkan:** Üç kristali kırın, gölgelerden kaçın. Bütün saldırılar kalkana çarpar.
+1. **Kalkan:** Dört kristal kalkanı besler (her biri kalkana renkli bir enerji ışınıyla bağlı). İki amber **dev kristalini** yalnız Kaya kırar (R1 yere vur ya da yumruk), iki mavi **peri kristalini** yalnız Lira kırar (□ ya da ışığı). Yanlış kişi vurursa kristal seker. Gölgelerden kaçın; bütün saldırılar kalkana çarpar.
 2. **Öfke (10 can):** Kral yerinde durur ve kılıcını önündeki zemine saplar (önce gölge çıkar).
    Kılıç zemine takılır: yerden **göğsündeki parlayan kalbe** uzanan bir yokuş olur.
    - **Kaya**, kılıcın dibine gidip **Daire** ile tutar. Kimse tutmazsa Kral 2,5 saniyede kılıcı çeker; Kaya tutarsa 8 saniye (gizli parşömen 5 ile 11) takılı kalır.
@@ -116,13 +116,18 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 | Kaya yumruk / 3. yumruk (L2) | 0 / 1 | 1 / 2 |
 | Lira ışık kıvılcımı (L2) | 0 | 2 |
 | Çelik Eldivenler (gizli parşömen 5) | 2 | 3 |
+| Kaya alkış dalgası (3 savuruştan sonra L2, 12 m ileri gider) | 3 | 4 |
+| Alkış dalgası, Çelik Eldivenlerle | 4 | 6 |
 | Işık Asası (gizli parşömen 6) | 2 | 3 |
 | Kaya Lira'yı kalbe fırlatır | | 3 |
 
    Işık Kalkanı: Lira kıvılcımını Kaya'ya atar, 8 saniye Kaya bir darbeye dayanır ve yumrukları +1 vurur.
+   Kaya'nın dövüşü: her savuruş sayılır (boşa gitse de). 3. savuruştan sonra elleri şok dalgasıyla dolar, 4 sn bekler; basılmazsa söner. Alkış dalgası önündeki ±50° yaydaki kristalleri ve kırılabilir parçaları da kırar. Animasyonlar `kaya.glb` içinde (`haymaker_R/L`, `charge`, `charged`, `clap`), efektler `scenes/parts/fx/kaya_power.gd`.
 3. **Son darbe:** Kalbi kırılan Kral diz çöker. Lira Kaya'nın omzuna çıkar (Üçgen), Kaya kalbin önüne yürür, ikisi birlikte **Üçgen**.
 
 **Tuş ipuçları:** Savaşta her oyuncunun ekranında, kalplerin üstünde, o an ne yapabileceği tuş simgeleriyle yazar (kalkan, kılıç, son darbe aşamasına göre değişir).
+
+**Kral'ın kalbi:** Ekranın tepesinde Kral'ın kristal kalbi: kalkan varken mor halkalı, her vuruşta yeni bir çatlak açılır ve parça kopar, can bitince kalp parçalanır. Altında adı ve can işaretleri.
 
 **Kalpler:** Savaşta Kaya'nın 6, Lira'nın 4 kalbi var (her oyuncunun ekranının sol altında). Şok dalgası ve kılıcın indiği yer 2, bıçağın altında kalmak 3 kalp götürür; vurulan geri fırlar ve bir an yanıp söner. Kalpler bitince o aşama baştan başlar, kalpler dolar.
 
@@ -131,6 +136,14 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 **Kralların Sırrı:** Altı parşömen parçasının hepsi (4 sayfa + 2 gizli parşömen) toplandıysa, öfke evresinde Kaya ve Lira birbirine 11 m'den yakın durdukça Kral'ın zırhı parlayan çatlaklarla yarılır ve her vuruş +1 hasar verir.
 
 **Çıkış hareketleri** (iki oyuncu çıkışta Üçgen'e basınca) dostluk büyüdükçe ısınır: 1–2. odada soğuk bir baş sallama, 3–5. odada yumruk tokuşturma, 6–7. odada çak bir beşlik (Kaya eğilir, Lira zıplar).
+
+## Oyuncu yönlendirme
+
+`scenes/parts/guide.gd` her odaya kendiliğinden eklenir (oda dosyaları değişmez; parçaları kodlarından tanır):
+- **Yakınlık ipucu:** bir oyuncu yapabileceği bir şeye yaklaşınca, onun üstünde tuş simgesi ve kısa bir fiil çıkar (□ Çek, ◯ Kapıyı tut, R1 Yere vur…). Yalnız o oyuncunun ekranında görünür (Kaya'nınkiler 11., Lira'nınkiler 12. görüntü katmanında). Taşırken "Fırlat", kapı tutarken "bırak", ruh dışarıdayken "bedenini sıçrat" der.
+- **Hedef halkası:** bir şeyin gitmesi gereken yerde altın, dönen bir halka ve ok (dolabın taşı, sandığın plakası, balkon, pencere çıkıntısı, yüksek kolun altı).
+- **Kapı ışığı:** açılan kapı ya da demir kapıda birkaç saniye ışık sütunu.
+- Bulmacanın cevabını söylemez: 2. ve 4. odada yalnız "ruh gözüyle bak" der, hangi kitap ya da taş olduğunu değil.
 
 ## Ses ve müzik
 
@@ -191,7 +204,18 @@ Henüz bağlanmayanlar: İblis sesleri (`mavren_*`, `chandelier_fall`, `final_bl
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_story.gd` (sayfa sinematikleri, atlama, 4. sayfadaki seçim ve yol)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_camera.gd` (bölünmüş ekran kameraları: her odada karakterini görüyor mu, duvara sıkışıyor mu)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_sound.gd` (sesler: her ses adının dosyası var mı, olaylar doğru sesi çalıyor mu)
-Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_polish.gd` (geçişler, grafik ayarı, vuruş donması, kırmızı kenar, repliklar, affedici zıplama, zemin sesleri, F9, kayıt / Devam et, bitiş ekranı)
+Her kontrol için PASS/FAIL yazar.
+
+## Sunum (yarışma, 10 dakika)
+
+- **Oyunu .exe olarak:** Godot'ta *Project → Export → Windows Desktop → Export Project* (ayar `export_presets.cfg`'de hazır,
+  çıktı `../BigAndSmall-build/BigAndSmall.exe`). Tek dosya, kurulum yok.
+- **F9:** bu oda bitti sayılır, sonraki odaya geçilir (sunumda takılırsanız). **1–7:** o odaya atla. **F11:** tam ekran.
+- **Esc / Options:** her sinematiği atlar. Ana menüdeki **Devam et**, kalınan odadan sürdürür.
+- Zayıf bilgisayarda: Ayarlar → **Grafik: Düşük** (hacimsel sis ve AO kapanır, 3D daha düşük çözünürlükte).
+- Kod: `scripts/polish.gd` (geçişler, vuruş donması, kırmızı kenar, Kaya ve Lira'nın oyun içi replikleri, bitiş ekranı,
+  grafik ayarı, F9 / F11), `scripts/progress.gd` (kayıt). Karakterler, parçalar ya da odalar değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)
 

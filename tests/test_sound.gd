@@ -32,6 +32,10 @@ func _initialize() -> void:
 		kaya.velocity = Vector3.ZERO                     # still rising from the jump above otherwise
 		_key(KEY_W, true), 70)
 	_key(KEY_W, false)
+	_check("Kaya's steps stomp like a giant", "giant_stomp" in sound.played)
+	_check("the fireplace crackles in room 1", sound._loops.has("fire"))
+	_check("room 1 has its background sound", sound._loops.has("ambience"))
+	_check("Kaya's stomp throws up dust", r.get_children().any(func(c): return c is CPUParticles3D))
 	await _expect("spirit out", "spirit_out", func() -> void: lira.send_spirit())
 	await _expect("spirit back", "spirit_return", func() -> void: lira.recall_spirit())
 	await _expect("Lira's body leaps to her spirit", "body_leap", func() -> void:
@@ -46,7 +50,7 @@ func _initialize() -> void:
 		lira.flap(), 2)
 	await _expect("Kaya braces an iron gate", "iron_gate_open", func() -> void:
 		kaya.global_position = Vector3(-7.2, 0.1, -2)
-		kaya._on_button("action"), 10)
+		kaya._on_button("action"), 45)   # he squats and grips first (kaya.gd GATE_GRIP)
 	_check("holding the gate plays its loop", sound._loops.has("brace"))
 	kaya._on_button("action")
 	await _frames(2)
@@ -83,6 +87,15 @@ func _initialize() -> void:
 		main.toggle_pause()
 		await _frames(3)
 		main.menu._list.get_child(0).pressed.emit())
+	for i in 7:   # every room but the rainy courtyard has a background loop that has a file
+		var amb: Array = main.ROOM_AMBIENCE[i]
+		if amb[0] != "":
+			_check("room %d's background sound %s exists" % [i + 1, amb[0]], sound._stream(amb[0]) != null)
+	r = await _room(6)   # the ballroom: hearts, so a hit hurts before it kills
+	lira = r.get_node("Lira")
+	if lira.max_hp > 0:
+		await _expect("Lira is hit", "hurt_lira", func() -> void: lira.hurt(1, lira.global_position + Vector3.FORWARD))
+	await _expect("Kaya dies", "death_kaya", func() -> void: r.get_node("Kaya").die())
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 
@@ -100,7 +113,7 @@ func _check_every_name_has_a_file() -> void:
 				for m in plain.search_all(line):
 					var n: String = m.get_string(1)
 					# loop keys and music names are not files; "jump_" + voice() is checked below
-					if n in ["menu", "villa", "tension", "boss", "ending", "brace", "glide", "vent", "spirit"] or n.ends_with("_"):
+					if n in ["menu", "villa", "tension", "boss", "ending", "brace", "glide", "vent", "spirit", "ambience"] or n.ends_with("_"):
 						continue
 					names[n] = true
 	for prefix in ["jump_", "step_"]:
