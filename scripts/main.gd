@@ -282,14 +282,7 @@ func play_ending() -> void:
 			break
 		await get_tree().process_frame
 	_skip_line = false
-	layer.visible = true
-	line.text = Settings.t("ending_credits")
-	line.modulate.a = 0.0
-	create_tween().tween_property(line, "modulate:a", 1.0, 0.8)
-	var shown := ENDING_LINE_TIME
-	while shown > 0.0 and not _skip_line:
-		await get_tree().process_frame
-		shown -= get_process_delta_time()
+	layer.visible = true             # (the scene's credits roll carries the team and the music credit)
 	await polish.end_screen()   # the run in numbers: time, falls, pages, the choice
 	layer.queue_free()
 	_ending = false

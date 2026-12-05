@@ -32,7 +32,9 @@ func _initialize() -> void:
 	var film_played := false
 	var lira_sub := false
 	var son_shown := false
-	while not done[0] and t < 90.0:
+	var credits_rolled := false
+	var names_ok := false
+	while not done[0] and t < 130.0:
 		await create_timer(0.25).timeout
 		t += 0.25
 		if not is_instance_valid(e):
@@ -45,11 +47,21 @@ func _initialize() -> void:
 			lira_sub = true
 		if e._title.text == "SON":
 			son_shown = true
+		if e._rolling and e._roll:
+			credits_rolled = true
+			var texts := []
+			for c in e._roll.get_children():
+				if c is Label:
+					texts.append(c.text)
+			names_ok = ["Zeyd Masri", "Murad Alsalom", "Ahmet Watfe", "Muhammet Haj Othman", "Abdulrahman Jabouli"].all(func(n): return n in texts) \
+					and "Hikâye ve Animasyonlar" in texts and "Test ve İnceleme" in texts
 	_check("first \"Beş yıl sonra…\"", title_shown)
 	_check("then the film plays", film_played)
 	_check("Lira's line is shown as she calls", lira_sub)
 	_check("SON at the end", son_shown)
-	_check("the ending ends by itself (%.0f s)" % t, done[0] and t > 50.0 and t < 70.0)
+	_check("then the credits roll", credits_rolled)
+	_check("the credits: the five of the team, each under their role", names_ok)
+	_check("the ending ends by itself (%.0f s)" % t, done[0] and t > 75.0 and t < 100.0)
 
 	var again = ENDING.new()
 	root.add_child(again)
@@ -61,7 +73,11 @@ func _initialize() -> void:
 	esc.pressed = true
 	Input.parse_input_event(esc)
 	await create_timer(0.3).timeout
-	_check("Esc skips the ending", skipped[0])
+	_check("Esc in the film skips to the credits", not skipped[0] and is_instance_valid(again) and again._rolling)
+	await create_timer(0.5).timeout
+	Input.parse_input_event(esc)
+	await create_timer(0.3).timeout
+	_check("Esc in the credits ends it", skipped[0])
 
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
