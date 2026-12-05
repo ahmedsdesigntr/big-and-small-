@@ -58,6 +58,15 @@ var _swing: Node                    ## scenes/characters/arm_swing.gd on the mod
 const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive", "highfive"]   ## per room
 const GESTURE_HOP := 1.2             ## metres Lira hops for the high five
 var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
+var _push_left := 0.0               ## seconds the push pose stays after the last shove
+## Health, only in the boss fight (demon.gd calls set_health()): 0 = none, one hit kills, as everywhere else.
+var hp := 0
+var max_hp := 0
+var _hurt_left := 0.0               ## seconds of not being hurt again after a hit (the model blinks)
+const HURT_GRACE := 1.3
+const KNOCKBACK := 9.0              ## m/s away from the hit
+signal health_changed(hp: int, max_hp: int)
+const PUSH_HOLD := 0.2
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
 ## Set by Kaya while he holds this player over his head or carries her on his shoulder;
@@ -86,7 +95,8 @@ func _ready() -> void:
 		_make_weapon()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_blink(delta)
 	if _weapon:
 		_weapon.visible = equipped and not dead and visible
 
@@ -224,6 +234,51 @@ func learn(what: String) -> void:
 	_make_weapon()
 
 
+## The boss fight gives each player hearts (demon.gd); 0 takes them away again.
+func set_health(value: int) -> void:
+	max_hp = value
+	hp = value
+	_hurt_left = 0.0
+	health_changed.emit(hp, max_hp)
+
+
+## A hit from the Demon at `from`: with hearts it costs `amount` of them, throws the player back and
+## makes them blink for HURT_GRACE seconds (no new hit meanwhile); without hearts, or at 0, they die.
+func hurt(amount: int, from: Vector3) -> void:
+	if dead or _hurt_left > 0.0:
+		return
+	if max_hp <= 0:
+		die()
+		return
+	hp = maxi(hp - amount, 0)
+	health_changed.emit(hp, max_hp)
+	if hp <= 0:
+		die()
+		return
+	_hurt_left = HURT_GRACE
+	if has_method("stop_bracing") and get("bracing") != null:
+		call("stop_bracing")   # a hit knocks Kaya's hands off the gate / the sword
+	var away := global_position - from
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.1 else -global_basis.z
+	if carrier:
+		carrier.let_go(self)
+	velocity = away * KNOCKBACK + Vector3.UP * 6.0
+	launched = true   # flies back until it lands
+	Input.start_joy_vibration(device, 0.9, 0.9, 0.35)
+	Sound.play("thud", -2.0)
+	AttackFx.impact(get_parent(), global_position + Vector3.UP * _height() * 0.5, away, Color(1.0, 0.3, 0.2), _height() * 0.8, true)
+
+
+func _blink(delta: float) -> void:
+	if _hurt_left <= 0.0:
+		return
+	_hurt_left = maxf(_hurt_left - delta, 0.0)
+	var model := get_node_or_null("Model") as Node3D
+	if model:
+		model.visible = _hurt_left <= 0.0 or fmod(_hurt_left, 0.16) > 0.07
+
+
 ## The legendary weapon in the hands (scenes/parts/hand_weapon.gd): the Steel Gloves or the Light Wand.
 func _make_weapon() -> void:
 	if _weapon:
@@ -321,6 +376,10 @@ func death_wait() -> float:
 func _revive_here() -> void:
 	dead = false
 	frozen = false
+	_hurt_left = 0.0
+	var model := get_node_or_null("Model") as Node3D
+	if model:
+		model.visible = true
 	respawn()
 	var anim := get_node_or_null("Animator")
 	if anim:
@@ -406,9 +465,13 @@ func move_input() -> Vector2:
 
 
 func _push(dir: Vector3, delta: float) -> void:
+	_push_left = maxf(_push_left - delta, 0.0)
+	if _swing:
+		_swing.push(_push_left > 0.0)   # arms out onto it, leaning in (arm_swing.gd)
 	if not can_push_heavy or dir.length() < 0.1:
 		return
 	for i in get_slide_collision_count():
 		var other := get_slide_collision(i).get_collider()
 		if other != null and other.has_method("push"):
 			other.push(dir * speed * 0.6, delta)
+			_push_left = PUSH_HOLD

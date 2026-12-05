@@ -31,7 +31,7 @@ func _initialize() -> void:
 	var kaya = main.room.get_node("Kaya")
 	var lira = main.room.get_node("Lira")
 	_check("no power before page 5", kaya.ability == "" and lira.ability == "")
-	var huds: Array = main._huds.get_children()
+	var huds: Array = main._huds.get_children().filter(func(n): return n.get_script() == load("res://ui/equip_hud.gd"))
 	_check("each player has a slot on the right", huds.size() == 2 and huds[0].player == kaya and huds[1].player == lira)
 	_check("the empty slot says which page teaches it", huds[0]._power.text == "Boş" and "5" in huds[0]._state.text)
 	await _take_page(lira)

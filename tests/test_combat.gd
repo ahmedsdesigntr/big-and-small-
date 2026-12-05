@@ -82,6 +82,28 @@ func _initialize() -> void:
 	demon.struck(lira, "bolt")
 	_check("with the sword out, even the Light Spell bounces off", demon.hp == full - 8)
 
+	# the blade coming down hurts whoever stands under it; the stuck sword shows its bar; ripping it out throws Kaya back
+	lira.set_health(demon.LIRA_HP)
+	var spot: Vector3 = demon._home + demon._fwd * demon.STAB_DIST
+	var under: Vector3 = demon._home + demon._fwd * (demon.STAB_DIST * 0.55)
+	lira.global_position = Vector3(under.x, 0.2, under.z)
+	await _frames(2)
+	demon._hit_blade(spot)
+	_check("the falling blade costs Lira %d hearts, she's thrown back, not dead" % demon.BLADE_DAMAGE, lira.hp == demon.LIRA_HP - demon.BLADE_DAMAGE and not lira.dead and lira.launched)
+	lira.set_health(demon.LIRA_HP)
+	lira.global_position = demon._home + Vector3(8, 0.2, 18)
+	_stand_back()
+	_check("another stab sticks", await _until_stuck())
+	var held_sword = demon._sword
+	kaya.global_position = held_sword.base + demon._fwd.cross(Vector3.UP).normalized() * 2.6 + Vector3.UP * 0.2
+	await _frames(3)
+	kaya._on_button("action")
+	await _frames(10)
+	_check("the bar over the held sword says he is pulling", held_sword._label.text == String(root.get_node("Settings").t("sword_pull")))
+	demon._rip_out()
+	_check("he rips it out: Kaya lets go and is thrown back", kaya.bracing == null and kaya.launched)
+	await _frames(30)
+
 	# the Kings' secret: with all 6 parchment pieces, standing together cracks his armour (+1 a hit)
 	var game = main
 	game.pages.assign([1, 2, 3, 4, 5, 6])

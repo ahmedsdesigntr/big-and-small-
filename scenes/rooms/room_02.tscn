@@ -508,7 +508,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.8, 0, 2)
 collision_mask = 11
 
 [node name="Lira" parent="." instance=ExtResource("7_lira")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7, 0, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.8, 0, -2.5)
 collision_mask = 9
 
 [node name="RoomCamera" type="Camera3D" parent="."]

@@ -17,8 +17,16 @@ var _pressed := {}           ## player -> time of their last Triangle press
 var _hinted := false
 
 
+var _glow: Node3D   ## exit_glow.gd: the rune circle and the column of light
+
+
 func _ready() -> void:
 	add_to_group("exit")
+	var flat := get_node_or_null("Glow")
+	if flat:
+		flat.visible = false   # the old flat green pad
+	_glow = preload("res://scenes/parts/exit_glow.gd").new()
+	add_child(_glow)
 
 
 func ready_to_leave() -> bool:
@@ -41,6 +49,9 @@ func gesture(player: Node3D) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _glow:
+		var page_ok: bool = page.is_empty() or not page_required or get_node(page).is_taken
+		_glow.set_state(page_ok and not done, _players_inside().size() >= 2)
 	if not _hinted and ready_to_leave():
 		_hinted = true
 		get_tree().call_group("hud", "show_card", Settings.t("gesture_hint"))

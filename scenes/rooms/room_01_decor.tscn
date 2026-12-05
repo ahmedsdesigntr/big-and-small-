@@ -224,11 +224,11 @@ size = Vector3(15.6, 0.16, 0.24)
 
 [sub_resource type="BoxMesh" id="x31"]
 material = SubResource("m5")
-size = Vector3(0.12, 2.4, 13.6)
+size = Vector3(0.12, 2.4, 17.6)
 
 [sub_resource type="BoxMesh" id="x32"]
 material = SubResource("m4")
-size = Vector3(0.24, 0.16, 13.6)
+size = Vector3(0.24, 0.16, 17.6)
 
 [sub_resource type="BoxMesh" id="x33"]
 material = SubResource("m4")
@@ -1827,7 +1827,7 @@ uv1_scale = Vector3(0.2, 0.2, 0.2)
 
 [sub_resource type="PlaneMesh" id="x515"]
 material = SubResource("m513")
-size = Vector2(25, 16)
+size = Vector2(25, 20)
 
 [sub_resource type="BoxMesh" id="x516"]
 material = SubResource("m514")
@@ -1835,17 +1835,17 @@ size = Vector3(23.4, 1.0, 0.4)
 
 [sub_resource type="BoxMesh" id="x517"]
 material = SubResource("m514")
-size = Vector3(0.4, 1.0, 14.4)
+size = Vector3(0.4, 1.0, 18.4)
 
 [sub_resource type="BoxMesh" id="x518"]
 material = SubResource("m514")
-size = Vector3(0.4, 2.5, 14.0)
+size = Vector3(0.4, 2.5, 18.0)
 
 [sub_resource type="BoxShape3D" id="c519"]
-size = Vector3(0.4, 2.5, 14)
+size = Vector3(0.4, 2.5, 18)
 
 [sub_resource type="BoxShape3D" id="c520"]
-size = Vector3(26, 0.5, 17)
+size = Vector3(26, 0.5, 21)
 
 [sub_resource type="BoxShape3D" id="c521"]
 size = Vector3(1.55, 1.15, 2.05)
@@ -1867,12 +1867,12 @@ mesh = SubResource("x30")
 cast_shadow = 1
 
 [node name="PanelLeft" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.73, 1.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.73, 1.2, 2)
 mesh = SubResource("x31")
 cast_shadow = 1
 
 [node name="RailLeft" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.7, 2.45, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.7, 2.45, 2)
 mesh = SubResource("x32")
 cast_shadow = 1
 
@@ -4154,7 +4154,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.682, 0.6, 6.982)
 shape = SubResource("c511")
 
 [node name="Ceiling" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, -1, -1.225e-16, 0, 1.225e-16, -1, 1.5, 10, 0)
+transform = Transform3D(1, 0, 0, 0, -1, -1.225e-16, 0, 1.225e-16, -1, 1.5, 10, 2)
 mesh = SubResource("x515")
 cast_shadow = 0
 
@@ -4164,22 +4164,22 @@ mesh = SubResource("x516")
 cast_shadow = 1
 
 [node name="WallTop1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 9.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 9.5, 2)
 mesh = SubResource("x517")
 cast_shadow = 1
 
 [node name="WallTop2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9.5, 2)
 mesh = SubResource("x517")
 cast_shadow = 1
 
 [node name="PartitionTop" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8.75, 2)
 mesh = SubResource("x518")
 cast_shadow = 1
 
 [node name="PartitionTopBody" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 8.75, 2)
 collision_layer = 5
 collision_mask = 0
 
@@ -4187,7 +4187,7 @@ collision_mask = 0
 shape = SubResource("c519")
 
 [node name="CeilingStop" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 10.25, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 10.25, 2)
 collision_layer = 4
 collision_mask = 0
 
@@ -4204,7 +4204,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0.09)
 shape = SubResource("c521")
 
 [node name="FrontWallInside" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 5, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 5, 11)
 layers = 2
 cast_shadow = 0
 mesh = SubResource("x522")
