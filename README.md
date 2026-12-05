@@ -87,7 +87,7 @@ Sinematik bitince parşömen parçası gelir. Atla: Options / Esc (4. sayfada se
 | 3 · İhanet | Avlu | Dev Kralı ve Peri Kraliçesi'ni öldüren el ne dev ne periydi; her ırk diğerini suçladı, savaş başladı, Büyücüler avlandı; gölge güldü |
 | 4 · İblis | Sera | Gölgenin adı İblis (kralları öldürdü, mektupları taklit etti, savaşı başlattı). Mavren son Büyücü, annesi peri, babası dev; Kaya ve Lira'yı en çok nefret ettikleri için seçti. **Eski Dev Kralı'nın çelik eldivenleri ve Peri Kraliçesi'nin ışık asası iki gizli parşömende.** Sonra **seçim** |
 
-**4. sayfadaki seçim:** *İblis'le savaş* → seradan doğrudan balo salonuna (oda 7). *Efsanevi silahları bul* → önce demir galeri (oda 5) ve çalışma odası (oda 6), sonra balo salonu.
+**4. sayfa ve iki kapı:** Mavren hemen kahramanlarla konuşur (kim olduğu, onları neden seçtiği), İblis'in adını, efsanevi silahları ve seçimi söyler. Sonra sayfa yanar ve bahçede, mezarların iki yanında **iki kapı yerden yükselir** (`scenes/story/story_doors.gd`): **kırmızı kapı "İBLİS"** → seradan doğrudan balo salonuna (oda 7); **altın kapı "EFSANEVİ SİLAHLAR"** (odanın kendi çıkışı) → önce demir galeri (oda 5) ve çalışma odası (oda 6), sonra balo salonu. Kapı da bir çıkıştır: ikiniz kapının ışıklı zeminine durup birlikte Üçgen'e basarsınız. Oda baştan başlarsa kapılar zaten oradadır.
 
 | Gizli parşömen | Oda | Ne veriyor |
 | --- | --- | --- |

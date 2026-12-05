@@ -34,6 +34,7 @@ const PAGE_CARD_TIME := 10.0  ## a found page stays this long at the bottom, the
 const NEXT_ROOM_DELAY := 3.0
 const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
 const PAGE_BANTER := preload("res://scenes/story/page_banter.gd")
+const STORY_DOORS := preload("res://scenes/story/story_doors.gd")
 
 @export var debug_keys := true
 
@@ -151,6 +152,8 @@ func load_room(index: int) -> void:
 		demon.defeated.connect(play_ending)
 		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
+	if room_index == 3 and 4 in pages:
+		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 
 
 ## Gives each character its controller (character choice) and rebuilds the cameras.
@@ -291,15 +294,19 @@ func _play_page_story(number: int, text: String) -> void:
 	var reaction := number in PAGE_REACTION.SCENES
 	cinematic = preload("res://scenes/story/page_cinematic.gd").new()
 	cinematic.number = number
-	cinematic.hold_black = reaction
+	cinematic.hold_black = reaction or number == 4   # a room scene follows on black
 	add_child(cinematic)
-	var picked: String = await cinematic.finished
+	await cinematic.finished
 	cinematic = null
 	if not room:
 		return
 	get_tree().paused = false
 	if reaction:
 		await _play_page_reaction(number)
+		if not room:
+			return
+	if number == 4:
+		await _raise_story_doors(true)   # the choice: the Demon's door or the legendary weapons' door
 		if not room:
 			return
 	Sound.music(ROOM_MUSIC[room_index])
@@ -311,9 +318,34 @@ func _play_page_story(number: int, text: String) -> void:
 	parchment.add_piece(piece_for(number))
 	_note_text = (Settings.t("page") % number) + "\n" + text
 	_update_note()
-	if number == 4:
-		story_choice = picked if picked != "" else "weapons"
-		show_card(Settings.t("chose_" + story_choice))
+
+
+## After page 4: two doors rise in the greenhouse garden (scenes/story/story_doors.gd). The red one leads
+## straight to the ballroom ("fight"), the gold one (the room's Exit) to the legendary weapons ("weapons").
+## `scene`: the short rise scene with its own camera; false when Room 4 starts again after page 4.
+func _raise_story_doors(scene: bool) -> void:
+	var doors: Node3D = STORY_DOORS.new()
+	doors.room = room
+	room.add_child(doors)
+	doors.chosen.connect(func(which: String) -> void: story_choice = which)
+	doors.demon_door.completed.connect(_on_room_done)   # the gold door is the Exit, already connected
+	if scene:
+		for layer in [_screens, _huds]:
+			if layer:
+				layer.visible = false
+		parchment.visible = false
+		_update_note()
+		cinematic = doors
+		doors.rise(true)
+		await doors.finished
+		cinematic = null
+		if not room:
+			return
+		parchment.visible = true
+		apply_players()
+	else:
+		doors.rise(false)
+	show_card(Settings.t("doors_hint"), 8.0)
 
 
 ## After a page's cinematic: Kaya and Lira react in the room (scenes/story/page_reaction.gd), seen through

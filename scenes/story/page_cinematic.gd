@@ -5,13 +5,13 @@ extends Node
 ##   1 Peace: the war "since the beginning of time" is a lie; giants and fairies shared everything; a shadow envied it.
 ##   2 The Mages: born from that love, stronger than both; the shadow feared them.
 ##   3 Betrayal: the Giant King and the Fairy Queen killed by a hand that was neither; war; the Mages hunted; it laughed.
-##   4 The Demon: his name, Mavren (the last Mage), why Kaya and Lira, the two secret scrolls, and the choice.
-## Page 4 ends with a choice: fight the Demon now (straight to the ballroom) or find the legendary weapons first.
-## Emits finished(choice): "" for pages 1-3, "fight" or "weapons" for page 4.
-## Skip: Options / Esc / Enter / Cross (page 4 skips to the choice).
+##   4 The Demon: Mavren speaks to them at once (who he is, why them), the Demon's name, the two legendary weapons
+##     hidden in secret scrolls, and the choice. Then two doors rise in the garden (scenes/story/story_doors.gd).
+## Kept short: Mavren's lines follow each other with no pauses, the camera and effects move under them.
+## Emits finished. Skip: Options / Esc / Enter / Cross.
 ## Voices: audio/voice/pages (Mavren, Turkish), art: scenes/story/art, page words follow Settings.language.
 
-signal finished(choice: String)
+signal finished
 
 const VOICE := "res://audio/voice/pages/%s.ogg"
 const ART := "res://scenes/story/art/ink_%s.png"
@@ -70,14 +70,6 @@ const LINES := {
 	"S4_D": ["İblis balo salonunda sizi bekliyor. Kendinize güveniyorsanız hemen gidin… yoksa önce efsanevi silahları bulun. [color=%s]Seçim sizin.[/color]" % RED,
 			"The Demon waits for you in the ballroom. If you trust yourselves, go now… or first find the legendary weapons. [color=%s]The choice is yours.[/color]" % RED],
 }
-## The choice after page 4: [title, line under it] per language.
-const CHOICES := {
-	"fight": [["İblis'le savaş", "Hemen balo salonuna. Kendinize güveniyorsanız."],
-			["Fight the Demon", "Straight to the ballroom, if you trust yourselves."]],
-	"weapons": [["Efsanevi silahları bul", "Önce demir galeri ve çalışma odası:\nÇelik Eldivenler ve Işık Asası."],
-			["Find the legendary weapons", "First the iron gallery and the study:\nthe Steel Gloves and the Light Wand."]],
-}
-
 ## Ink appears with a ragged edge sweeping left to right, glowing like hot embers as it is drawn
 ## (and burns away the same way when progress goes back to 0).
 const INK_SHADER := """
@@ -116,11 +108,7 @@ void fragment() {
 @export var number := 1
 @export var hold_black := false   ## true: ends on black (a room scene follows, scenes/story/page_reaction.gd)
 
-var choice := ""
 var _done := false
-var _skip := false            ## page 4: the reading was skipped, go to the choice
-var _choosing := false
-var _pick := 0                ## 0 = fight, 1 = weapons
 var _ui: CanvasLayer
 var _fade: ColorRect
 var _rig: Control             ## shaken; holds the page and everything drawn over it
@@ -134,8 +122,6 @@ var _music: AudioStreamPlayer
 var _loop: AudioStreamPlayer
 var _page_tween: Tween
 var _shake_tween: Tween
-var _choice_box: Control
-var _cards: Array[PanelContainer] = []
 var _noise: NoiseTexture2D
 var _ink_shader: Shader
 
@@ -158,26 +144,13 @@ func _run() -> void:
 		_: await _page_4()
 	if _done:
 		return
-	if number == 4:
-		await _choose()
-		if _done:
-			return
 	await _burn_away()
 	_finish()
 
 
-## Ends the cinematic at once (tests; page 4 with the given choice).
-func end(which := "") -> void:
-	choice = which
+## Ends the cinematic at once (tests).
+func end(_which := "") -> void:
 	_finish()
-
-
-## Picks the choice after page 4 (the choice screen calls it; tests call it directly).
-func choose(which: String) -> void:
-	if _done or which not in CHOICES:
-		return
-	choice = which
-	_choosing = false
 
 
 # ---------------------------------------------------------------- the four pages
@@ -300,137 +273,149 @@ func _page_3() -> void:
 		return
 
 
-## The Demon: his name, Mavren, the two secret scrolls, then the choice.
+## The Demon: Mavren speaks to them at once (who he is, why them), then the shadow's name, the two legendary
+## weapons, and the choice: the Demon and the weapons side by side. Then the doors rise in the garden (story_doors.gd).
 func _page_4() -> void:
-	_view(0, 1.08, 0.0)
-	_fade_to(0.0, 1.0)
+	_view(0, 1.05, 0.0)
+	_fade_to(0.0, 0.4)
 	_loop_play("rain_loop", -18.0)
+	_music_play("short_emotional", -16.0)
 	_tint(Color(0.86, 0.88, 1.0), 0.1)
 	_vignette_to(0.6, 0.1)
-	_ink_in(_cells[0].ink, 1.8)
+	_ink_in(_cells[0].ink, 1.2)
 	_fx.petals.emitting = true
 	_view(0, 1.0, 3.0)
-	if await _wait(1.6):
+	_focus(0, Vector2(0.72, 0.5), 1.5, 2.4)    # Mavren kneeling at the graves, speaking to them
+	if await _wait(0.2):
 		return
+	var me := _speak("S4_B", 0)
+	if await _wait(2.4):                      # "Annem bir periydi, babam bir dev."
+		return
+	_focus(0, Vector2(0.3, 0.5), 1.45, 2.4)    # his parents' graves
+	if await _wait(3.0):                      # "Sizi buraya… getirdim."
+		return
+	_focus(0, Vector2(0.5, 0.5), 1.0, 2.0)
+	if await _wait(4.1):                      # "Siz yan yana durabilirseniz…": hope
+		return
+	_fx.petals.emitting = false
+	_fx.motes.emitting = true
+	_tint(Color(1.1, 1.02, 0.86), 1.4)
+	_vignette_to(0.35, 1.4)
+	if await _wait(me - 9.5 + 0.1):
+		return
+	# The shadow's name: the page goes dark, then the roar on "İblis".
+	_fx.motes.emitting = false
+	_fx.ash.emitting = true
+	_view(1, 1.0, 0.9)
+	_tint(Color(0.55, 0.5, 0.6), 0.9)
+	_vignette_to(1.0, 0.9)
+	_loop_play("drone_loop", -12.0)
 	var name_line := _speak("S4_A", 1)
-	if await _wait(2.75):                     # "Gölgenin adı… İblis."
+	if await _wait(2.5):                      # "Gölgenin adı… İblis."
 		return
 	_sfx("story_roar", 0.0)
-	_flash(Color(0.85, 0.08, 0.04), 0.7, 0.9)
+	_flash(Color(0.85, 0.08, 0.04), 0.75, 0.9)
 	_shake(1.2, 30.0)
-	_view(1, 1.0, 0.5)
-	_ink_in(_cells[1].ink, 0.8)
-	_fx.petals.emitting = false
+	_ink_in(_cells[1].ink, 0.7)
+	_fx.ash.emitting = false
 	_fx.embers.emitting = true
-	_tint(Color(1.08, 0.78, 0.7), 0.6)
-	_vignette_to(0.9, 0.6)
+	_tint(Color(1.08, 0.78, 0.7), 0.5)
+	_vignette_to(0.85, 0.5)
 	_music_play("epic_orchestral", -13.0)
-	_focus(1, Vector2(0.5, 0.35), 1.35, name_line)
-	if await _wait(name_line - 2.75 + 0.4):
+	_focus(1, Vector2(0.5, 0.35), 1.3, name_line - 2.5)
+	if await _wait(name_line - 2.5 + 0.1):
 		return
+	# The legendary weapons: the steel gloves, the light wand, the two sealed scrolls.
 	_fx.embers.emitting = false
-	_fx.petals.emitting = true
-	_view(0, 1.0, 1.2)
-	_tint(Color(0.98, 0.95, 1.05), 1.2)
-	_vignette_to(0.5, 1.2)
-	_focus(0, Vector2(0.72, 0.55), 1.6, 12.0)   # Mavren kneeling at his parents' graves
-	if await _wait(0.6):
-		return
-	if await _say("S4_B", 0, 0.3):
-		return
-	_fx.petals.emitting = false
-	_view(2, 1.0, 1.2)
+	_view(2, 1.0, 0.9)
 	_sfx("story_magic", -4.0)
-	_flash(Color(1.0, 0.88, 0.5), 0.6, 0.9)
+	_flash(Color(1.0, 0.88, 0.5), 0.6, 0.8)
 	_rays(2, true)
-	_ink_in(_cells[2].ink, 1.3)
+	_ink_in(_cells[2].ink, 1.0)
 	_fx.motes.emitting = true
-	_tint(Color(1.1, 1.02, 0.85), 1.0)
-	_focus(2, Vector2(0.28, 0.66), 1.7, 3.0)    # the Giant King's steel gloves
+	_tint(Color(1.1, 1.02, 0.85), 0.8)
+	_focus(2, Vector2(0.28, 0.66), 1.7, 1.2)    # the Giant King's steel gloves
 	var scrolls := _speak("S4_C", 2)
-	if await _wait(scrolls * 0.5):
+	if await _wait(2.4):
 		return
-	_focus(2, Vector2(0.8, 0.25), 1.7, 2.2)     # the Fairy Queen's light wand
-	if await _wait(scrolls * 0.5 + 0.3):
+	_focus(2, Vector2(0.8, 0.25), 1.7, 1.4)     # the Fairy Queen's light wand
+	if await _wait(2.6):
 		return
-	_focus(2, Vector2(0.5, 0.5), 1.0, 1.5)
+	_focus(2, Vector2(0.5, 0.5), 1.0, 1.4)      # the two scrolls, sealed with the kings' seals
+	if await _wait(scrolls - 5.0 + 0.1):
+		return
+	# The choice: the Demon and the weapons side by side, his last words in gold under them.
 	_fx.motes.emitting = false
-	if await _say("S4_D", 2, 0.3):
+	_view_pair(1, 1.6)
+	_rays(1, false)
+	_last_words("S4_D")
+	var choice_line := _speak("S4_D", -1)
+	if await _wait(2.3):                      # "…hemen gidin": the Demon's side flares
+		return
+	_flare(1, Color(1.0, 0.25, 0.12))
+	_sfx("story_roar", -16.0)
+	if await _wait(2.1):                      # "…efsanevi silahları bulun": the weapons' side flares
+		return
+	_flare(2, Color(1.0, 0.82, 0.4))
+	_sfx("story_magic", -12.0)
+	if await _wait(2.75):                     # "Seçim sizin."
+		return
+	_flare(1, Color(1.0, 0.25, 0.12))
+	_flare(2, Color(1.0, 0.82, 0.4))
+	if await _wait(choice_line - 7.15 + 0.5):
 		return
 
 
-# ---------------------------------------------------------------- the choice (page 4)
+## Camera on two neighbouring cells at once (cell and cell + 1), a little above the middle (words go under).
+func _view_pair(cell: int, seconds: float) -> void:
+	var s := 1920.0 / (CELL.x * 2.0) * 0.97
+	var centre := Vector2(CELL.x * (cell + 1), CELL.y * 0.5)
+	_move_page(Vector2(960, 470) - centre * s, s, seconds)
 
-func _choose() -> void:
-	_stop_voice()
-	_overview(0.6)
-	_rays(2, false)
-	_loop_play("drone_loop", -10.0)
-	_vignette_to(1.0, 0.6)
-	_build_choice()
-	_choosing = true
-	_select(0)
+
+## A cell's light rays flare in a colour for a moment.
+func _flare(cell: int, color: Color) -> void:
+	var rays: TextureRect = _cells[cell].rays
+	rays.self_modulate = color
 	var t := create_tween()
-	t.tween_property(_choice_box, "modulate:a", 1.0, 0.6)
-	while _choosing and not _done:
-		await get_tree().process_frame
-	if _done:
-		return
-	_sfx("story_magic" if choice == "weapons" else "story_roar", -6.0)
-	_flash(Color(1.0, 0.85, 0.5) if choice == "weapons" else Color(0.85, 0.1, 0.05), 0.5, 0.7)
-	var card := _cards[0 if choice == "fight" else 1]
-	var pulse := create_tween()
-	pulse.tween_property(card, "scale", Vector2(1.12, 1.12), 0.25)
-	pulse.tween_property(card, "scale", Vector2(1.0, 1.0), 0.35)
-	await _wait(0.9)
+	t.tween_property(rays, "modulate:a", 1.0, 0.25)
+	t.tween_property(rays, "modulate:a", 0.35, 1.2)
+	var frame: Control = _cells[cell].frame
+	var p := create_tween()
+	p.tween_property(frame, "scale", Vector2(1.04, 1.04), 0.2).set_trans(Tween.TRANS_SINE)
+	p.tween_property(frame, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE)
+	frame.pivot_offset = frame.size * 0.5
 
 
-func _select(i: int) -> void:
-	_pick = clampi(i, 0, 1)
-	for k in _cards.size():
-		var on := k == _pick
-		var sb: StyleBoxFlat = _cards[k].get_theme_stylebox("panel")
-		sb.border_color = Color("#f2c15a") if on else Color(0.45, 0.32, 0.18)
-		sb.shadow_size = 28 if on else 6
-		sb.shadow_color = Color(1.0, 0.7, 0.25, 0.55) if on else Color(0, 0, 0, 0.5)
-		_cards[k].modulate = Color.WHITE if on else Color(0.72, 0.68, 0.64)
+## Mavren's last words on page 4, written in gold on the table under the two drawings.
+func _last_words(id: String) -> void:
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.scroll_active = false
+	var words: String = LINES[id][1 if Settings.language == "en" else 0]
+	label.text = "[center]%s[/center]" % words.replace(RED, "#ff6a48")   # bright red on the dark table
+	label.position = Vector2(160, 790)
+	label.size = Vector2(1600, 200)
+	label.add_theme_font_override("normal_font", _font(600))
+	label.add_theme_font_size_override("normal_font_size", 44)
+	label.add_theme_color_override("default_color", Color("#f2dcae"))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("outline_size", 8)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.visible_ratio = 0.0
+	_rig.add_child(label)
+	_rig.move_child(label, _rig.get_child_count() - 2)   # under the burn
+	create_tween().tween_property(label, "visible_ratio", 1.0, 7.0)
 
 
 func _input(event: InputEvent) -> void:
 	if _done:
 		return
-	var confirm := false
-	var cancel := false
-	var dir := 0
-	if event is InputEventJoypadButton and event.pressed:
-		confirm = event.button_index == JOY_BUTTON_A
-		cancel = event.button_index == JOY_BUTTON_START
-		dir = -1 if event.button_index == JOY_BUTTON_DPAD_LEFT else (1 if event.button_index == JOY_BUTTON_DPAD_RIGHT else 0)
-	elif event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X and absf(event.axis_value) > 0.6:
-		dir = signi(int(signf(event.axis_value)))
-	elif event is InputEventKey and event.pressed and not event.echo:
-		confirm = event.physical_keycode in [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER]
-		cancel = event.physical_keycode == KEY_ESCAPE
-		if event.physical_keycode in [KEY_LEFT, KEY_A, KEY_J]:
-			dir = -1
-		elif event.physical_keycode in [KEY_RIGHT, KEY_D, KEY_L]:
-			dir = 1
-	if not (confirm or cancel or dir != 0):
-		return
-	get_viewport().set_input_as_handled()
-	if _choosing:
-		if dir != 0:
-			_select(_pick + dir)
-			Sound.play("pause_in", -8.0)
-		elif confirm:
-			choose("fight" if _pick == 0 else "weapons")
-		return
-	if confirm or cancel:   # skip the reading
-		if number == 4:
-			_skip = true
-			_stop_voice()
-		else:
-			_finish()
+	var skip: bool = (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]) \
+			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER, KEY_ESCAPE])
+	if skip:
+		get_viewport().set_input_as_handled()
+		_finish()
 
 
 func _finish() -> void:
@@ -440,17 +425,17 @@ func _finish() -> void:
 	for p in [_voice, _music, _loop]:
 		if is_instance_valid(p):
 			p.stop()
-	finished.emit(choice)
+	finished.emit()
 	queue_free()
 
 
 # ---------------------------------------------------------------- helpers: time, voice, text
 
-## Waits; true if the cinematic was ended or (page 4) skipped meanwhile, so the page stops there.
+## Waits; true if the cinematic was ended meanwhile, so the page stops there.
 func _wait(seconds: float) -> bool:
 	if seconds > 0.0:
 		await get_tree().create_timer(seconds).timeout
-	return _done or _skip
+	return _done
 
 
 ## Starts a line, writes it in ink in the cell, returns its length (by length, not `finished`).
@@ -458,7 +443,8 @@ func _speak(id: String, cell: int) -> float:
 	_voice.stream = load(VOICE % id)
 	_voice.play()
 	var length: float = _voice.stream.get_length()
-	_write(id, cell, length)
+	if cell >= 0:   # -1: written elsewhere (page 4's last words)
+		_write(id, cell, length)
 	return length
 
 
@@ -589,8 +575,6 @@ func _fade_to(alpha: float, seconds: float) -> void:
 
 func _burn_away() -> void:
 	_sfx("intro_burn", -3.0)
-	if _choice_box:
-		create_tween().tween_property(_choice_box, "modulate:a", 0.0, 0.3)
 	var m: ShaderMaterial = _burn.material
 	create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("progress", v), -0.2, 1.35, 1.1).set_ease(Tween.EASE_IN)
 	for p in [_music, _loop]:
@@ -825,8 +809,7 @@ func _build_ui() -> void:
 		_ui.add_child(bar)
 	var hint := Label.new()
 	var en := Settings.language == "en"
-	hint.text = ("Skip: Options / Esc" if en else "Atla: Options / Esc") if number < 4 else \
-			("Skip to the choice: Options / Esc" if en else "Seçime atla: Options / Esc")
+	hint.text = "Skip: Options / Esc" if en else "Atla: Options / Esc"
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	hint.offset_left = -520
 	hint.offset_top = -48
@@ -924,88 +907,3 @@ func _rays_tex() -> GradientTexture2D:
 	t.width = 256
 	t.height = 256
 	return t
-
-
-## Two cards over the whole page: fight the Demon now, or find the legendary weapons first.
-func _build_choice() -> void:
-	var en := 1 if Settings.language == "en" else 0
-	_choice_box = Control.new()
-	_choice_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_choice_box.modulate.a = 0.0
-	_ui.add_child(_choice_box)
-	_ui.move_child(_choice_box, _ui.get_child_count() - 3)   # under the letterbox and the hint
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.01, 0.02, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_choice_box.add_child(dim)
-	var title := Label.new()
-	title.text = "Seçim sizin" if en == 0 else "The choice is yours"
-	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title.offset_left = -600
-	title.offset_right = 600
-	title.offset_top = 120
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", _font(700))
-	title.add_theme_font_size_override("font_size", 76)
-	title.add_theme_color_override("font_color", Color("#f4e2bf"))
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	title.add_theme_constant_override("outline_size", 12)
-	_choice_box.add_child(title)
-	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_CENTER)
-	row.offset_left = -820
-	row.offset_right = 820
-	row.offset_top = -250
-	row.offset_bottom = 330
-	row.add_theme_constant_override("separation", 80)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_choice_box.add_child(row)
-	for i in 2:
-		var key := "fight" if i == 0 else "weapons"
-		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(720, 560)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.93, 0.86, 0.72)
-		sb.set_corner_radius_all(14)
-		sb.set_border_width_all(5)
-		sb.set_content_margin_all(28)
-		card.add_theme_stylebox_override("panel", sb)
-		card.mouse_filter = Control.MOUSE_FILTER_STOP
-		card.gui_input.connect(func(e: InputEvent) -> void:
-			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-				_select(i)
-				choose(key))
-		card.mouse_entered.connect(func() -> void: _select(i))
-		row.add_child(card)
-		card.resized.connect(func() -> void: card.pivot_offset = card.size * 0.5)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 12)
-		card.add_child(col)
-		var pic := TextureRect.new()
-		pic.texture = load(ART % ("demon" if i == 0 else "scrolls"))
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.custom_minimum_size = Vector2(0, 300)
-		col.add_child(pic)
-		for k in 2:
-			var l := Label.new()
-			l.text = CHOICES[key][en][k]
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.add_theme_font_override("font", _font(700 if k == 0 else 500))
-			l.add_theme_font_size_override("font_size", 46 if k == 0 else 28)
-			l.add_theme_color_override("font_color", Color(RED) if (k == 0 and i == 0) else (Color(GOLD) if k == 0 else Color(0.25, 0.14, 0.05)))
-			col.add_child(l)
-		_cards.append(card)
-	var help := Label.new()
-	help.text = "Seç: sol / sağ · Onayla: Çarpı / Enter" if en == 0 else "Choose: left / right · Confirm: Cross / Enter"
-	help.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	help.offset_left = -600
-	help.offset_right = 600
-	help.offset_top = -150
-	help.offset_bottom = -110
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.add_theme_font_size_override("font_size", 28)
-	help.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
-	_choice_box.add_child(help)

@@ -55,7 +55,7 @@ func _initialize() -> void:
 			_check("page %d: their lines play in the game, no cutscene" % (i + 1), banter.size() == 1 and main.cinematic == null and not paused)
 		_check("page %d: Esc skips it" % (i + 1), main.cinematic == null and not paused)
 
-	# Page 4: the choice. Esc skips the reading to the choice, the keys pick, Enter confirms.
+	# Page 4: the cinematic, then two doors rise in the garden. The red one goes to the ballroom.
 	main.load_room(3)
 	await _frames(20)
 	await _take_page()
@@ -63,17 +63,16 @@ func _initialize() -> void:
 	_check("page 4: the cinematic starts", cine != null and cine.number == 4)
 	await _frames(60)
 	await _key(KEY_ESCAPE)
-	await _frames(60)
-	_check("page 4: Esc skips to the choice", is_instance_valid(cine) and cine._choosing)
-	await _key(KEY_RIGHT)
-	_check("right picks the legendary weapons", cine._pick == 1)
-	await _key(KEY_LEFT)
-	_check("left picks the fight", cine._pick == 0)
-	await _key(KEY_ENTER)
-	await _until_done(10.0)
-	_check("Enter confirms: fight", main.story_choice == "fight" and main.cinematic == null)
-	_check("the card says where to go", "Balo" in main.card_text())
-	main._on_room_done()
+	await _frames(5)
+	_check("page 4: Esc skips it, then the doors rise", main.cinematic != null and main.cinematic.get_script() == main.STORY_DOORS)
+	await _until_done(8.0)
+	var doors = main.room.get_node_or_null("StoryDoors")
+	_check("the scene ends, the game runs", main.cinematic == null and not paused)
+	_check("two doors stand in the garden", doors != null and doors.get_node("Door_fight").position.y == 0.0 and doors.get_node("Door_weapons").position.y == 0.0)
+	_check("the red door is an exit too", main.room.get_node_or_null("DemonDoor") != null)
+	_check("the card says which door is which", "Kırmızı kapı" in main.card_text())
+	main.room.get_node("DemonDoor").completed.emit()
+	_check("the red door: fight", main.story_choice == "fight")
 	await create_timer(main.NEXT_ROOM_DELAY + 0.5).timeout
 	await _frames(5)
 	_check("fight: from the greenhouse straight to the ballroom", main.room_index == 6)
@@ -84,16 +83,20 @@ func _initialize() -> void:
 	await _take_page()
 	_check("a page found again shows its card instead", main.cinematic == null and "Sayfa 1/4" in main.card_text())
 
-	# The other way: the legendary weapons first.
+	# The other way: the gold door, the legendary weapons first.
 	main.start_game(3)
 	await _frames(20)
 	_check("a new game forgets the choice", main.story_choice == "")
+	_check("no doors before page 4", main.room.get_node_or_null("StoryDoors") == null)
 	await _take_page()
 	while main.cinematic:
-		main.cinematic.end("weapons")
+		main.cinematic.end()
 		await _frames(3)
-	_check("weapons is kept", main.story_choice == "weapons")
-	main._on_room_done()
+	main.load_room(3)                          # the greenhouse started again after page 4
+	await _frames(20)
+	_check("after page 4 the doors are already there", main.room.get_node_or_null("StoryDoors") != null and main.room.get_node_or_null("DemonDoor") != null)
+	main.room.get_node("Exit").completed.emit()
+	_check("the gold door: weapons", main.story_choice == "weapons")
 	await create_timer(main.NEXT_ROOM_DELAY + 0.5).timeout
 	await _frames(5)
 	_check("weapons: from the greenhouse to the iron gallery", main.room_index == 4)
