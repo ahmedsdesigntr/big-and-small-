@@ -37,7 +37,7 @@ Oyun içinde:
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
-| Silah / büyü kullan (kağıt 5 / 6 ile) | L2 / G: Taş Yumruk | L2 / P: Işık Büyüsü |
+| Saldır (kağıt 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Taş Yumruk) | L2 / P: ışık kıvılcımı (Işık Büyüsü) |
 | Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
@@ -88,7 +88,24 @@ Her odada bir kitap sayfası (kağıt) var. Yaşlı adam Mavren'in sesiyle hikâ
 
 Kağıt 1–4 alınmadan oda geçilmez; 5 ve 6 alınmazsa da oda geçilir ama İblis savaşı zorlaşır.
 Öğrenilen güç her oyuncunun ekranının **sağındaki yuvada** görünür. **L2** kullanır, **sağ yön tuşu** kuşanır / çıkarır (klavye: Kaya G / T, Lira P / U).
-İblis'in öfke evresinde 6 canı var: sersemken Kaya'nın yere vurması 2, Taş Yumruk 1 (sersemken 2), Işık Büyüsü 1 götürür. Kalkan evresinde güçler kalkana çarpar.
+### İblis'le dövüş (öfke evresi, 10 can)
+
+Herkes **L2** ile saldırır; kağıt gücü kuşanılıysa L2 onu kullanır. Temel saldırılar yalnız İblis sersemken işler.
+
+| Hamle | Sersem değilken | Sersemken |
+|---|---|---|
+| Kaya yumruk, yumruk (L2) | 0 | 1 + 1 |
+| Kaya 3. yumruk (kombo sonu) | 0 | 2 |
+| Lira ışık kıvılcımı (L2) | 0 | 1 |
+| Kaya yere vurma (R1) — sersemliği bitirir, en son vur | 0 | 2 |
+| Taş Yumruk (kağıt 5) | 1 | 3 |
+| Işık Büyüsü (kağıt 6) | 1 | 2 |
+
+**Dayanışma hamleleri:**
+- **Peri Kuyruklu Yıldızı:** Kaya Lira'yı kaldırıp (Kare) İblis'e fırlatır (Daire): 3 hasar ve İblis yere düşüp sersemler.
+- **Işık Kalkanı:** Lira kıvılcımını Kaya'ya atar: 8 saniye Kaya parlar, İblis'in bir darbesini onun yerine kalkan yer, yumrukları +1 vurur.
+
+Kalkan evresinde bütün saldırılar kalkana çarpar.
 Kağıtların ve büyülerin görünümü Murat'ın tasarımıyla değişecek: `scenes/parts/fairy_bolt.gd` (ışık büyüsü), `kaya.gd` içindeki `_punch_flash()` (yumruk), `ui/equip_hud.gd` (yuva).
 
 ## Ses ve müzik

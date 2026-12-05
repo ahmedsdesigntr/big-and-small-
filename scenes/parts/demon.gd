@@ -4,10 +4,15 @@ extends AnimatableBody3D
 ##             players from where he stands: a shadow grows on the floor, the slam lands after
 ##             SHIELD_WARN seconds.
 ##   FURY:     the shield is down. He leaps onto a player; the shadow warns FURY_WARN seconds before.
-##             After landing he is dazed for DAZE_TIME. He has FURY_HP: Kaya's ground pound next to
-##             him while dazed takes POUND_DAMAGE. With the optional pages: Stone Fist (page 5,
-##             Kaya, close) and Light Spell (page 6, Lira, from afar) hurt him too, and page 5's
-##             weak point keeps him dazed longer. At 0 he staggers to the chandelier and kneels.
+##             After landing he is dazed for DAZE_TIME. He has FURY_HP. Both fight with L2: Kaya's
+##             jab combo and Lira's spark hurt him while dazed (DAMAGE); Kaya's ground pound next to
+##             him while dazed takes POUND_DAMAGE. The optional pages make L2 stronger: Stone Fist
+##             (page 5, Kaya, close) and Light Spell (page 6, Lira, from afar), and page 5's weak
+##             point keeps him dazed longer. Solidarity moves:
+##               - Kaya throws Lira into him (comet()): COMET_DAMAGE and he is knocked down, dazed.
+##               - Lira's spark on Kaya: a light shield takes one hit for him, and his punches
+##                 deal LIGHT_BONUS more (kaya.gd light_up() / absorb_hit()).
+##             At 0 he staggers to the chandelier and kneels.
 ##   TOGETHER: the chandelier crashes down and cages him. Kaya braces it up (Circle), Lira runs
 ##             under it to the Demon, and both press Triangle within STRIKE_WINDOW: the final strike.
 ## A player hit by a slam dies; only the current phase starts over (main.gd calls restart_phase()).
@@ -28,8 +33,13 @@ const LEAP_TIME := 0.6        ## seconds he is in the air
 const LEAP_HEIGHT := 7.0
 const DAZE_TIME := 2.2        ## seconds he stays open after landing
 const POUND_REACH := 5.5      ## Kaya's ground pound this close while he is dazed hits him
-const FURY_HP := 6
-const POUND_DAMAGE := 2       ## without the optional pages: three pounds
+const FURY_HP := 10
+const POUND_DAMAGE := 2
+## L2 attacks: [damage when he is not dazed, damage when dazed]. Basic attacks need him dazed.
+const DAMAGE := {"jab": [0, 1], "jab3": [0, 2], "spark": [0, 1], "punch": [1, 3], "bolt": [1, 2]}
+const LIGHT_BONUS := 1        ## Kaya's punches while Lira's light shield glows on him
+const COMET_DAMAGE := 3       ## Lira thrown into him by Kaya
+const COMET_REACH := 3.5      ## metres from his centre that a thrown Lira hits him
 const DAZE_TIME_WEAK_POINT := 3.5   ## page 5 tells where he is weak: he stays dazed longer
 const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
 const STRIKE_REACH_LIRA := 3.2
@@ -45,6 +55,7 @@ var dazed := false
 var _home: Vector3
 var _gen := 0                 ## bumped on every phase start: older attack loops see it and stop
 var _next_target := 0
+var _leaping := false         ## in the air during a leap: a thrown Lira can't hit him
 var _strike := {}             ## player -> time of their Triangle press in the TOGETHER phase
 var _shadow: MeshInstance3D
 var _glow: StandardMaterial3D
@@ -87,15 +98,51 @@ func pounded(at: Vector3) -> void:
 	damage(POUND_DAMAGE)
 
 
-## Stone Fist ("punch", close) and Light Spell ("bolt", from afar). The shield stops both.
-func struck(_by: Node3D, kind: String) -> void:
+## An L2 attack (DAMAGE): Kaya's jabs or Stone Fist, Lira's spark or Light Spell. The shield stops all.
+func struck(by: Node3D, kind: String) -> void:
 	if phase == Phase.SHIELD:
 		Sound.play("crystal_shield_hit", -10.0)   # bounces off the shield
 		return
-	if phase != Phase.FURY:
+	if phase != Phase.FURY or not DAMAGE.has(kind):
 		return
-	var amount := 2 if (kind == "punch" and dazed) else 1
+	var amount: int = DAMAGE[kind][1 if dazed else 0]
+	if kind in ["jab", "jab3", "punch"] and by != null and float(by.get("light_time")) > 0.0:
+		amount += LIGHT_BONUS
+	if amount <= 0:
+		Sound.play("crystal_shield_hit", -16.0)   # he shrugs it off: wait until he is dazed
+		return
 	damage(amount)
+
+
+## Kaya threw Lira and she flies into him: a big hit, and he is knocked down (dazed).
+func comet(p: Node3D) -> void:
+	if phase != Phase.FURY or _leaping or not p.launched:
+		return
+	if _flat(p.global_position, global_position) > COMET_REACH or p.global_position.y - _home.y > 8.0:
+		return
+	p.launched = false
+	p.velocity = Vector3(0, 7, 0)   # she bounces off him
+	Input.start_joy_vibration(p.device, 0.8, 0.8, 0.3)
+	Sound.play("mavren_slam", -4.0)
+	damage(COMET_DAMAGE)
+	if phase == Phase.FURY and not dazed:
+		_knocked_down()
+
+
+## The comet knocked him down mid-attack: the attack stops, he stays open, then fights on.
+func _knocked_down() -> void:
+	_gen += 1
+	var gen := _gen
+	_shadow.visible = false
+	dazed = true
+	_flash(Color(1, 0.85, 0.3))
+	await _wait(DAZE_TIME_WEAK_POINT if _knows_page(5) else DAZE_TIME)
+	if gen != _gen:
+		return
+	dazed = false
+	await _dash_away(gen)
+	if gen == _gen:
+		_attack_loop(gen)
 
 
 func damage(amount: int) -> void:
@@ -199,7 +246,9 @@ func _leap_onto(spot: Vector3, gen: int) -> void:
 		var p := start.lerp(spot, f)
 		p.y = start.y + sin(f * PI) * LEAP_HEIGHT
 		global_position = p, 0.0, 1.0, LEAP_TIME)
+	_leaping = true
 	await t.finished
+	_leaping = false
 	if gen != _gen:
 		return
 	_shadow.visible = false
@@ -258,6 +307,8 @@ func _hit_players(spot: Vector3) -> void:
 			continue
 		var low: bool = p.global_position.y - _home.y < HIT_HEIGHT
 		if _flat(p.global_position, spot) <= SLAM_RADIUS and low:
+			if p.has_method("absorb_hit") and p.absorb_hit():
+				continue   # Lira's light shield took the hit for Kaya
 			p.die()
 
 

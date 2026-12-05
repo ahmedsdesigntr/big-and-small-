@@ -1,6 +1,7 @@
 extends Area3D
-## Lira's Light Spell (page 6): a bolt of light flying straight ahead. Hurts the Demon (struck()),
-## breaks crystals, vanishes on walls. Players don't stop it.
+## Lira's Light Spell (page 6, kind "bolt") or her basic spark (kind "spark", smaller): light flying
+## straight ahead. Hurts the Demon (struck()); the bolt breaks crystals; a spark that hits Kaya gives
+## him a light shield (kaya.gd light_up()). Vanishes on walls.
 # shortcut: a glowing ball built in code; Murat's spell design replaces the look.
 
 const SPEED := 20.0
@@ -8,6 +9,7 @@ const LIFE := 1.6
 
 var caster: Node3D
 var direction := Vector3.FORWARD
+var kind := "bolt"
 var _left := LIFE
 
 
@@ -22,8 +24,8 @@ func _ready() -> void:
 	add_child(shape)
 	var mesh := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.28
-	sphere.height = 0.56
+	sphere.radius = 0.28 if kind == "bolt" else 0.15
+	sphere.height = sphere.radius * 2.0
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.75, 0.95, 1.0)
 	mat.emission_enabled = true
@@ -47,11 +49,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body(body: Node3D) -> void:
-	if body.is_in_group("player"):
+	if body == caster:
 		return
-	if body.has_method("struck"):
-		body.struck(caster, "bolt")
-	elif body.is_in_group("crystal"):
+	if body.is_in_group("player"):
+		if body.has_method("light_up"):
+			body.light_up()
+		else:
+			return
+	elif body.has_method("struck"):
+		body.struck(caster, kind)
+	elif body.is_in_group("crystal") and kind == "bolt":
 		body.smash()
 	Sound.play("crystal_shield_hit", -8.0)
 	queue_free()
