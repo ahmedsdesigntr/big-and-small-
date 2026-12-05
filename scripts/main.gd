@@ -243,10 +243,15 @@ func set_split_screen(on: bool) -> void:
 		_apply_camera()
 
 
+## Which parchment piece (0..5) the page with this number gives in this game.
+func piece_for(number: int) -> int:
+	return piece_order[(number - 1) % piece_order.size()]
+
+
 func page_found(number: int, text: String) -> void:
 	if number not in pages:
 		pages.append(number)
-		parchment.add_piece(piece_order[(number - 1) % piece_order.size()])
+		parchment.add_piece(piece_for(number))
 	Sound.play("clue_pickup")
 	Sound.play("clue_card_open", -4.0)
 	var card: String = (Settings.t("page") % number) + "\n" + text
@@ -257,7 +262,8 @@ func page_found(number: int, text: String) -> void:
 		Sound.play("game_start", -6.0)
 	_note_text = card
 	_update_note()
-	show_card(card, PAGE_CARD_TIME, true)
+	show_card(card + "
+" + String(Settings.t("close_hint")), PAGE_CARD_TIME, true)
 
 
 func show_card(text: String, time := CARD_TIME, paper := false) -> void:
@@ -265,6 +271,14 @@ func show_card(text: String, time := CARD_TIME, paper := false) -> void:
 	_card.text = text
 	_card.visible = true
 	_card_left = time
+
+
+## The close key (X / R3): hides the big page card at once and sends the flying parchment piece to its place.
+func close_card() -> void:
+	_card_left = 0.0
+	_card.visible = false
+	if parchment:
+		parchment.skip()
 
 
 func card_text() -> String:
@@ -296,6 +310,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if menu.visible or not room:
 		return
+	var close_pressed: bool = (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK) 			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_X)
+	if close_pressed:
+		close_card()
 	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_TOUCHPAD:
 		restart_room()
 	if not (event is InputEventKey and event.pressed and not event.echo):
@@ -462,10 +479,10 @@ func _style_card(paper: bool) -> void:
 		sb.set_corner_radius_all(10)
 		sb.set_content_margin_all(26)
 		_card.add_theme_stylebox_override("normal", sb)
-		_card.add_theme_font_size_override("font_size", 40)
+		_card.add_theme_font_size_override("font_size", 26)
 		_card.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05))
 		_card.add_theme_constant_override("outline_size", 0)
-		_card.custom_minimum_size.x = 1500
+		_card.custom_minimum_size.x = 1000
 	else:
 		_card.remove_theme_stylebox_override("normal")
 		_card.add_theme_font_size_override("font_size", 30)

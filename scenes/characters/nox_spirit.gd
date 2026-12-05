@@ -88,6 +88,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if _pivot == null or not (_state == State.DISSOLVING or _state == State.SPIRIT):
+		if _timeline != null:
+			_timeline.stop()                   # back in the body: the line closes
 		return
 	var vel: Vector3 = _lira.spirit.velocity
 	var moving := vel.length() > move_threshold
