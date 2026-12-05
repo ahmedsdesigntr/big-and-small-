@@ -1,0 +1,336 @@
+extends Node3D
+## Player guidance in every room (main.gd adds one to each room it loads). Nothing in the room files
+## changes: it finds the room's parts by their scripts when the room starts.
+##   prompts   when a player comes near something they can act on, its button and a word float over
+##             it (□ Pull, ◯ Hold the gate, R1 Break it...), on that player's screen only (Kaya's prompts
+##             are on render layer 11, Lira's on 12; camera_rig.gd hides the other player's layer)
+##   targets   where something has to go (the wardrobe's stone, the crate's plate): a gold ring turning on
+##             the floor with an arrow bobbing over it, until it is pressed
+##   doors     a door or gate that opens gets a column of light for a few seconds: go this way
+## Which part gets which prompt is in _scan(); room-specific targets in TARGETS.
+
+const KAYA_LAYER := 1 << 10        ## render layer 11
+const LIRA_LAYER := 1 << 11        ## render layer 12
+const NEAR_KAYA := 5.5              ## metres from Kaya to a part for its prompt
+const NEAR_LIRA := 3.5
+## room index -> heavy plates that need something put on them
+const TARGETS := {0: ["WardrobePlate"], 3: ["HeavyPlate"]}
+const GLYPH := {"jump": "cross", "action": "circle", "use": "square", "gesture": "triangle",
+		"back": "r1", "attack": "l2", "lock": "r3", "move": "stick"}
+
+var _room: Node3D
+var _entries := []                  ## {node, who, button, text, active: Callable, top}
+var _prompts := {}                  ## player -> Prompt
+var _markers := {}                  ## plate -> Marker
+var _doors := {}                    ## door / gate -> was open last frame
+
+
+func _ready() -> void:
+	_room = get_parent()
+	_scan.call_deferred()
+
+
+func _scan() -> void:
+	var game := get_tree().get_first_node_in_group("hud")
+	var room_index: int = int(game.get("room_index")) if game and game.get("room_index") != null else -1
+	for n in _room.find_children("*", "", true, false):
+		if _in_decor(n):
+			continue
+		var path := _script_path(n)
+		match path.get_file():
+			"lever.gd":
+				var who: String = n.who if n.who != "any" else "any"
+				_add(n, who, "use", "g_pull", func() -> bool: return not n.pulled)
+			"page.gd":
+				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.visible)
+			"pushable.gd":
+				if n.is_in_group("liftable"):
+					_add(n, "Kaya", "use", "g_lift", func() -> bool: return not _held(n))
+				else:
+					_add(n, "Kaya", "move", "g_push_plate" if TARGETS.has(room_index) else "g_push",
+							func() -> bool: return not _targets_done())
+			"cracked.gd":
+				_add(n, "Kaya", "back", "g_pound", func() -> bool: return is_instance_valid(n) and n.visible)
+			"iron_gate.gd":
+				_add(n, "Kaya", "action", "g_hold_gate", func() -> bool: return not n.locked and not n.is_open)
+				_add(n, "Lira", "move", "g_under_gate", func() -> bool: return not n.locked and n.is_open)
+				_doors[n] = false
+			"bars.gd":
+				_add(n, "Lira", "action", "g_spirit_bars", func() -> bool: return true)
+			"shaft.gd":
+				_add(n, "Lira", "jump", "g_glide", func() -> bool: return not n.blocked)
+			"door.gd":
+				_doors[n] = n.is_open
+	for name in TARGETS.get(room_index, []):
+		var plate := _room.get_node_or_null(name)
+		if plate:
+			var m := Marker.new()
+			add_child(m)
+			m.global_position = plate.global_position
+			_markers[plate] = m
+	for p in get_tree().get_nodes_in_group("player"):
+		var pr := Prompt.new()
+		pr.layer = KAYA_LAYER if p.can_push_heavy else LIRA_LAYER
+		pr.player = p
+		add_child(pr)
+		_prompts[p] = pr
+
+
+func _process(_delta: float) -> void:
+	for plate in _markers:
+		if is_instance_valid(plate):
+			_markers[plate].visible = not plate.pressed
+	for door in _doors:
+		if not is_instance_valid(door):
+			continue
+		var open: bool = door.is_open
+		if open and not _doors[door]:
+			_beam(door)
+		_doors[door] = open
+	for p in _prompts:
+		if not is_instance_valid(p):
+			continue
+		var best = null
+		var best_d := INF
+		if not (p.dead or p.frozen):
+			for e in _entries:
+				var d := _reach(p, e)
+				if d < best_d:
+					best = e
+					best_d = d
+		var pr: Prompt = _prompts[p]
+		if best == null:
+			pr.hide_prompt()
+		else:
+			var at := _top(best.node)
+			# no higher than this player's camera shows (Lira's camera is close and low)
+			at.y = minf(at.y, p.global_position.y + (6.5 if p.can_push_heavy else 1.2))
+			pr.show_prompt(best.node, at, String(GLYPH.get(best.button, "")), _key_text(p, best.button), String(Settings.t(best.text)))
+
+
+## Distance from the player to this entry's part if the player can act on it now, else INF.
+func _reach(p: Node3D, e: Dictionary) -> float:
+	if not is_instance_valid(e.node) or not e.node.is_inside_tree():
+		return INF
+	var kaya: bool = p.can_push_heavy
+	if e.who == "Kaya" and not kaya or e.who == "Lira" and kaya:
+		return INF
+	if not e.active.call():
+		return INF
+	var at: Vector3 = e.node.global_position
+	var flat := Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length()
+	var up := absf(at.y - p.global_position.y)
+	if flat > (NEAR_KAYA if kaya else NEAR_LIRA) or up > (6.0 if kaya else 4.5):   # Lira jumps and flaps up to 4.5 m
+		return INF
+	return flat
+
+
+func _add(node: Node, who: String, button: String, text: String, active: Callable) -> void:
+	_entries.append({"node": node, "who": who, "button": button, "text": text, "active": active})
+
+
+## The top middle of the part's visible meshes, a little above it: where its prompt floats.
+func _top(node: Node3D) -> Vector3:
+	var box := AABB()
+	var first := true
+	for v in node.find_children("*", "VisualInstance3D", true, false):
+		if not v.is_visible_in_tree() or v is Light3D:
+			continue
+		var b: AABB = v.global_transform * v.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return node.global_position + Vector3.UP * 2.0
+	var c := box.get_center()
+	return Vector3(c.x, box.end.y + 0.5, c.z)
+
+
+func _held(n: Node) -> bool:
+	for p in get_tree().get_nodes_in_group("player"):
+		if p.get("held") == n:
+			return true
+	return false
+
+
+func _targets_done() -> bool:
+	for plate in _markers:
+		if is_instance_valid(plate) and not plate.pressed:
+			return false
+	return true
+
+
+## The keyboard key for this button when the player has no controller ("" on a pad: the glyph shows).
+func _key_text(p: Node, button: String) -> String:
+	if p.device in Input.get_connected_joypads() or p.device >= p.KEYS.size():
+		return ""
+	if button == "move":
+		return ""
+	var keys: Dictionary = p.KEYS[p.device]
+	if not keys.has(button):
+		return ""
+	var name := OS.get_keycode_string(keys[button])
+	return {"Period": ".", "Slash": "/", "Comma": ",", "Space": "Boşluk" if Settings.language == "tr" else "Space"}.get(name, name)
+
+
+func _in_decor(n: Node) -> bool:
+	var x := n
+	while x and x != _room:
+		if String(x.name) == "Decor":
+			return true
+		x = x.get_parent()
+	return false
+
+
+func _script_path(n: Node) -> String:
+	var s: Script = n.get_script()
+	return s.resource_path if s else ""
+
+
+## A door or gate opened: a column of light on it for a few seconds.
+func _beam(door: Node3D) -> void:
+	var b := Beam.new()
+	add_child(b)
+	b.global_position = Vector3(door.global_position.x, _room.global_position.y, door.global_position.z)
+
+
+# ------------------------------------------------------------------------------------------------
+
+## One player's prompt: the button picture and a word over the part, seen only by that player's camera.
+class Prompt extends Node3D:
+	var layer := 1
+	var player: Node
+	var _glyph: Sprite3D
+	var _label: Label3D
+	var _for: Node
+	var _shown := false
+
+	func _ready() -> void:
+		top_level = true
+		_glyph = Sprite3D.new()
+		_glyph.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_glyph.no_depth_test = true
+		_glyph.fixed_size = true
+		_glyph.pixel_size = 0.0011
+		_glyph.render_priority = 10
+		_glyph.layers = layer
+		_glyph.shaded = false
+		add_child(_glyph)
+		_label = Label3D.new()
+		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_label.no_depth_test = true
+		_label.fixed_size = true
+		_label.pixel_size = 0.0011
+		_label.font_size = 40
+		_label.outline_size = 12
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.render_priority = 11
+		_label.outline_render_priority = 10
+		_label.layers = layer
+		_label.modulate = Color("#fff3d6")
+		add_child(_label)
+		visible = false
+
+	func show_prompt(node: Node, at: Vector3, glyph: String, key: String, text: String) -> void:
+		global_position = at + Vector3.UP * 0.12 * sin(Time.get_ticks_msec() * 0.004)
+		if node == _for and _shown:
+			return
+		_for = node
+		_shown = true
+		visible = true
+		# the button above, the word centred under it
+		if key == "" and glyph != "":
+			_glyph.texture = load("res://ui/icons/glyph_%s.png" % glyph)
+			_glyph.visible = true
+			_glyph.offset = Vector2(0, 62)
+			_label.text = text
+		else:
+			_glyph.visible = false
+			_label.text = ("[%s]  " % key if key != "" else "") + text
+		scale = Vector3.ONE * 0.6
+		create_tween().tween_property(self, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	func hide_prompt() -> void:
+		if _shown:
+			_shown = false
+			_for = null
+			visible = false
+
+
+## Where something has to go: a gold ring turning on the floor, an arrow bobbing over it, a warm light.
+class Marker extends Node3D:
+	const GOLD := Color(1.0, 0.8, 0.35)
+	var _ring: MeshInstance3D
+	var _arrow: MeshInstance3D
+	var _mat: ShaderMaterial
+
+	func _ready() -> void:
+		_mat = ShaderMaterial.new()
+		_mat.shader = preload("res://scenes/parts/fx/magic_circle.gdshader")
+		_mat.set_shader_parameter("color", GOLD)
+		var q := QuadMesh.new()
+		q.size = Vector2(3.4, 3.4)
+		q.orientation = PlaneMesh.FACE_Y
+		_ring = MeshInstance3D.new()
+		_ring.mesh = q
+		_ring.material_override = _mat
+		_ring.position = Vector3.UP * 0.08
+		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ring)
+		var arrow := PrismMesh.new()
+		arrow.size = Vector3(0.9, 0.9, 0.25)
+		var am := StandardMaterial3D.new()
+		am.albedo_color = GOLD
+		am.emission_enabled = true
+		am.emission = GOLD
+		am.emission_energy_multiplier = 2.5
+		arrow.material = am
+		_arrow = MeshInstance3D.new()
+		_arrow.mesh = arrow
+		_arrow.rotation = Vector3(PI, 0, 0)   # pointing down
+		add_child(_arrow)
+		var light := OmniLight3D.new()
+		light.light_color = GOLD
+		light.omni_range = 4.0
+		light.light_energy = 1.2
+		light.position = Vector3.UP * 1.0
+		add_child(light)
+
+	func _process(delta: float) -> void:
+		_ring.rotate_y(delta * 0.6)
+		var t := Time.get_ticks_msec() * 0.004
+		_arrow.position = Vector3(0, 3.2 + 0.35 * absf(sin(t)), 0)
+		_arrow.rotate_y(delta * 1.5)
+		_mat.set_shader_parameter("alpha", 0.65 + 0.3 * sin(t * 0.8))
+
+
+## A column of light on a door that just opened: rises, glows, fades after a few seconds.
+class Beam extends Node3D:
+	func _ready() -> void:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://scenes/parts/fx/exit_beam.gdshader")
+		mat.set_shader_parameter("color", Color(1.0, 0.85, 0.5))
+		var tube := CylinderMesh.new()
+		tube.top_radius = 2.2
+		tube.bottom_radius = 2.4
+		tube.height = 9.0
+		tube.cap_top = false
+		tube.cap_bottom = false
+		var mi := MeshInstance3D.new()
+		mi.mesh = tube
+		mi.material_override = mat
+		mi.position = Vector3.UP * 4.5
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.85, 0.5)
+		light.omni_range = 9.0
+		light.light_energy = 2.5
+		light.position = Vector3.UP * 2.0
+		add_child(light)
+		var t := create_tween()
+		t.tween_method(func(v: float) -> void: mat.set_shader_parameter("glow", v), 0.0, 1.6, 0.4)
+		t.tween_interval(4.0)
+		t.tween_method(func(v: float) -> void:
+			mat.set_shader_parameter("glow", v)
+			light.light_energy = v * 1.5, 1.6, 0.0, 1.2)
+		t.tween_callback(queue_free)

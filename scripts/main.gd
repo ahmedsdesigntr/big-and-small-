@@ -159,6 +159,7 @@ func load_room(index: int) -> void:
 		demon.defeated.connect(play_ending)
 		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
+	room.add_child(preload("res://scenes/parts/guide.gd").new())   # prompts over parts, targets, door lights
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 

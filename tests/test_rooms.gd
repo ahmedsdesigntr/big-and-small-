@@ -37,6 +37,16 @@ func _initialize() -> void:
 
 
 func _room_1(r: Node3D) -> void:
+	var guide: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var lira_near = r.get_node("Lira")
+	var keep: Vector3 = lira_near.global_position
+	lira_near.global_position = r.get_node("Lever").global_position + Vector3(0.3, 0.1, 0.6)
+	await _frames(5)
+	var prompt = guide._prompts[lira_near]
+	_check("1: the guide shows Lira 'Pull' at the lever, on her screen only", prompt.visible and prompt._label.text.ends_with(String(root.get_node("Settings").t("g_pull"))) 			and prompt._label.layers == guide.LIRA_LAYER)
+	_check("1: a gold target ring waits on the wardrobe's stone", guide._markers.size() == 1 and guide._markers.values()[0].visible)
+	lira_near.global_position = keep
+	await _frames(3)
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	var wardrobe: Node3D = r.get_node("Wardrobe")
