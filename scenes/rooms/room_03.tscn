@@ -477,11 +477,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 8.05, -7.2)
 number = 3
 text = "Eski resmin arkasında: yere düşmüş iki taçlı figür ve aralarında boynuzlu bir gölge.
 “Bir gece Dev Kralı ve Peri Kraliçesi ölü bulundu. Onları öldüren el ne dev ne periydi. Ama her ırk diğerini suçladı ve savaş başladı. İki tarafın arasında kalan Büyücüler, hiçbiri kalmayana dek avlandı. Ve gölge güldü.”"
+text_en = "Behind the old painting: two crowned figures fallen, and a horned shadow between them.
+“One night the Giant King and the Fairy Queen were found dead. The hand that killed them was neither giant nor fairy. But each people blamed the other, and the war began. Caught between the two sides, the Mages were hunted until none were left. And the shadow laughed.”"
 
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.5, 8, -6)
 page = NodePath("../Page")
 message = "İlk yumruk tokuşturma! Oda 3 tamam."
+message_en = "The first fist bump! Room 3 done."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)

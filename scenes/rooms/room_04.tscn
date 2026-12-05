@@ -656,11 +656,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 18.5, 0.05, 0)
 number = 4
 text = "Güllerin altında iki mezar: Mavren'in anne babası, bir dev ve bir peri.
 “Gölgenin adı İblis. Kralları o öldürdü, mektuplarını o taklit etti, savaşı o başlattı ve nefretle beslendi. Ben Mavren'im, son Büyücü. Sizi buraya birbirinizden en çok nefret ettiğiniz için getirdim: siz yan yana durabilirseniz, halklarınız da durabilir. Eski Dev Kralı'nın çelik eldivenleri ve Peri Kraliçesi'nin ışık asası iki gizli parşömende: biri demir galeride, biri çalışma odamda. İblis balo salonunda sizi bekliyor. Seçim sizin.”"
+text_en = "Two graves beneath the roses: Mavren's parents, a giant and a fairy.
+“The shadow's name is the Demon. He killed the rulers, forged their letters, started the war and fed on the hatred. I am Mavren, the last Mage. I brought you here because you hate each other most: if you can stand side by side, so can your peoples. The old Giant King's steel gloves and the Fairy Queen's wand of light lie in two secret scrolls: one in the iron gallery, one in my study. The Demon waits for you in the ballroom. The choice is yours.”"
 
 [node name="Exit" parent="." instance=ExtResource("8_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 19, 0, 5.5)
 page = NodePath("../Page")
 message = "Yumruk tokuşturma. Oda 4 tamam."
+message_en = "A fist bump. Room 4 done."
 
 [node name="Plants0" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8, 0.75, 6.25)

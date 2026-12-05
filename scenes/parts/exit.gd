@@ -10,6 +10,7 @@ const GESTURE_WINDOW := 0.5
 @export var page: NodePath   ## the room's page; empty = no page needed
 @export var page_required := true
 @export var message := "Oda tamam!"
+@export var message_en := "Room done!"
 
 var done := false
 var _pressed := {}           ## player -> time of their last Triangle press
@@ -34,7 +35,7 @@ func gesture(player: Node3D) -> void:
 	for other in _pressed:
 		if other != player and now - _pressed[other] <= GESTURE_WINDOW:
 			done = true
-			get_tree().call_group("hud", "show_card", message)
+			get_tree().call_group("hud", "show_card", message_en if Settings.language == "en" else message)
 			completed.emit()
 			return
 

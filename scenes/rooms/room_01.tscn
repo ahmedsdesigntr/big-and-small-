@@ -443,11 +443,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9, 1.85, 1.8)
 number = 1
 text = "Bir aile portresi: bir dev, bir peri ve küçük kanatlı bir çocuk. İmza: Mavren.
 “Size bu savaşın zamanın başından beri sürdüğünü söylediler. Yalan. Bir zamanlar devler ve periler yan yana yaşardı; ormanlarını, şarkılarını, evlerini… hatta kalplerini paylaştılar. Ama karanlıkta biri bu barışı kıskanıyordu.”"
+text_en = "A family portrait: a giant, a fairy and a small child with wings. Signed: Mavren.
+“They told you this war has raged since the dawn of time. A lie. Once giants and fairies lived side by side; they shared their forests, their songs, their homes… even their hearts. But someone in the dark envied that peace.”"
 
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 0, 4)
 page = NodePath("../Page")
 message = "Soğuk bir baş selamı… Oda 1 tamam."
+message_en = "A cold nod… Room 1 done."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)

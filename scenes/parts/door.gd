@@ -47,5 +47,5 @@ func set_open(on: bool) -> void:
 	if on == is_open:
 		return
 	is_open = on
-	Sound.play("door_open")
+	Sound.play_at("door_open", global_position)
 	create_tween().tween_property(self, "position", _closed + (open_offset if on else Vector3.ZERO), time)

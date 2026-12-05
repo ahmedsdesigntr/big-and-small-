@@ -45,5 +45,5 @@ func unlock() -> void:
 
 func _move_to(offset: float) -> void:
 	is_open = offset != 0.0
-	Sound.play("iron_gate_open")
+	Sound.play_at("iron_gate_open", global_position)
 	create_tween().tween_property(self, "position:y", _closed_y + offset, time)

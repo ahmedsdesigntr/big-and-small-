@@ -4,7 +4,7 @@ extends Node
 ##   Sound.loop_on("glide", "glide_loop") / Sound.loop_off("glide")   held sounds (glide, spirit…)
 ##   Sound.music("villa")              crossfades to another track (see MUSIC)
 ## Effects play on the "SFX" bus, music on "Music"; both feed Master (Settings: volume, mute).
-# shortcut: sounds are not positional (two split-screen cameras would need two listeners).
+## World sounds (doors, levers, crates...) use play_at(): quieter with distance from the nearer player.
 
 const SFX_DIR := "res://audio/sfx/"
 const VARIATIONS := {
@@ -22,6 +22,9 @@ const MUSIC := {
 }
 const MUSIC_FADE := 1.2
 const PITCH_JITTER := 0.08     ## random pitch +- for every effect, so repeats sound less alike
+const NEAR := 6.0                ## metres: closer than this a world sound plays at full volume
+const FAR := 40.0                ## metres: this far it is FALLOFF_DB quieter
+const FALLOFF_DB := 28.0
 const VOICES := 16             ## effects that can sound at the same time
 
 var played: Array[String] = []   ## names played so far (tests read it)
@@ -58,6 +61,23 @@ func play(name: String, volume_db := 0.0) -> void:
 	p.volume_db = volume_db
 	p.pitch_scale = 1.0 + randf_range(-PITCH_JITTER, PITCH_JITTER)
 	p.play()
+
+
+## A sound from a place in the world (a door, a lever, a crate landing): quieter the farther it is from
+## the nearer of the two players. Godot's own 3D audio hears from one listener only, and split screen has
+## two cameras, so the distance is worked out here: full volume within NEAR, down by FALLOFF_DB at FAR.
+func play_at(name: String, at: Vector3, volume_db := 0.0) -> void:
+	play(name, volume_db + falloff(at))
+
+
+func falloff(at: Vector3) -> float:
+	var nearest := INF
+	for p in get_tree().get_nodes_in_group("player"):
+		if p.is_inside_tree():
+			nearest = minf(nearest, (p as Node3D).global_position.distance_to(at))
+	if nearest == INF:
+		return 0.0
+	return -clampf((nearest - NEAR) / (FAR - NEAR), 0.0, 1.0) * FALLOFF_DB
 
 
 func loop_on(key: String, name: String, volume_db := 0.0) -> void:
