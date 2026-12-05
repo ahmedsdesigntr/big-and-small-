@@ -133,7 +133,7 @@ func _room_3(r: Node3D) -> void:
 	kaya3.global_position = Vector3(5, 0.1, 3.4)   # by the crate on the third shaft
 	await _frames(5)
 	_check("3: by a crate on a shaft Kaya is told to lift it off", guide3._prompts[kaya3]._label.text.ends_with(String(root.get_node("Settings").t("g_lift_off_shaft"))))
-	_check("3: a ring on the window ledge for Lira; the landing's ring waits for the lever", guide3._spots.size() == 2 and guide3._spots[0][0].visible and not guide3._spots[1][0].visible)
+	_check("3: a ring on the window ledge for Lira; the landing's ring waits for the pressure stone", guide3._spots.size() == 2 and guide3._spots[0][0].visible and not guide3._spots[1][0].visible)
 	kaya3.global_position = keep3
 	await _frames(3)
 	var shafts := [r.get_node("Shaft0"), r.get_node("Shaft1"), r.get_node("Shaft2")]
@@ -143,13 +143,20 @@ func _room_3(r: Node3D) -> void:
 	await _frames(5)
 	_check("3: moving the crate and smashing the rubble opens two shafts", not shafts[0].blocked and not shafts[1].blocked)
 	var lira = r.get_node("Lira")
-	lira.global_position = Vector3(10, 11.1, -1)
-	await _frames(3)
-	lira._on_button("use")
+	var stair := func() -> float:
+		var h = r.get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(Vector3(-9.5, 20, 1.5), Vector3(-9.5, -5, 1.5)))
+		return h.position.y if not h.is_empty() else -99.0
+	lira.global_position = Vector3(10, 11.3, -1)   # on the pressure stone up on the window ledge
+	await _frames(5)
+	_check("3: on the ledge Lira is told to stay on the stone", guide3._prompts[lira]._label.text.ends_with(String(root.get_node("Settings").t("g_stay_plate"))))
 	await _frames(150)
-	var hit = r.get_world_3d().direct_space_state.intersect_ray(
-			PhysicsRayQueryParameters3D.create(Vector3(-9.5, 20, 1.5), Vector3(-9.5, -5, 1.5)))
-	_check("3: the lever lowers the bridge into the stair gap", not hit.is_empty() and absf(hit.position.y - 3.6) < 0.6)
+	_check("3: Lira on the pressure stone lowers the bridge into the stair gap", absf(stair.call() - 3.6) < 0.6)
+	lira.global_position = Vector3(10, 11.3, 2.5)   # steps off it (still on the ledge side)
+	await _frames(150)
+	_check("3: she steps off: the bridge rises again", stair.call() > 7.0 or stair.call() < 3.0)
+	lira.global_position = Vector3(10, 11.3, -1)
+	await _frames(150)
 	var kaya = r.get_node("Kaya")
 	kaya.global_position = Vector3(-9.5, 0.2, 8.0)   # on the floor in front of the stairs
 	kaya.view_yaw = 0.0

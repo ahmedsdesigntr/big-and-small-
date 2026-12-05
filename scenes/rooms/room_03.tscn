@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/shaft.tscn" id="1_shaft"]
 [ext_resource type="PackedScene" path="res://scenes/parts/crate.tscn" id="2_crate"]
 [ext_resource type="PackedScene" path="res://scenes/parts/rubble.tscn" id="3_rubble"]
-[ext_resource type="PackedScene" path="res://scenes/parts/lever.tscn" id="4_lever"]
+[ext_resource type="PackedScene" path="res://scenes/parts/plate.tscn" id="4_plate"]
 [ext_resource type="PackedScene" path="res://scenes/parts/page.tscn" id="5_page"]
 [ext_resource type="PackedScene" path="res://scenes/parts/exit.tscn" id="6_exit"]
 [ext_resource type="PackedScene" path="res://scenes/characters/kaya.tscn" id="7_kaya"]
@@ -391,7 +391,7 @@ collision_layer = 5
 collision_mask = 0
 sync_to_physics = false
 script = ExtResource("s1")
-trigger = NodePath("../Lever")
+trigger = NodePath("../LedgePlate")
 open_offset = Vector3(0, -8, 0)
 time = 2.0
 
@@ -470,9 +470,9 @@ mesh = SubResource("bm13")
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.75, 12.5, -1)
 mesh = SubResource("bm14")
 
-[node name="Lever" parent="." instance=ExtResource("4_lever")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 11, -1.5)
-who = "Lira"
+; Lira stands on it up on the window ledge: the bridge stays down only while she does
+[node name="LedgePlate" parent="." instance=ExtResource("4_plate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 11, -1)
 
 [node name="Painting" type="MeshInstance3D" parent="Build"]
 visible = false
