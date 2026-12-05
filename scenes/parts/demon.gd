@@ -1,0 +1,323 @@
+extends AnimatableBody3D
+## The Demon, the final boss (room 7). Three phases, all built from existing pieces:
+##   SHIELD:   three crystals feed his shield (shield.gd). Meanwhile he sends shockwaves at the
+##             players from where he stands: a shadow grows on the floor, the slam lands after
+##             SHIELD_WARN seconds.
+##   FURY:     the shield is down. He leaps onto a player; the shadow warns FURY_WARN seconds before.
+##             After landing he is dazed for DAZE_TIME: a ground pound by Kaya next to him hits.
+##             HITS_TO_STUN hits and he staggers to the chandelier and falls to one knee.
+##   TOGETHER: the chandelier crashes down and cages him. Kaya braces it up (Circle), Lira runs
+##             under it to the Demon, and both press Triangle within STRIKE_WINDOW: the final strike.
+## A player hit by a slam dies; only the current phase starts over (main.gd calls restart_phase()).
+# shortcut: a block with horns until Person 3's Demon model (about 7 m) replaces the Body meshes.
+
+signal defeated
+
+enum Phase { SHIELD, FURY, TOGETHER, DONE }
+
+const SLAM_RADIUS := 3.2      ## metres around the shadow's centre that a slam hits
+const HIT_HEIGHT := 1.8       ## a player higher than this above the floor (gliding, thrown) is safe
+const SHIELD_WARN := 1.5      ## seconds of shadow before a shockwave in the shield phase
+const SHIELD_PAUSE := 3.5     ## seconds between shockwaves in the shield phase
+const FURY_WARN := 1.0        ## seconds of shadow before he lands in the fury phase
+const FURY_PAUSE := 1.0       ## seconds between a daze and the next leap
+const LEAP_TIME := 0.6        ## seconds he is in the air
+const LEAP_HEIGHT := 7.0
+const DAZE_TIME := 2.2        ## seconds he stays open after landing
+const POUND_REACH := 5.5      ## Kaya's ground pound this close while he is dazed hits him
+const HITS_TO_STUN := 3
+const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
+const STRIKE_REACH_LIRA := 3.2
+const STRIKE_REACH_KAYA := 7.0
+
+@export var shield: NodePath
+@export var chandelier: NodePath
+@export var points: Array[NodePath] = []     ## where he waits between leaps
+
+var phase := Phase.SHIELD
+var hits := 0
+var dazed := false
+var _home: Vector3
+var _gen := 0                 ## bumped on every phase start: older attack loops see it and stop
+var _next_target := 0
+var _strike := {}             ## player -> time of their Triangle press in the TOGETHER phase
+var _shadow: MeshInstance3D
+var _glow: StandardMaterial3D
+
+
+func _ready() -> void:
+	add_to_group("boss")
+	_home = global_position
+	_glow = $Body.material_override
+	_shadow = _make_shadow()
+	add_child(_shadow)
+	if not shield.is_empty():
+		get_node(shield).down.connect(_start_fury)
+	_begin(Phase.SHIELD)
+
+
+## True while the fight is on: a death restarts only the phase, not the whole room.
+func fighting() -> bool:
+	return phase != Phase.DONE
+
+
+## A player died: both stand up at their start and the current phase begins again.
+func restart_phase() -> void:
+	for p in _players():
+		if p.has_method("stop_bracing"):
+			p.stop_bracing()
+		p._revive_here()
+	if phase == Phase.TOGETHER:
+		get_node(chandelier).reset()
+		_begin(Phase.TOGETHER)
+	else:
+		_begin(phase)
+
+
+## Kaya's ground pound (kaya.gd tells every node in the group "boss").
+func pounded(at: Vector3) -> void:
+	if phase != Phase.FURY or not dazed or _flat(at, global_position) > POUND_REACH:
+		return
+	dazed = false
+	hits += 1
+	Sound.play("crystal_shield_hit")
+	_flash(Color(1, 0.3, 0.2))
+	if hits >= HITS_TO_STUN:
+		_begin(Phase.TOGETHER)
+
+
+## Triangle from a player (player.gd / kaya.gd / lira.gd call every node in the group "boss").
+func gesture(player: Node3D) -> void:
+	if not strike_ready(player):
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	_strike[player] = now
+	player.play_gesture()
+	for other in _strike:
+		if other != player and now - _strike[other] <= STRIKE_WINDOW:
+			_final_strike()
+			return
+
+
+## Whether this player is close enough for the final strike right now.
+func strike_ready(player: Node3D) -> bool:
+	if phase != Phase.TOGETHER:
+		return false
+	var reach := STRIKE_REACH_KAYA if player.can_push_heavy else STRIKE_REACH_LIRA
+	return _flat(player.global_position, global_position) <= reach and not player.dead
+
+
+func _begin(next: Phase) -> void:
+	_gen += 1
+	phase = next
+	dazed = false
+	_strike.clear()
+	_shadow.visible = false
+	match next:
+		Phase.SHIELD:
+			global_position = _home
+			_hint("boss_shield")
+			_attack_loop(_gen)
+		Phase.FURY:
+			hits = 0
+			_hint("boss_fury")
+			_attack_loop(_gen)
+		Phase.TOGETHER:
+			_stagger_and_kneel(_gen)
+
+
+func _start_fury() -> void:
+	if phase == Phase.SHIELD:
+		Sound.play("mavren_slam")
+		_begin(Phase.FURY)
+
+
+func _attack_loop(gen: int) -> void:
+	while gen == _gen:
+		await _wait(SHIELD_PAUSE if phase == Phase.SHIELD else FURY_PAUSE)
+		if gen != _gen:
+			return
+		var target := _target_spot()
+		if phase == Phase.SHIELD:
+			await _shockwave_at(target, SHIELD_WARN, gen)
+		else:
+			await _leap_onto(target, gen)
+			if gen != _gen:
+				return
+			dazed = true
+			_flash(Color(1, 0.85, 0.3))
+			await _wait(DAZE_TIME)
+			dazed = false
+			if gen == _gen:
+				await _dash_away(gen)
+
+
+## Shield phase: a shockwave rolls out at a player's spot after a growing shadow.
+func _shockwave_at(spot: Vector3, warn: float, gen: int) -> void:
+	await _warn(spot, warn, gen)
+	if gen != _gen:
+		return
+	Sound.play("mavren_slam")
+	_ring(spot)
+	_hit_players(spot)
+
+
+## Fury phase: he jumps up and lands on the spot the shadow showed.
+func _leap_onto(spot: Vector3, gen: int) -> void:
+	Sound.play("mavren_shadow_warning")
+	_shadow_at(spot, FURY_WARN)
+	await _wait(FURY_WARN - LEAP_TIME)
+	if gen != _gen:
+		return
+	var start := global_position
+	var t := create_tween()
+	t.tween_method(func(f: float) -> void:
+		var p := start.lerp(spot, f)
+		p.y = start.y + sin(f * PI) * LEAP_HEIGHT
+		global_position = p, 0.0, 1.0, LEAP_TIME)
+	await t.finished
+	if gen != _gen:
+		return
+	_shadow.visible = false
+	Sound.play("mavren_slam")
+	_ring(spot)
+	_hit_players(spot)
+
+
+func _dash_away(gen: int) -> void:
+	if points.is_empty():
+		return
+	Sound.play("mavren_spirit_dash")
+	var to: Vector3 = get_node(points.pick_random()).global_position
+	await _fade(0.9, 0.15)
+	if gen == _gen:
+		global_position = to
+	_fade(0.0, 0.15)
+
+
+## Hit three times: he staggers under the chandelier, which crashes down and cages him.
+func _stagger_and_kneel(gen: int) -> void:
+	var cage: Node3D = get_node(chandelier)
+	var under := Vector3(cage.global_position.x, _home.y, cage.global_position.z)
+	var t := create_tween()
+	t.tween_property(self, "global_position", under, 0.8)
+	await t.finished
+	if gen != _gen:
+		return
+	Sound.play("mavren_stunned")
+	$Body.scale = Vector3(1, 0.7, 1)   # on one knee
+	cage.drop()
+	_hint("boss_together")
+
+
+func _final_strike() -> void:
+	phase = Phase.DONE
+	_gen += 1
+	Sound.play("final_blow")
+	_flash(Color(1, 1, 1))
+	await _fade(1.0, 1.5)
+	collision_layer = 0
+	defeated.emit()
+
+
+## Fades the body and its horns together (0 = solid, 1 = gone).
+func _fade(to: float, time: float) -> void:
+	var t := create_tween().set_parallel(true)
+	for m in [$Body] + $Body.find_children("*", "GeometryInstance3D"):
+		t.tween_property(m, "transparency", to, time)
+	await t.finished
+
+
+func _hit_players(spot: Vector3) -> void:
+	for p in _players():
+		if p.dead:
+			continue
+		var low: bool = p.global_position.y - _home.y < HIT_HEIGHT
+		if _flat(p.global_position, spot) <= SLAM_RADIUS and low:
+			p.die()
+
+
+## Takes turns between Kaya and Lira, aiming at whoever is still standing.
+func _target_spot() -> Vector3:
+	var alive := _players().filter(func(p): return not p.dead)
+	if alive.is_empty():
+		return _home
+	_next_target = (_next_target + 1) % alive.size()
+	var p: Node3D = alive[_next_target]
+	return Vector3(p.global_position.x, _home.y, p.global_position.z)
+
+
+func _warn(spot: Vector3, time: float, gen: int) -> void:
+	Sound.play("mavren_shadow_warning")
+	_shadow_at(spot, time)
+	await _wait(time)
+	if gen == _gen:
+		_shadow.visible = false
+
+
+func _shadow_at(spot: Vector3, time: float) -> void:
+	_shadow.global_position = spot + Vector3.UP * 0.03
+	_shadow.scale = Vector3(0.2, 1, 0.2)
+	_shadow.visible = true
+	create_tween().tween_property(_shadow, "scale", Vector3.ONE, time)
+
+
+func _ring(spot: Vector3) -> void:
+	var ring := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.05
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 0.35, 0.2, 0.55)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disc.material = mat
+	ring.mesh = disc
+	ring.top_level = true
+	add_child(ring)
+	ring.global_position = spot + Vector3.UP * 0.05
+	var t := ring.create_tween()
+	t.tween_property(ring, "scale", Vector3(SLAM_RADIUS, 1, SLAM_RADIUS), 0.25)
+	t.tween_callback(ring.queue_free)
+
+
+func _flash(color: Color) -> void:
+	_glow.emission_enabled = true
+	_glow.emission = color
+	_glow.emission_energy_multiplier = 3.0
+	var t := create_tween()
+	t.tween_property(_glow, "emission_energy_multiplier", 0.4, 0.6)
+
+
+func _hint(key: String) -> void:
+	get_tree().call_group("hud", "show_card", Settings.t(key))
+
+
+func _players() -> Array:
+	return get_tree().get_nodes_in_group("player")
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+
+
+func _make_shadow() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = SLAM_RADIUS
+	disc.bottom_radius = SLAM_RADIUS
+	disc.height = 0.02
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0, 0.02, 0.7)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disc.material = mat
+	m.mesh = disc
+	m.top_level = true
+	m.visible = false
+	return m

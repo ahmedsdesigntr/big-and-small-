@@ -27,6 +27,8 @@ const ROOM_END_SOUNDS := [
 	["gesture_fistbump", "room_complete_warm"], ["gesture_highfive", "room_complete_joy"],
 	["gesture_highfive", "room_complete_joy"],
 ]
+const ENDING_LINES := ["ending_1", "ending_2", "ending_3", "ending_4", "ending_5", "ending_credits"]
+const ENDING_LINE_TIME := 4.5
 const CARD_TIME := 6.0
 const NEXT_ROOM_DELAY := 3.0
 
@@ -39,6 +41,8 @@ var menu: Control
 var _screens: CanvasLayer
 var _card: Label
 var _card_left := 0.0
+var _ending := false
+var _skip_line := false
 
 
 func _ready() -> void:
@@ -121,6 +125,9 @@ func load_room(index: int) -> void:
 	var exit := room.get_node_or_null("Exit")
 	if exit:
 		exit.completed.connect(_on_room_done)
+	var demon := room.get_node_or_null("Demon")
+	if demon:
+		demon.defeated.connect(play_ending)
 	apply_players()
 
 
@@ -131,6 +138,63 @@ func apply_players() -> void:
 	for who in ["Kaya", "Lira"]:
 		room.get_node(who).device = Settings.device_for(who)
 	_apply_camera()
+
+
+## A player died (pit, fall, the Demon's slam, Share). In the boss fight only the current
+## phase starts over; anywhere else the whole room does.
+func player_died(player: Node3D) -> void:
+	if not player.dead or not room:
+		return   # already revived by the other player's death
+	var demon := room.get_node_or_null("Demon")
+	if demon and demon.fighting():
+		demon.restart_phase()
+		Sound.play("room_restart")
+		show_card(Settings.t("boss_retry"))
+	else:
+		restart_room(Settings.t("fell"))
+
+
+## The ending: the Demon is gone. Lines on a dark screen, the ending music, then the main menu.
+## Any of Cross / Options / Enter / Esc skips to the next line.
+# shortcut: text only; Person 5's ending drawings go behind these lines.
+func play_ending() -> void:
+	_ending = true
+	Sound.loops_off()
+	Sound.music("ending")
+	await get_tree().create_timer(1.5).timeout
+	if room:
+		room.queue_free()
+		remove_child(room)
+		room = null
+	_clear_screens()
+	_card.visible = false
+	var layer := CanvasLayer.new()
+	layer.layer = 4
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0.02, 0.015, 0.04)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	var line := Label.new()
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_font_size_override("font_size", 46)
+	line.add_theme_color_override("font_color", Color("#f4e9d2"))
+	layer.add_child(line)
+	for key in ENDING_LINES:
+		_skip_line = false
+		line.text = Settings.t(key)
+		line.modulate.a = 0.0
+		create_tween().tween_property(line, "modulate:a", 1.0, 0.8)
+		var left := ENDING_LINE_TIME
+		while left > 0.0 and not _skip_line:
+			await get_tree().process_frame
+			left -= get_process_delta_time()
+	layer.queue_free()
+	_ending = false
+	to_main_menu()
 
 
 ## Touchpad: the room starts over (its page has to be found again).
@@ -182,6 +246,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _ending:
+		var skip: bool = (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]) \
+				or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_SPACE, KEY_ESCAPE])
+		if skip:
+			_skip_line = true
+			get_viewport().set_input_as_handled()
+		return
 	var pause_pressed: bool = (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START) \
 			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE)
 	if pause_pressed:

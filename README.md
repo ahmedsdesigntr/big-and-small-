@@ -53,7 +53,7 @@ Oyun içinde:
 | `room_04` | Sera | Çukurun üstündeki taşlardan yalnız rünlü olanlar Kaya'yı taşır; Kaya saksı duvarını yıkar; sandığı ağır plakaya iter, bahçe kapısı açılır; sayfa mezarlarda |
 | `room_05` | Demir galeri | Kaya 1. demir kapıyı tutar, Lira altından geçip öbür taraftaki kolla kapıyı Kaya için açar; 2. kapıyı tutarken Lira parmaklıklı yan odaya geçip o kapıyı açan kolu çeker; sayfa sonda |
 | `room_06` | Mavren'in çalışma odası | 6 m'lik kol omuzdan çekilir, kitaplık kayar; Lira çukur + parmaklık yolundan masaya gider, Kaya'nın kapısını açar; Kaya demir kutuyu kırar, sayfa çıkar |
-| `room_07` | Balo salonu | 3 kristal (yerde, tavanda + sıcak hava, parmaklık arkasında) kırılınca İblis'in kalkanı iner. İblis şimdilik kırmızı bir kutu; avize ve 4 sıçrama noktası hazır |
+| `room_07` | Balo salonu (İblis savaşı) | **Kalkan:** 3 kristal (yerde → yere vur; tavanda → fırlat + sıcak hava; parmaklık arkasında → ruh) kalkanı besler; İblis gölgeyle uyararak uzaktan darbe atar. **Öfke:** üstünüze sıçrar (gölge 1 sn önce uyarır), inince 2 sn sersem kalır; Kaya yanında yere vurursa darbe yer, 3 darbede diz çöker. **Birlikte:** avize üstüne düşüp kafes olur; Kaya kaldırır (Daire), Lira altından geçer, ikisi birlikte Üçgen = son darbe, ardından son ekranı. Vurulan ölürse yalnız o evre baştan başlar |
 
 Plandaki bütün yetenekler hazır: yürüme, zıplama, itme, ruh yürüyüşü, ruh gözü, kaldır/fırlat, yere vurma (`smash()`), kanat çırpma, süzülme (`is_gliding()` + `ride_updraft()`), destek (`hold()/release()`), omuz, çıkış hareketi.
 Çıkış hareketi şimdilik `press_button` animasyonunu oynatır; baş selamı, yumruk tokuşturma ve çak bir beşlik animasyonları gelince `play_gesture()` değişecek.
@@ -125,6 +125,7 @@ Henüz bağlanmayanlar: İblis sesleri (`mavren_*`, `chandelier_fall`, `final_bl
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_rooms.gd` (7 odanın hepsi)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_abilities.gd` (fırlatma, yere vurma, kanat, süzülme)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_menu.gd` (menüler ve ayarlar)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_boss.gd` (İblis savaşı baştan sona)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_sound.gd` (sesler: her ses adının dosyası var mı, olaylar doğru sesi çalıyor mu)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 

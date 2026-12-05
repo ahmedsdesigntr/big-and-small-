@@ -55,6 +55,11 @@ func _on_button(button: String) -> void:
 		"back":
 			if not bracing:
 				ground_pound()
+		"gesture":
+			if bracing:
+				get_tree().call_group("boss", "gesture", self)   # the final strike while holding the chandelier
+			else:
+				super(button)
 		_:
 			super(button)
 
@@ -134,8 +139,7 @@ func let_go(p: Node3D) -> void:
 ## Grabs the iron gate he stands next to and holds it up. Returns false if none is in reach.
 func brace() -> bool:
 	for gate: Node3D in get_tree().get_nodes_in_group("iron_gate"):
-		var local := gate.to_local(global_position)
-		if absf(local.x) < gate.width / 2.0 + 0.5 and absf(local.z) < BRACE_REACH:
+		if gate.can_brace(global_position):
 			bracing = gate
 			frozen = true
 			gate.hold()
@@ -216,6 +220,7 @@ func _pound_now() -> int:
 			s.smash()
 			count += 1
 	_shockwave()
+	get_tree().call_group("boss", "pounded", global_position)
 	Input.start_joy_vibration(device, 0.9, 1.0, 0.3)
 	Sound.play("ground_slam")
 	return count
