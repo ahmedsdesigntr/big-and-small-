@@ -143,7 +143,6 @@ func basic_attack() -> void:
 	_attack_wait = JAB_COOLDOWN if combo < 3 else PUNCH_COOLDOWN
 	play_attack("heavy" if combo == 3 else "punch", "L" if combo == 2 else "R")   # right, left, right
 	Sound.play("throw", -3.0 if combo == 3 else -9.0)
-	_punch_flash()
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):
 		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
 			b.struck(self, "jab3" if combo == 3 else "jab")
@@ -173,34 +172,12 @@ func use_ability() -> void:
 	_attack_wait = PUNCH_COOLDOWN
 	play_attack("heavy")
 	Sound.play("throw", -2.0)
-	_punch_flash()
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):
 		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
 			b.struck(self, "punch")
 	for c: Node3D in get_tree().get_nodes_in_group("crystal"):
 		if c.global_position.distance_to(global_position + _facing() * 1.5) < 2.5:
 			c.smash()
-
-
-# shortcut: a quick stone-coloured burst in front of him; Murat's punch effect replaces it.
-func _punch_flash() -> void:
-	var burst := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.6
-	ball.height = 1.2
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.85, 0.7, 0.45, 0.7)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = Color(1, 0.75, 0.35)
-	ball.material = mat
-	burst.mesh = ball
-	burst.top_level = true
-	add_child(burst)
-	burst.global_position = global_position + Vector3.UP * 2.8 + _facing() * 2.0
-	var t := burst.create_tween()
-	t.tween_property(burst, "scale", Vector3.ONE * 2.2, 0.18)
-	t.tween_callback(burst.queue_free)
 
 
 ## Lira climbs onto his shoulder.
