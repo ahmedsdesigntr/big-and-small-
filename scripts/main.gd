@@ -20,6 +20,12 @@ const ROOMS := [
 ]
 ## Music per room (Sound.MUSIC): the house, then darker from the greenhouse on, then the boss.
 const ROOM_MUSIC := ["villa", "villa", "villa", "tension", "tension", "tension", "boss"]
+## A quiet background loop per room under the music (audio/sfx, made by tools/make_sfx.gd): [sound, volume dB].
+## The courtyard has its rain (scenes/rooms/lightning.gd) instead.
+const ROOM_AMBIENCE := [
+	["amb_house_loop", -14.0], ["amb_house_loop", -14.0], ["", 0.0], ["amb_greenhouse_loop", -12.0],
+	["amb_dungeon_loop", -11.0], ["amb_house_loop", -15.0], ["amb_boss_loop", -10.0],
+]
 ## The exit gesture and its sound grow warmer: cold nod, fist bump, high five (the plan's arc).
 const ROOM_END_SOUNDS := [
 	["gesture_nod", "room_complete_cold"], ["gesture_nod", "room_complete_cold"],
@@ -140,6 +146,7 @@ func load_room(index: int) -> void:
 	menu.close()
 	Sound.loops_off()
 	Sound.music(ROOM_MUSIC[room_index])
+	room_ambience()
 	room = load(ROOMS[room_index]).instantiate()
 	room.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(room)
@@ -154,6 +161,13 @@ func load_room(index: int) -> void:
 	apply_players()
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
+
+
+## The room's quiet background loop (ROOM_AMBIENCE).
+func room_ambience() -> void:
+	var amb: Array = ROOM_AMBIENCE[room_index]
+	if amb[0] != "":
+		Sound.loop_on("ambience", amb[0], amb[1])
 
 
 ## Gives each character its controller (character choice) and rebuilds the cameras.
@@ -310,6 +324,7 @@ func _play_page_story(number: int, text: String) -> void:
 		if not room:
 			return
 	Sound.music(ROOM_MUSIC[room_index])
+	room_ambience()   # the page's cinematic stopped every loop
 	if number in PAGE_BANTER.LINES:   # Kaya and Lira react while the game goes on (no cutscene)
 		var banter: Node = PAGE_BANTER.new()
 		banter.number = number

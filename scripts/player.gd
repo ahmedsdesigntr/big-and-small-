@@ -292,6 +292,7 @@ func hurt(amount: int, from: Vector3) -> void:
 		die()
 		return
 	_hurt_left = HURT_GRACE
+	Sound.play("hurt_" + voice())
 	if has_method("stop_bracing") and get("bracing") != null:
 		call("stop_bracing")   # a hit knocks Kaya's hands off the gate / the sword
 	var away := global_position - from
@@ -385,6 +386,7 @@ func die() -> void:
 		return
 	dead = true
 	frozen = true
+	Sound.play("death_" + voice())
 	if carrier:
 		carrier.let_go(self)
 	var anim := get_node_or_null("Animator")
@@ -495,6 +497,66 @@ func _giant_step(power: float) -> void:
 		Sound.play("floor_creak", -10.0)
 	get_tree().call_group("camera_rigs", "quake", global_position, power)
 	Input.start_joy_vibration(device, minf(0.25 * power, 1.0), minf(0.5 * power, 1.0), 0.12 + 0.08 * power)
+	_stomp_dust(power)
+
+
+static var _dust_mesh: QuadMesh   ## shared by every dust puff: a soft round speck that faces the camera
+
+## A puff of dust around the giant's feet; a landing (power >= GIANT_LAND_POWER) throws a wide ring of it.
+func _stomp_dust(power: float) -> void:
+	var room := get_parent()
+	if not room or not is_inside_tree():
+		return
+	if _dust_mesh == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 1.0
+		_dust_mesh = QuadMesh.new()
+		_dust_mesh.size = Vector2(0.7, 0.7)
+		_dust_mesh.material = mat
+	var land := power >= GIANT_LAND_POWER
+	var dust := CPUParticles3D.new()
+	dust.mesh = _dust_mesh
+	dust.one_shot = true
+	dust.explosiveness = 0.95
+	dust.amount = 26 if land else int(clampf(10.0 * power, 4.0, 14.0))
+	dust.lifetime = 1.6 if land else 1.1
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	dust.emission_ring_axis = Vector3.UP
+	dust.emission_ring_radius = 0.9 if land else 0.45
+	dust.emission_ring_inner_radius = 0.2
+	dust.emission_ring_height = 0.05
+	dust.direction = Vector3(0, 0.25, 0)
+	dust.spread = 90.0
+	dust.flatness = 0.7                       # spreads out along the floor more than up
+	dust.initial_velocity_min = 1.5 * minf(power, 2.5)
+	dust.initial_velocity_max = 3.0 * minf(power, 2.5)
+	dust.gravity = Vector3(0, 0.4, 0)         # dust drifts up a little, it doesn't fall
+	dust.damping_min = 3.0
+	dust.damping_max = 5.0
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.6 if land else 1.1
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.5))
+	grow.add_point(Vector2(1, 1.6))
+	dust.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.62, 0.56, 0.48, 0.55), Color(0.55, 0.5, 0.44, 0.0)])
+	dust.color_ramp = fade
+	room.add_child(dust)
+	dust.global_position = global_position + Vector3.UP * 0.05
+	dust.emitting = true
+	dust.finished.connect(dust.queue_free)
 
 
 ## The stick turned into a world direction, as seen from this player's camera.

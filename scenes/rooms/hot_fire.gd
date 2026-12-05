@@ -15,6 +15,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	Sound.loop_on("fire", "fire_crackle_loop", crackle_db)   # again after a page scene stopped every loop
 	Sound.loop_volume("fire", crackle_db + Sound.falloff(global_position))
 
 
