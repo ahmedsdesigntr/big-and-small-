@@ -24,45 +24,45 @@ albedo_color = Color(0.45, 0.3, 0.32, 1)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
-size = Vector3(28, 1, 20)
+size = Vector3(56, 1, 44)
 
 [sub_resource type="BoxShape3D" id="bs1"]
-size = Vector3(28, 1, 20)
+size = Vector3(56, 1, 44)
 
 [sub_resource type="BoxMesh" id="bm2"]
 material = SubResource("wall")
-size = Vector3(28, 16, 0.4)
+size = Vector3(56, 24, 0.4)
 
 [sub_resource type="BoxShape3D" id="bs2"]
-size = Vector3(28, 16, 0.4)
+size = Vector3(56, 24, 0.4)
 
 [sub_resource type="BoxMesh" id="bm3"]
 material = SubResource("wall")
-size = Vector3(28, 16, 0.4)
+size = Vector3(56, 24, 0.4)
 
 [sub_resource type="BoxShape3D" id="bs3"]
-size = Vector3(28, 16, 0.4)
+size = Vector3(56, 24, 0.4)
 
 [sub_resource type="BoxMesh" id="bm4"]
 material = SubResource("wall")
-size = Vector3(0.4, 16, 20)
+size = Vector3(0.4, 24, 44)
 
 [sub_resource type="BoxShape3D" id="bs4"]
-size = Vector3(0.4, 16, 20)
+size = Vector3(0.4, 24, 44)
 
 [sub_resource type="BoxMesh" id="bm5"]
 material = SubResource("wall")
-size = Vector3(0.4, 16, 20)
+size = Vector3(0.4, 24, 44)
 
 [sub_resource type="BoxShape3D" id="bs5"]
-size = Vector3(0.4, 16, 20)
+size = Vector3(0.4, 24, 44)
 
 [sub_resource type="StandardMaterial3D" id="checker"]
 albedo_color = Color(0.25, 0.2, 0.22, 1)
 
 [sub_resource type="BoxMesh" id="bm6"]
 material = SubResource("checker")
-size = Vector3(16, 0.02, 12)
+size = Vector3(30, 0.02, 24)
 
 [sub_resource type="StandardMaterial3D" id="demon"]
 albedo_color = Color(0.6, 0.08, 0.08, 1)
@@ -154,7 +154,7 @@ environment = SubResource("env")
 [node name="Build" type="Node3D" parent="."]
 
 [node name="Floor" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, -0.5, -12)
 collision_layer = 5
 collision_mask = 0
 
@@ -165,7 +165,7 @@ shape = SubResource("bs1")
 mesh = SubResource("bm1")
 
 [node name="WallBack0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 8, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 12, -34)
 collision_layer = 5
 collision_mask = 0
 
@@ -176,7 +176,7 @@ shape = SubResource("bs2")
 mesh = SubResource("bm2")
 
 [node name="WallFront0" type="StaticBody3D" parent="Build" groups=["cutaway"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 8, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 12, 10)
 collision_layer = 5
 collision_mask = 0
 
@@ -187,7 +187,7 @@ shape = SubResource("bs3")
 mesh = SubResource("bm3")
 
 [node name="WallLeft0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14, 8, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14, 12, -12)
 collision_layer = 5
 collision_mask = 0
 
@@ -198,7 +198,7 @@ shape = SubResource("bs4")
 mesh = SubResource("bm4")
 
 [node name="WallRight0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 8, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 42, 12, -12)
 collision_layer = 5
 collision_mask = 0
 
@@ -209,15 +209,16 @@ shape = SubResource("bs5")
 mesh = SubResource("bm5")
 
 [node name="Checker" type="MeshInstance3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.01, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 0.01, -18)
 mesh = SubResource("bm6")
 
 [node name="Shield" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.5, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 10, -18)
 script = ExtResource("s1")
 crystals = Array[NodePath]([NodePath("../CrystalFloor"), NodePath("../CrystalHigh"), NodePath("../CrystalBars")])
 
 [node name="Mesh" type="MeshInstance3D" parent="Shield"]
+transform = Transform3D(2.2, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 0, 0, 0)
 mesh = SubResource("sm8")
 
 [node name="CrystalFloor" parent="." instance=ExtResource("1_crystal")]
@@ -305,29 +306,29 @@ height = 4.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -12, 0, 0)
 
 [node name="DemonPoint1" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -7, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, -26)
 
 [node name="DemonPoint2" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 28, 0, -26)
 
 [node name="DemonPoint3" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -7, 0, 5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, -8)
 
 [node name="DemonPoint4" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 7, 0, 5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 28, 0, -8)
 
 [node name="ChandelierLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 9, 3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 14, -8)
 light_color = Color(1, 0.8, 0.5, 1)
 light_energy = 2.5
-omni_range = 20
+omni_range = 50
 shadow_enabled = true
 
 [node name="DemonGlow" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 8, -14)
 light_color = Color(1, 0.2, 0.15, 1)
 light_energy = 2.0
-omni_range = 12
+omni_range = 32
 shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("4_kaya")]
@@ -337,15 +338,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 7)
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 0, 7)
 
 [node name="RoomCamera" type="Camera3D" parent="."]
-transform = Transform3D(1, -0, 0, 0, 0.7214, 0.6925, -0, -0.6925, 0.7214, 0, 20, 18.75)
+transform = Transform3D(1, -0, 0, 0, 0.78, 0.625, -0, -0.625, 0.78, 14, 44, 38)
 fov = 60
 
 ; The final fight: the Demon (scenes/parts/demon.gd) and the chandelier that cages him in the last phase.
 [node name="Demon" parent="." instance=ExtResource("p_demon")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -18)
 shield = NodePath("../Shield")
 chandelier = NodePath("../Chandelier")
 points = Array[NodePath]([NodePath("../DemonPoint1"), NodePath("../DemonPoint2"), NodePath("../DemonPoint3"), NodePath("../DemonPoint4")])
 
 [node name="Chandelier" parent="." instance=ExtResource("p_chandelier")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -6)
