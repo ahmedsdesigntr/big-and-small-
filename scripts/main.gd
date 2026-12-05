@@ -42,7 +42,10 @@ const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
 const PAGE_BANTER := preload("res://scenes/story/page_banter.gd")
 const STORY_DOORS := preload("res://scenes/story/story_doors.gd")
 
-@export var debug_keys := true
+## Test keys 1-7 (jump to a room): only when run from the editor, never in an exported build.
+@export var debug_keys := OS.has_feature("editor")
+
+const RESTART_HOLD := 1.0   ## seconds the touchpad is held to restart (a big pad is easy to press by accident)
 
 var room: Node3D
 var room_index := 0
@@ -61,6 +64,7 @@ var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar
 var _skip_line := false
 var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
 var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
+var _restart_held := 0.0
 
 
 func _ready() -> void:
@@ -88,6 +92,28 @@ func play_intro() -> void:
 	var intro: Node = preload("res://scenes/intro/intro.tscn").instantiate()
 	add_child(intro)
 	intro.finished.connect(func() -> void: start_game(0))
+
+
+## Menu "Continue": the room the last game reached, with its pages, powers and route.
+func continue_game() -> void:
+	var index := Settings.progress_room
+	if index < 0:
+		return
+	var saved_pages: Array = Settings.progress_pages.duplicate()   # read first: load_room saves again
+	pages.clear()
+	story_choice = Settings.progress_choice
+	piece_order.shuffle()
+	parchment.reset()
+	parchment.visible = true
+	_note_text = ""
+	_update_note()
+	for n in saved_pages:
+		if int(n) not in pages:
+			pages.append(int(n))
+			parchment.add_piece(piece_for(int(n)))
+	load_room(index)
+	Sound.play("game_start")
+	show_controllers()
 
 
 ## From the menus: a new game from this room.
@@ -159,6 +185,8 @@ func load_room(index: int) -> void:
 		demon.defeated.connect(play_ending)
 		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
+	if room_index > 0:
+		Settings.save_progress(room_index, pages, story_choice)
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 
@@ -203,6 +231,7 @@ func player_died(player: Node3D) -> void:
 # shortcut: text only; Person 5's ending drawings go behind these lines.
 func play_ending() -> void:
 	_ending = true
+	Settings.clear_progress()   # the story is over: nothing to continue
 	Sound.loops_off()
 	Sound.music("ending")
 	await get_tree().create_timer(1.5).timeout
@@ -405,12 +434,33 @@ func card_text() -> String:
 
 
 func _process(delta: float) -> void:
+	_check_restart_hold(delta)
 	if _card_left > 0.0:
 		_card_left -= delta
 		_card.visible = _card_left > 0.0
 
 
+## Touchpad held RESTART_HOLD seconds (either controller) restarts the room; a tap does nothing.
+func _check_restart_hold(delta: float) -> void:
+	var holding := false
+	if room and not menu.visible and not cinematic and not _ending:
+		for pad in Input.get_connected_joypads():
+			holding = holding or Input.is_joy_button_pressed(pad, JOY_BUTTON_TOUCHPAD)
+	if not holding:
+		_restart_held = 0.0
+		return
+	if _restart_held == 0.0:
+		show_card(Settings.t("hold_restart"), RESTART_HOLD + 0.5)
+	_restart_held += delta
+	if _restart_held >= RESTART_HOLD:
+		_restart_held = -1000.0   # once per hold
+		restart_room()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F11:
+		Settings.toggle_fullscreen()
+		return
 	if cinematic:
 		return   # the cinematic reads its own buttons
 	if _ending:
@@ -431,11 +481,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if menu.visible or not room:
 		return
-	var close_pressed: bool = (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK) 			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_X)
+	var close_pressed: bool = (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK) 			or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H)
 	if close_pressed:
 		close_card()
-	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_TOUCHPAD:
-		restart_room()
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.physical_keycode == KEY_BACKSPACE:
