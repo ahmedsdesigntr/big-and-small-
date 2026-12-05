@@ -22,7 +22,7 @@ func _initialize() -> void:
 			said[v.stream.resource_path.get_file()] = true
 		await process_frame
 		frames += 1
-	_check("all 11 lines played (%d)" % said.size(), said.size() == 11)
+	_check("all 12 lines played (%d)" % said.size(), said.size() == 12)
 	_check("intro ends by itself (%.1f s)" % (frames / 60.0), not is_instance_valid(intro))
 	await process_frame
 	_check("Room 1 starts after the intro", main.room != null and main.room_index == 0)
