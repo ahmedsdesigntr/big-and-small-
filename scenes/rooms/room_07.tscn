@@ -9,18 +9,68 @@
 [ext_resource type="PackedScene" path="res://scenes/parts/demon.tscn" id="p_demon"]
 [ext_resource type="PackedScene" path="res://scenes/parts/chandelier.tscn" id="p_chandelier"]
 
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/herringbone_parquet/herringbone_parquet_diff_1k.jpg" id="t_herringbone_parquet_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/herringbone_parquet/herringbone_parquet_nor_gl_1k.jpg" id="t_herringbone_parquet_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/herringbone_parquet/herringbone_parquet_rough_1k.jpg" id="t_herringbone_parquet_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_diff_1k.jpg" id="t_decrepit_wallpaper_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_nor_gl_1k.jpg" id="t_decrepit_wallpaper_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_rough_1k.jpg" id="t_decrepit_wallpaper_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_diff_1k.jpg" id="t_dirty_carpet_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_nor_gl_1k.jpg" id="t_dirty_carpet_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dirty_carpet/dirty_carpet_rough_1k.jpg" id="t_dirty_carpet_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_diff_1k.jpg" id="t_castle_wall_varriation_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_nor_gl_1k.jpg" id="t_castle_wall_varriation_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_rough_1k.jpg" id="t_castle_wall_varriation_rough"]
+[ext_resource type="Shader" path="res://scenes/rooms/marble.gdshader" id="7_marble"]
+[ext_resource type="Script" path="res://scenes/rooms/torch_flicker.gd" id="7_flicker"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_07_decor.tscn" id="7_decor"]
+
+[sub_resource type="FastNoiseLite" id="7_fnl"]
+frequency = 0.02
+fractal_octaves = 5
+
+[sub_resource type="NoiseTexture2D" id="7_noise"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("7_fnl")
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.05, 0.02, 0.04, 1)
+background_color = Color(0.015, 0.01, 0.02, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.4, 0.45, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.45, 0.36, 0.5, 1)
+ambient_light_energy = 0.85
+tonemap_mode = 4
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.06
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.006
+volumetric_fog_albedo = Color(0.75, 0.72, 0.85, 1)
+volumetric_fog_length = 36.0
 
 [sub_resource type="StandardMaterial3D" id="floor"]
-albedo_color = Color(0.6, 0.55, 0.5, 1)
+albedo_color = Color(0.72, 0.52, 0.42, 1)
+albedo_texture = ExtResource("t_herringbone_parquet_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_herringbone_parquet_nor_gl")
+roughness = 0.45
+roughness_texture = ExtResource("t_herringbone_parquet_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.3, 0.3, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="wall"]
-albedo_color = Color(0.45, 0.3, 0.32, 1)
+albedo_color = Color(0.55, 0.3, 0.36, 1)
+albedo_texture = ExtResource("t_decrepit_wallpaper_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_decrepit_wallpaper_nor_gl")
+roughness = 0.95
+roughness_texture = ExtResource("t_decrepit_wallpaper_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.25, 0.25, 0.25)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
@@ -57,8 +107,15 @@ size = Vector3(0.4, 24, 34)
 [sub_resource type="BoxShape3D" id="bs5"]
 size = Vector3(0.4, 24, 34)
 
-[sub_resource type="StandardMaterial3D" id="checker"]
-albedo_color = Color(0.25, 0.2, 0.22, 1)
+[sub_resource type="ShaderMaterial" id="checker"]
+shader = ExtResource("7_marble")
+shader_parameter/color_a = Color(0.82, 0.79, 0.75, 1)
+shader_parameter/color_b = Color(0.05, 0.04, 0.05, 1)
+shader_parameter/vein_a = Color(0.45, 0.4, 0.38, 1)
+shader_parameter/vein_b = Color(0.5, 0.38, 0.22, 1)
+shader_parameter/tile = 2.0
+shader_parameter/rough = 0.12
+shader_parameter/noise_tex = SubResource("7_noise")
 
 [sub_resource type="BoxMesh" id="bm6"]
 material = SubResource("checker")
@@ -89,7 +146,15 @@ radius = 5.0
 height = 10.0
 
 [sub_resource type="StandardMaterial3D" id="stone"]
-albedo_color = Color(0.5, 0.45, 0.42, 1)
+albedo_color = Color(0.55, 0.52, 0.56, 1)
+albedo_texture = ExtResource("t_castle_wall_varriation_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_castle_wall_varriation_nor_gl")
+roughness = 0.95
+roughness_texture = ExtResource("t_castle_wall_varriation_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.45, 0.45, 0.45)
 
 [sub_resource type="BoxMesh" id="bm9"]
 material = SubResource("stone")
@@ -147,16 +212,26 @@ material = SubResource("gold")
 size = Vector3(0.2, 5.2, 0.2)
 
 [sub_resource type="StandardMaterial3D" id="carpet"]
-albedo_color = Color(0.42, 0.06, 0.08, 1)
+albedo_color = Color(0.95, 0.22, 0.2, 1)
+albedo_texture = ExtResource("t_dirty_carpet_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dirty_carpet_nor_gl")
 roughness = 1.0
+roughness_texture = ExtResource("t_dirty_carpet_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35, 0.35, 0.35)
 
 [sub_resource type="BoxMesh" id="carpet_m"]
 material = SubResource("carpet")
 size = Vector3(6, 0.03, 22)
 
-[sub_resource type="StandardMaterial3D" id="pillar"]
-albedo_color = Color(0.36, 0.28, 0.27, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="pillar"]
+shader = ExtResource("7_marble")
+shader_parameter/color_a = Color(0.8, 0.76, 0.72, 1)
+shader_parameter/vein_a = Color(0.42, 0.36, 0.33, 1)
+shader_parameter/scale = 0.45
+shader_parameter/noise_tex = SubResource("7_noise")
 
 [sub_resource type="BoxMesh" id="pillar_m"]
 material = SubResource("pillar")
@@ -173,8 +248,8 @@ emission_energy_multiplier = 3.0
 
 [sub_resource type="SphereMesh" id="fire_m"]
 material = SubResource("fire")
-radius = 0.45
-height = 0.9
+radius = 0.3
+height = 0.5
 
 [node name="Room07Ballroom" type="Node3D"]
 
@@ -264,6 +339,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, -7.5, 0)
 mesh = SubResource("fire_m")
 
 [node name="Light" type="OmniLight3D" parent="Build/Pillar1"]
+script = ExtResource("7_flicker")
+base = 1.6
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, -7.5, 0)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 1.6
@@ -285,6 +362,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, -7.5, 0)
 mesh = SubResource("fire_m")
 
 [node name="Light" type="OmniLight3D" parent="Build/Pillar2"]
+script = ExtResource("7_flicker")
+base = 1.6
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, -7.5, 0)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 1.6
@@ -306,6 +385,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, -7.5, 0)
 mesh = SubResource("fire_m")
 
 [node name="Light" type="OmniLight3D" parent="Build/Pillar3"]
+script = ExtResource("7_flicker")
+base = 1.6
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, -7.5, 0)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 1.6
@@ -327,6 +408,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, -7.5, 0)
 mesh = SubResource("fire_m")
 
 [node name="Light" type="OmniLight3D" parent="Build/Pillar4"]
+script = ExtResource("7_flicker")
+base = 1.6
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.24, -7.5, 0)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 1.6
@@ -348,6 +431,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, -7.5, 0)
 mesh = SubResource("fire_m")
 
 [node name="Light" type="OmniLight3D" parent="Build/Pillar5"]
+script = ExtResource("7_flicker")
+base = 1.6
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.24, -7.5, 0)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 1.6
@@ -369,6 +454,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, -7.5, 0)
 mesh = SubResource("fire_m")
 
 [node name="Light" type="OmniLight3D" parent="Build/Pillar6"]
+script = ExtResource("7_flicker")
+base = 1.6
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.24, -7.5, 0)
 light_color = Color(1, 0.6, 0.3, 1)
 light_energy = 1.6
@@ -502,6 +589,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 19, 0, 1)
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.78, 0.625, -0, -0.625, 0.78, 14, 30, 20)
 fov = 60
+cull_mask = 1048573
 
 ; The final fight: the Demon (scenes/parts/demon.gd) and the chandelier that cages him in the last phase.
 [node name="Demon" parent="." instance=ExtResource("p_demon")]
@@ -510,3 +598,5 @@ shield = NodePath("../Shield")
 
 [node name="Chandelier" parent="." instance=ExtResource("p_chandelier")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -6)
+
+[node name="Decor" parent="." instance=ExtResource("7_decor")]
