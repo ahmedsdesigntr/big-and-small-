@@ -277,7 +277,7 @@ func _room_scene() -> void:
 	# both of them; the giant turns to the cage and walks a step closer
 	_face(_kaya, _lira.position)
 	var two := (_kaya.position + _lira.position) * 0.5
-	_shot(two + Vector3(-0.5, 3.0, 9.5), two + Vector3(0, 2.0, 0), two + Vector3(0.3, 2.8, 8.5), 4.0)
+	_shot(two + Vector3(-0.5, 5.2, 7.8), two + Vector3(0, 1.6, 0), two + Vector3(0.3, 4.8, 7.2), 4.0)   # inside the front wall (z 11), over the rocking chair
 	_step(_kaya, _lira.position, 1.6, 1.2)
 	await _say("I_05_KAYA", 0.15)
 	if _done: return
@@ -288,7 +288,7 @@ func _room_scene() -> void:
 	if _done: return
 	# Mavren's voice fills the house: wide, rising, the lamps flicker
 	var mid := (_kaya.position + _lira.position) * 0.5
-	_shot(mid + Vector3(0, 3.5, 11), mid + Vector3(0, 1.5, 0), mid + Vector3(0, 8.5, 13.5), 6.5)
+	_shot(mid + Vector3(0, 3.5, 7.6), mid + Vector3(0, 1.5, 0), mid + Vector3(0, 8.2, 8.0), 6.5)
 	_flicker = 6.0
 	_sfx("res://audio/sfx/thunder_2.ogg", -10.0)
 	await _wait(0.2)
@@ -305,7 +305,7 @@ func _room_scene() -> void:
 			_lira.position + Vector3(-0.18, 0.48, 1.55), 3.0)
 	await _say("I_09_LIRA", 0.15)
 	if _done: return
-	_shot(mid + Vector3(0, 8.8, 15), mid + Vector3(0, 1, 0), mid + Vector3(0, 7.4, 12.5), 6.0)   # stays under the ceiling (y 10)
+	_shot(mid + Vector3(0, 8.8, 8.2), mid + Vector3(0, 1, 0), mid + Vector3(0, 7.4, 7.6), 6.0)   # under the ceiling (y 10), inside the front wall (z 11)
 	_dim_lamps(0.25, 4.0)
 	await _say("I_10_MAVREN", 0.0)
 	if _done: return

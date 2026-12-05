@@ -58,6 +58,8 @@ var _swing: Node                    ## scenes/characters/arm_swing.gd on the mod
 const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive", "highfive"]   ## per room
 const GESTURE_HOP := 1.2             ## metres Lira hops for the high five
 var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
+var _push_left := 0.0               ## seconds the push pose stays after the last shove
+const PUSH_HOLD := 0.2
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
 ## Set by Kaya while he holds this player over his head or carries her on his shoulder;
@@ -406,9 +408,13 @@ func move_input() -> Vector2:
 
 
 func _push(dir: Vector3, delta: float) -> void:
+	_push_left = maxf(_push_left - delta, 0.0)
+	if _swing:
+		_swing.push(_push_left > 0.0)   # arms out onto it, leaning in (arm_swing.gd)
 	if not can_push_heavy or dir.length() < 0.1:
 		return
 	for i in get_slide_collision_count():
 		var other := get_slide_collision(i).get_collider()
 		if other != null and other.has_method("push"):
 			other.push(dir * speed * 0.6, delta)
+			_push_left = PUSH_HOLD
