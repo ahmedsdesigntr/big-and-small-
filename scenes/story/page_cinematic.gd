@@ -5,8 +5,9 @@ extends Node
 ##   1 Peace: the war "since the beginning of time" is a lie; giants and fairies shared everything; a shadow envied it.
 ##   2 The Mages: born from that love, stronger than both; the shadow feared them.
 ##   3 Betrayal: the Giant King and the Fairy Queen killed by a hand that was neither; war; the Mages hunted; it laughed.
-##   4 The Demon: Mavren speaks to them at once (who he is, why them), the Demon's name, the two legendary weapons
-##     hidden in secret scrolls, and the choice. Then two doors rise in the garden (scenes/story/story_doors.gd).
+##   4 The Demon: Mavren appears as a figure of light and speaks to them at once (who he is, why them) while his
+##     memories appear around him in light; the Demon's name flares up in red light behind him. Then the old scroll:
+##     the two legendary weapons and the choice. Then two doors rise in the garden (scenes/story/story_doors.gd).
 ## Kept short: Mavren's lines follow each other with no pauses, the camera and effects move under them.
 ## Emits finished. Skip: Options / Esc / Enter / Cross.
 ## Voices: audio/voice/pages (Mavren, Turkish), art: scenes/story/art, page words follow Settings.language.
@@ -88,6 +89,34 @@ void fragment() {
 }
 """
 
+## Page 4's light scene: an ink drawing shown as lines of light (added onto the dark), with a soft glow,
+## forming out of sparks (progress 0 -> 1) and gently shimmering.
+const LIGHT_SHADER := """
+shader_type canvas_item;
+render_mode blend_add;
+uniform vec4 tint : source_color = vec4(0.6, 0.85, 1.0, 1.0);
+uniform float progress = 0.0;
+uniform float strength = 1.0;
+uniform sampler2D noise_tex : repeat_enable;
+void fragment() {
+	float a = texture(TEXTURE, UV).a;
+	float g = 0.0;
+	for (int i = 0; i < 8; i++) {
+		float ang = float(i) * 0.785;
+		g += texture(TEXTURE, UV + vec2(cos(ang), sin(ang)) * 0.006).a;
+	}
+	g /= 8.0;
+	float n = texture(noise_tex, UV * 2.0 + vec2(TIME * 0.03)).r;
+	float p = progress * 1.15;
+	float shown = smoothstep(n - 0.12, n, p);
+	float spark = shown * (1.0 - smoothstep(n, n + 0.1, p - 0.06));
+	float shimmer = 0.88 + 0.12 * sin(TIME * 5.0 + UV.y * 24.0);
+	float lines = max(a - g * 0.8, 0.0) * 3.2;               // the edges of the strokes, not the shaded areas
+	vec3 col = tint.rgb * (lines + a * 0.22 + g * 0.3) * shimmer + vec3(1.0) * spark * (a + g) * 1.2;
+	COLOR = vec4(col * shown * strength, 1.0);
+}
+"""
+
 ## The page burns away from its edges: black where burned, a glowing band at the fire's edge.
 const BURN_SHADER := """
 shader_type canvas_item;
@@ -124,6 +153,9 @@ var _page_tween: Tween
 var _shake_tween: Tween
 var _noise: NoiseTexture2D
 var _ink_shader: Shader
+var _light: Control           ## page 4's light scene, over the page until the weapons
+var _light_shader: Shader
+var _light_words: RichTextLabel
 
 
 func _ready() -> void:
@@ -276,55 +308,73 @@ func _page_3() -> void:
 ## The Demon: Mavren speaks to them at once (who he is, why them), then the shadow's name, the two legendary
 ## weapons, and the choice: the Demon and the weapons side by side. Then the doors rise in the garden (story_doors.gd).
 func _page_4() -> void:
-	_view(0, 1.05, 0.0)
-	_fade_to(0.0, 0.4)
-	_loop_play("rain_loop", -18.0)
+	_build_light()
+	_view(2, 1.0, 0.0)                         # the old page waits under the light, on the weapons
+	_fade_to(0.0, 0.6)
+	_loop_play("rain_loop", -20.0)
 	_music_play("short_emotional", -16.0)
-	_tint(Color(0.86, 0.88, 1.0), 0.1)
-	_vignette_to(0.6, 0.1)
-	_ink_in(_cells[0].ink, 1.2)
-	_fx.petals.emitting = true
-	_view(0, 1.0, 3.0)
-	_focus(0, Vector2(0.72, 0.5), 1.5, 2.4)    # Mavren kneeling at the graves, speaking to them
-	if await _wait(0.2):
+	var gather: CPUParticles2D = _light.get_node("Gather")
+	gather.emitting = true                     # sparks of light gather in the dark
+	if await _wait(0.7):
 		return
-	var me := _speak("S4_B", 0)
-	if await _wait(2.4):                      # "Annem bir periydi, babam bir dev."
+	# He appears: a figure of light, and speaks to them at once.
+	_sfx("story_magic", -4.0)
+	_flash(Color(0.75, 0.88, 1.0), 0.55, 0.7)
+	var figure := _light_drawing("mavren", Rect2(610, 130, 700, 700), Color(0.62, 0.84, 1.0), 1.1)
+	var bob := create_tween().set_loops(20).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(figure, "position:y", 118.0, 1.4)
+	bob.tween_property(figure, "position:y", 136.0, 1.4)
+	var me := _speak_light("S4_B")
+	if await _wait(2.45):                      # "Annem bir periydi, babam bir dev."
 		return
-	_focus(0, Vector2(0.3, 0.5), 1.45, 2.4)    # his parents' graves
-	if await _wait(3.0):                      # "Sizi buraya… getirdim."
+	var family := _light_drawing("family", Rect2(70, 210, 560, 560), Color(1.0, 0.82, 0.45), 1.0)
+	if await _wait(2.95):                      # "Sizi buraya, birbirinizden en çok nefret ettiğiniz için getirdim."
 		return
-	_focus(0, Vector2(0.5, 0.5), 1.0, 2.0)
-	if await _wait(4.1):                      # "Siz yan yana durabilirseniz…": hope
+	var elders := _light_drawing(INTRO_ART + "ink_elders.png", Rect2(1250, 260, 620, 420), Color(0.45, 0.6, 1.0), 1.0)
+	if await _wait(4.15):                      # "Siz yan yana durabilirseniz, halklarınız da durabilir."
 		return
-	_fx.petals.emitting = false
+	_light_fade(elders, 0.0, 0.8)
+	_light_fade(family, 0.35, 0.8)
+	var peoples := _light_drawing(INTRO_ART + "ink_peoples.png", Rect2(310, 130, 1300, 740), Color(1.0, 0.8, 0.42), 1.4, 0.6)
+	_light.move_child(peoples, 2)              # behind him
 	_fx.motes.emitting = true
-	_tint(Color(1.1, 1.02, 0.86), 1.4)
-	_vignette_to(0.35, 1.4)
-	if await _wait(me - 9.5 + 0.1):
+	if await _wait(me - 9.55 + 0.1):
 		return
-	# The shadow's name: the page goes dark, then the roar on "İblis".
+	# The shadow's name: the memories go dark, then the Demon flares up in red light behind him.
 	_fx.motes.emitting = false
 	_fx.ash.emitting = true
-	_view(1, 1.0, 0.9)
-	_tint(Color(0.55, 0.5, 0.6), 0.9)
+	for m in [family, peoples]:
+		_light_fade(m, 0.0, 0.7)
+	_light_fade(figure, 0.45, 0.9)
 	_vignette_to(1.0, 0.9)
 	_loop_play("drone_loop", -12.0)
-	var name_line := _speak("S4_A", 1)
-	if await _wait(2.5):                      # "Gölgenin adı… İblis."
+	var name_line := _speak_light("S4_A")
+	if await _wait(2.5):                       # "Gölgenin adı… İblis."
 		return
 	_sfx("story_roar", 0.0)
 	_flash(Color(0.85, 0.08, 0.04), 0.75, 0.9)
 	_shake(1.2, 30.0)
-	_ink_in(_cells[1].ink, 0.7)
+	var demon := _light_drawing("demon", Rect2(470, 20, 980, 980), Color(1.0, 0.18, 0.08), 0.6, 0.9)
+	_light.move_child(demon, 2)                # behind him
 	_fx.ash.emitting = false
 	_fx.embers.emitting = true
-	_tint(Color(1.08, 0.78, 0.7), 0.5)
-	_vignette_to(0.85, 0.5)
 	_music_play("epic_orchestral", -13.0)
-	_focus(1, Vector2(0.5, 0.35), 1.3, name_line - 2.5)
-	if await _wait(name_line - 2.5 + 0.1):
+	if await _wait(1.5):                       # "Kralları o öldürdü,"
 		return
+	var kings := _light_drawing("kings", Rect2(60, 260, 520, 520), Color(1.0, 0.3, 0.15), 0.8)
+	if await _wait(2.9):                       # "…savaşı o başlattı ve nefretle beslendi."
+		return
+	var war := _light_drawing(INTRO_ART + "ink_battle.png", Rect2(1290, 300, 600, 340), Color(1.0, 0.35, 0.12), 0.8)
+	if await _wait(name_line - 6.9 + 0.1):
+		return
+	# To the old scroll: the light fades, the page of the weapons is underneath.
+	_fx.embers.emitting = false
+	_vignette_to(0.6, 0.6)
+	var m1: ShaderMaterial = _cells[1].ink.material
+	m1.set_shader_parameter("progress", 1.0)   # the Demon is already drawn on the page (seen again at the end)
+	var out := create_tween()
+	out.tween_property(_light, "modulate:a", 0.0, 0.6)
+	out.tween_callback(_light.hide)
 	# The legendary weapons: the steel gloves, the light wand, the two sealed scrolls.
 	_fx.embers.emitting = false
 	_view(2, 1.0, 0.9)
@@ -364,6 +414,101 @@ func _page_4() -> void:
 	_flare(2, Color(1.0, 0.82, 0.4))
 	if await _wait(choice_line - 7.15 + 0.5):
 		return
+
+
+## Page 4: the dark where Mavren appears (over the page, under the vignette and the particles).
+func _build_light() -> void:
+	_light_shader = Shader.new()
+	_light_shader.code = LIGHT_SHADER
+	_light = Control.new()
+	_light.size = Vector2(1920, 1080)
+	_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rig.add_child(_light)
+	_rig.move_child(_light, _rig.get_children().find(_page) + 1)
+	var bg := TextureRect.new()
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0.07, 0.09, 0.17), Color(0.02, 0.02, 0.05)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.45)
+	gt.fill_to = Vector2(1.1, 0.45)
+	bg.texture = gt
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.size = Vector2(1920, 1080)
+	_light.add_child(bg)
+	var gather := CPUParticles2D.new()
+	gather.name = "Gather"
+	gather.emitting = false
+	gather.one_shot = true
+	gather.explosiveness = 0.3
+	gather.amount = 140
+	gather.lifetime = 1.4
+	gather.position = Vector2(960, 470)
+	gather.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE_SURFACE   # a circle around him: they fly in
+	gather.emission_sphere_radius = 900.0
+	gather.gravity = Vector2.ZERO
+	gather.radial_accel_min = -900.0
+	gather.radial_accel_max = -700.0
+	gather.scale_amount_min = 0.4
+	gather.scale_amount_max = 1.2
+	gather.texture = _dot(Color(0.8, 0.92, 1.0), true)
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	gather.material = add
+	_light.add_child(gather)
+	_light_words = RichTextLabel.new()
+	_light_words.bbcode_enabled = true
+	_light_words.scroll_active = false
+	_light_words.position = Vector2(160, 860)
+	_light_words.size = Vector2(1600, 170)
+	_light_words.add_theme_font_override("normal_font", _font(600))
+	_light_words.add_theme_font_size_override("normal_font_size", 40)
+	_light_words.add_theme_color_override("default_color", Color("#e6f0ff"))
+	_light_words.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.1, 0.9))
+	_light_words.add_theme_constant_override("outline_size", 8)
+	_light_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_light.add_child(_light_words)
+
+
+## An ink drawing appearing as light (file: a story drawing's name, or a full path).
+func _light_drawing(file: String, rect: Rect2, tint: Color, seconds: float, strength := 1.0) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(file if file.begins_with("res://") else ART % file)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.position = rect.position
+	t.size = rect.size
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = _light_shader
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("noise_tex", _noise)
+	m.set_shader_parameter("progress", 0.0)
+	m.set_shader_parameter("strength", strength)
+	t.material = m
+	_light.add_child(t)
+	_light.move_child(t, _light.get_child_count() - 2)   # under the words
+	create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("progress", v), 0.0, 1.0, seconds)
+	var drift := create_tween().set_loops(10).set_trans(Tween.TRANS_SINE)   # memories float a little
+	drift.tween_property(t, "position:x", rect.position.x + 8.0, 2.0)
+	drift.tween_property(t, "position:x", rect.position.x - 8.0, 2.0)
+	return t
+
+
+func _light_fade(t: TextureRect, strength: float, seconds: float) -> void:
+	var m: ShaderMaterial = t.material
+	var from: float = m.get_shader_parameter("strength")
+	create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("strength", v), from, strength, seconds)
+
+
+## A line in the light scene: Mavren's voice, his words written in light under him.
+func _speak_light(id: String) -> float:
+	var length := _speak(id, -1)
+	_light_words.text = "[center]%s[/center]" % String(LINES[id][1 if Settings.language == "en" else 0]).replace(RED, "#ff6a48").replace(GOLD, "#ffd27a")
+	_light_words.visible_ratio = 0.0
+	create_tween().tween_property(_light_words, "visible_ratio", 1.0, length * 0.85)
+	return length
 
 
 ## Camera on two neighbouring cells at once (cell and cell + 1), a little above the middle (words go under).
