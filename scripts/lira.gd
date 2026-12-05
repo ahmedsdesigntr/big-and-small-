@@ -57,7 +57,7 @@ func _on_button(button: String) -> void:
 	elif button == "back":
 		if frozen:
 			recall_spirit()
-	elif button == "jump" and not is_on_floor() and not frozen and not carrier:
+	elif button == "jump" and not can_ground_jump() and not frozen and not carrier:
 		flap()
 	elif button == "gesture" and not frozen:
 		_triangle()
