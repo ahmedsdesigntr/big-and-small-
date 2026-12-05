@@ -10,13 +10,19 @@ extends SkeletonModifier3D
 ##   swing("heavy", "R")        Kaya's third jab and the Steel Gloves: a bigger wind-up, a harder lean
 ##   swing("cast", "R")         Lira: the arm sweeps up and back, then points the wand ahead; her wings
 ##                              open on the wind-up and beat on the cast
-## Works with skeletons that have chest / upperarm_X / forearm_X / hand_X (Kaya and Nox; Nox's
+## Gestures at a room's exit (player.gd play_gesture()), warmer room by room like the plan's arc:
+##   swing("nod")               a short cold nod of the head (rooms 1-2)
+##   swing("fistbump", "R", at) the fist goes out to the partner's (rooms 3-5)
+##   swing("highfive", "R", at) the hand goes up, then over to the partner's (rooms 6-7)
+## `at` is a point in the world the arm reaches for (the partner's hand).
+## Works with skeletons that have chest / head / upperarm_X / forearm_X / hand_X (Kaya: head_2; Nox:
 ## wingU_X / wingL_X too). player.gd adds one to the model's Skeleton3D and calls swing().
 
 signal struck(kind: String, side: String)
 
 ## Keyframes: [share of the move, arm aim in the body's frame (x right, y up, z forward), arm weight,
-## chest twist (radians, toward the striking side), chest lean (radians, + forward), wings open (0..1)]
+## chest twist (radians, toward the striking side), chest lean (radians, + forward), wings open (0..1),
+## head nod (radians, + down), reach (0..1: how much the arm aims at `at` instead)]. Missing values are 0.
 const MOVES := {
 	"punch": {"time": 0.36, "strike": 0.38, "keys": [
 		[0.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0],
@@ -36,6 +42,24 @@ const MOVES := {
 		[0.48, Vector3(0.0, 0.22, 1.0), 1.0, 0.18, 0.12, 0.2],
 		[0.7, Vector3(0.0, 0.18, 1.0), 1.0, 0.2, 0.1, 0.6],
 		[1.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0]]},
+	"nod": {"time": 0.9, "strike": 0.33, "keys": [
+		[0.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0, 0.0],
+		[0.3, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.05, 0.0, 0.38],
+		[0.5, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0, 0.04],
+		[0.66, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.02, 0.0, 0.2],
+		[1.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0, 0.0]]},
+	"fistbump": {"time": 0.8, "strike": 0.45, "keys": [
+		[0.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+		[0.25, Vector3(0.45, -0.3, -0.3), 0.5, -0.15, 0.0, 0.0, -0.05, 0.0],
+		[0.45, Vector3(0.0, 0.0, 1.0), 1.0, 0.3, 0.1, 0.0, 0.12, 1.0],
+		[0.72, Vector3(0.0, 0.0, 1.0), 1.0, 0.3, 0.1, 0.0, 0.12, 1.0],
+		[1.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]},
+	"highfive": {"time": 1.0, "strike": 0.48, "keys": [
+		[0.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+		[0.28, Vector3(0.4, 1.0, 0.0), 0.9, -0.1, -0.08, 1.0, -0.15, 0.0],
+		[0.48, Vector3(0.0, 0.6, 1.0), 1.0, 0.25, 0.22, 0.6, 0.1, 1.0],
+		[0.72, Vector3(0.0, 0.6, 1.0), 1.0, 0.25, 0.2, 0.8, 0.1, 1.0],
+		[1.0, Vector3(0.3, -0.6, 0.2), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]},
 }
 const WING_OPEN := 0.7            ## radians the wings swing open at most
 
@@ -45,13 +69,15 @@ var _time := 0.0
 var _fired := false
 var _body: Node3D
 var _chest := Transform3D()       ## the chest's pose this pass, after the turn (arms and wings hang on it)
+var _at := Vector3.ZERO           ## the world point a gesture reaches for
 
 
-func swing(kind: String, side := "R") -> void:
+func swing(kind: String, side := "R", at := Vector3.ZERO) -> void:
 	if not MOVES.has(kind):
 		return
 	_kind = kind
 	_side = side
+	_at = at
 	_time = 0.0
 	_fired = false
 
@@ -90,22 +116,32 @@ func _process_modification_with_delta(delta: float) -> void:
 	var a: Vector3 = k[0]
 	var aim := (right * a.x * mirror + Vector3.UP * a.y + fwd * a.z).normalized()
 	var to_sk := sk.global_basis.inverse()
+	if float(k[6]) > 0.0 and _at != Vector3.ZERO:
+		var shoulder: Vector3 = sk.global_transform * sk.get_bone_global_pose(maxi(sk.find_bone("upperarm_" + _side), 0)).origin
+		var reach := (_at - shoulder).normalized()
+		aim = aim.slerp(reach, float(k[6])).normalized() if aim.dot(reach) > -0.99 else reach
 	_turn_chest(sk, (to_sk * Vector3.UP).normalized(), (to_sk * right).normalized(), float(k[2]) * mirror, float(k[3]))
+	_nod(sk, (to_sk * right).normalized(), float(k[5]))
 	_aim_arm(sk, (to_sk * aim).normalized(), float(k[1]))
 	_open_wings(sk, (to_sk * fwd).normalized(), float(k[4]))
 
 
-## The keyframe values at share f, eased between keys: [aim, weight, twist, lean, wings].
+## The keyframe values at share f, eased between keys: [aim, weight, twist, lean, wings, nod, reach].
 func _sample(keys: Array, f: float) -> Array:
-	for i in range(1, keys.size()):
-		if f <= keys[i][0]:
-			var a: Array = keys[i - 1]
-			var b: Array = keys[i]
-			var t := smoothstep(0.0, 1.0, (f - a[0]) / maxf(b[0] - a[0], 0.0001))
-			var aim: Vector3 = (a[1] as Vector3).lerp(b[1], t)
-			return [aim, lerpf(a[2], b[2], t), lerpf(a[3], b[3], t), lerpf(a[4], b[4], t), lerpf(a[5], b[5], t)]
-	var last: Array = keys[keys.size() - 1]
-	return [last[1], last[2], last[3], last[4], last[5]]
+	var i := 1
+	while i < keys.size() - 1 and f > keys[i][0]:
+		i += 1
+	var a: Array = keys[i - 1]
+	var b: Array = keys[i]
+	var t := smoothstep(0.0, 1.0, clampf((f - a[0]) / maxf(b[0] - a[0], 0.0001), 0.0, 1.0))
+	var out: Array = [(a[1] as Vector3).lerp(b[1], t)]
+	for v in range(2, 8):
+		out.append(lerpf(_val(a, v), _val(b, v), t))
+	return out
+
+
+func _val(key: Array, index: int) -> float:
+	return float(key[index]) if index < key.size() else 0.0
 
 
 func _find_body(sk: Skeleton3D) -> Node3D:
@@ -127,6 +163,21 @@ func _turn_chest(sk: Skeleton3D, up: Vector3, right: Vector3, twist: float, lean
 		return
 	_chest.basis = Basis(up, twist) * Basis(right, -lean) * _chest.basis
 	sk.set_bone_global_pose(chest, _chest)
+
+
+## Tips the head forward about the body's right axis (a nod).
+func _nod(sk: Skeleton3D, right: Vector3, amount: float) -> void:
+	if absf(amount) < 0.001:
+		return
+	var head := sk.find_bone("head")
+	if head < 0:
+		head = sk.find_bone("head_2")
+	if head < 0:
+		return
+	var pose := sk.get_bone_global_pose(head)
+	if sk.get_bone_parent(head) == sk.find_bone("chest"):
+		pose = _chest * sk.get_bone_pose(head)
+	sk.set_bone_global_pose(head, Transform3D(Basis(right, -amount) * pose.basis, pose.origin))
 
 
 ## Turns the upper arm so the elbow points along `aim`, then the forearm so the hand does, by weight w.
