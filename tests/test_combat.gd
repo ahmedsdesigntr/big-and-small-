@@ -67,7 +67,7 @@ func _initialize() -> void:
 	kaya.light_up()
 	demon.struck(kaya, "jab3")
 	_check("with Lira's light shield Kaya's punch hits harder: 2", demon.hp == full - 5)
-	demon._hit_players(kaya.global_position)
+	demon._hit_circle(kaya.global_position)
 	_check("the light shield takes a slam for Kaya", not kaya.dead and kaya.light_time == 0.0)
 
 	lira.global_position = heart + Vector3(0, 0, 1.0)
@@ -174,11 +174,24 @@ func _stand_back() -> void:
 
 
 func _until_stuck() -> bool:
-	for i in 600:
+	for i in 900:
 		await physics_frame
+		_out_of_fire()
 		if demon.dazed and is_instance_valid(demon._sword):
 			return true
 	return false
+
+
+## His breath lands on the players: step out of the rings (as a player would) before they burn.
+func _out_of_fire() -> void:
+	var home: Vector3 = demon._home
+	for p in [kaya, lira]:
+		for b in demon.breath_spots:
+			if Vector2(p.global_position.x - b.x, p.global_position.z - b.z).length() < 4.0:
+				var x: float = -1.0 if p == kaya else 1.0
+				var z: float = 16.0 if p.global_position.z - home.z > 18.5 else 21.0
+				p.global_position = home + Vector3(x * 4.0, 0.2, z)
+				break
 
 
 func _seconds(s: float) -> void:

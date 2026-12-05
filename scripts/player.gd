@@ -72,6 +72,8 @@ var max_hp := 0
 var _hurt_left := 0.0               ## seconds of not being hurt again after a hit (the model blinks)
 const HURT_GRACE := 1.3
 const KNOCKBACK := 9.0              ## m/s away from the hit
+var slowed_left := 0.0              ## seconds left walking at SLOW_FACTOR (the Demon's breath fire, demon_breath.gd)
+const SLOW_FACTOR := 0.5
 signal health_changed(hp: int, max_hp: int)
 const PUSH_HOLD := 0.2
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
@@ -208,6 +210,9 @@ func _physics_process(delta: float) -> void:
 		anim.crouch(crouch and is_on_floor())
 		anim.sprint = run
 	var pace := speed * (RUN_FACTOR if run else 1.0) * (CROUCH_FACTOR if crouch else 1.0)
+	if slowed_left > 0.0:
+		slowed_left = maxf(slowed_left - delta, 0.0)
+		pace *= SLOW_FACTOR   # wading through the Demon's fire
 	if not launched:
 		velocity.x = dir.x * pace
 		velocity.z = dir.z * pace
@@ -322,6 +327,19 @@ func hurt(amount: int, from: Vector3) -> void:
 	Input.start_joy_vibration(device, 0.9, 0.9, 0.35)
 	Sound.play("thud", -2.0)
 	AttackFx.impact(get_parent(), global_position + Vector3.UP * _height() * 0.5, away, Color(1.0, 0.3, 0.2), _height() * 0.8, true)
+
+
+## The Demon's breath fire burns: `amount` hearts, no throw back and no grace (it ticks while they stand in it).
+func burn(amount: int) -> void:
+	if dead or max_hp <= 0:
+		return
+	hp = maxi(hp - amount, 0)
+	health_changed.emit(hp, max_hp)
+	if hp <= 0:
+		die()
+		return
+	Sound.play("hurt_" + voice(), -6.0)
+	Input.start_joy_vibration(device, 0.4, 0.5, 0.2)
 
 
 func _blink(delta: float) -> void:
