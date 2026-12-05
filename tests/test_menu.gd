@@ -67,6 +67,8 @@ func _initialize() -> void:
 ## The menus with real controller buttons only (Cross used to do nothing in any menu).
 func _controller_flow() -> void:
 	settings.swapped = false
+	settings.clear_progress()   # no "Continue" button: the main menu starts at "Start" like a first run
+	main.menu.open("main")
 	var menu = main.menu
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	_check("pad: d-pad moves the menu focus", _focused_text() == "Bölüm seç")
