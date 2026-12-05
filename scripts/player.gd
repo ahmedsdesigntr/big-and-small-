@@ -20,6 +20,8 @@ const FALL_LIMIT := -10.0           ## below this height the character respawns
 const TURN_SPEED := 12.0            ## how fast the body turns to face where it walks
 const RUN_FACTOR := 1.6             ## speed while running (R2 / L3)
 const CROUCH_FACTOR := 0.4          ## speed while crouching (L1)
+const GIANT_LAND_POWER := 2.2       ## Kaya landing from a jump shakes this much harder than a step
+const GIANT_CREAK_CHANCE := 0.3     ## share of Kaya's steps that also make the floorboards creak
 const DEATH_TIME := 1.2             ## shortest wait before the room restarts after a death
 const DEATH_HOLD := 0.5             ## extra seconds on the last frame of the death animation
 ## PS button -> action name. Cross = A, Circle = B, Square = X, Triangle = Y in Godot's naming.
@@ -466,14 +468,33 @@ func _sounds(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor and _was_in_air and _fall_speed > 6.0:
 		Sound.play("land_crate" if can_push_heavy else "step_lira")
+		if can_push_heavy:
+			_giant_step(GIANT_LAND_POWER)
 		_step_walked = 0.0
 	if on_floor:
 		_fall_speed = 0.0
-		_step_walked += Vector2(velocity.x, velocity.z).length() * delta
+		var pace := Vector2(velocity.x, velocity.z).length()
+		_step_walked += pace * delta
 		if _step_walked >= step_length:
 			_step_walked = 0.0
 			Sound.play("step_" + voice(), -4.0)
+			if can_push_heavy:
+				# knee-walking is soft, running hits hardest
+				_giant_step(clampf(pace / speed, 0.35, 1.4) * (0.45 if crouching() else 1.0))
 	_was_in_air = not on_floor
+
+
+## The giant's weight: a deep stomp that shakes the ground, both cameras (more when close) and his pad.
+## power 1 = a walking step; landing from a jump is GIANT_LAND_POWER.
+func _giant_step(power: float) -> void:
+	if power >= GIANT_LAND_POWER:
+		Sound.play("giant_land", -1.0)
+	else:
+		Sound.play("giant_stomp", linear_to_db(clampf(power, 0.2, 1.2)) - 2.0)
+	if randf() < GIANT_CREAK_CHANCE:
+		Sound.play("floor_creak", -10.0)
+	get_tree().call_group("camera_rigs", "quake", global_position, power)
+	Input.start_joy_vibration(device, minf(0.25 * power, 1.0), minf(0.5 * power, 1.0), 0.12 + 0.08 * power)
 
 
 ## The stick turned into a world direction, as seen from this player's camera.
