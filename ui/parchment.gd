@@ -7,8 +7,8 @@ signal completed
 
 const PIECES := 6
 const DIR := "res://ui/parchment/"
-const HUD_W := 330.0           ## size of the small parchment at 1080p (3:2 like the art)
-const HUD_H := 220.0
+const HUD_W := 240.0           ## size of the small parchment at 1080p (3:2 like the art)
+const HUD_H := 160.0
 const MARGIN := 24.0
 const GOLD := Color(1.0, 0.82, 0.45)
 
@@ -27,6 +27,7 @@ var _busy := false
 var _tween: Tween
 var _revealed := false
 var _dismiss := false
+var _skip := false
 var _scratch: Array[Node] = []
 var _glow_tex: GradientTexture2D
 
@@ -152,7 +153,7 @@ func _big_rect() -> Rect2:
 
 ## The same parchment, larger, for the moment one piece is shown: that piece is centred on the screen.
 func _piece_rect_big(i: int) -> Rect2:
-	var w := minf(size.x * 0.95, size.y * 1.2 * 1.5)
+	var w := minf(size.x * 0.6, size.y * 0.75 * 1.5)
 	var sz := Vector2(w, w / 1.5)
 	var cell := Vector2((i % 3 + 0.5) / 3.0, (i / 3 + 0.5) / 2.0)           # where the piece sits in the whole
 	return Rect2(size * 0.5 - cell * sz, sz)
@@ -231,7 +232,11 @@ func _fly_in(i: int) -> void:
 	t.tween_property(big, "rotation", 0.0, 0.5)
 	t.tween_property(glow, "modulate:a", 0.55, 0.4)
 	await t.finished
-	await get_tree().create_timer(1.1).timeout
+	_skip = false
+	var hold := 1.4
+	while hold > 0.0 and not _skip:
+		await get_tree().process_frame
+		hold -= get_process_delta_time()
 	var r := _hud_rect()
 	big.pivot_offset = Vector2.ZERO
 	big.scale = Vector2.ONE
@@ -308,6 +313,11 @@ func _merge_and_reveal() -> void:
 	pulse.tween_property(_full, "modulate", Color(1.25, 1.12, 0.9), 1.6).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(_full, "modulate", Color.WHITE, 1.6).set_trans(Tween.TRANS_SINE)
 	completed.emit()
+
+
+## The close key (main.gd): the flying piece goes to its place at once.
+func skip() -> void:
+	_skip = true
 
 
 func _unhandled_input(event: InputEvent) -> void:

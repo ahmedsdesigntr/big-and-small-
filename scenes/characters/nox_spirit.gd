@@ -50,9 +50,8 @@ var _anim_current := ""
 var _mist: GPUParticles3D
 var _ghost_mats: Array[ShaderMaterial] = []
 var _ring: MeshInstance3D
-var _timer_box: PanelContainer
+var _timer_box: ProgressBar
 var _timer_label: Label
-var _timer_bar: ProgressBar
 var _timer_style: StyleBoxFlat
 
 
@@ -91,6 +90,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if _pivot == null or not (_state == State.DISSOLVING or _state == State.SPIRIT):
+		if _timer_box != null:
+			_timer_box.visible = false         # back in the body: the strip is gone
 		return
 	var vel: Vector3 = _lira.spirit.velocity
 	var moving := vel.length() > move_threshold
@@ -162,46 +163,38 @@ func _update_countdown() -> void:
 	(_ring.material_override as StandardMaterial3D).albedo_color = Color(tint.r, tint.g, tint.b, 0.55 + 0.3 * urgency * blink)
 
 
-## Small panel in Lira's half of the screen while the spirit is out: seconds left and a bar.
+## One strip in Lira's half of the screen while the spirit is out: it drains, the seconds left are written inside.
 func _build_timer_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 3
 	add_child(layer)
-	_timer_box = PanelContainer.new()
+	_timer_box = ProgressBar.new()
 	_timer_box.visible = false
 	_timer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_box.show_percentage = false
+	_timer_box.min_value = 0.0
+	_timer_box.max_value = 1.0
+	_timer_box.custom_minimum_size = Vector2(230, 30)
+	_timer_box.size = Vector2(230, 30)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.04, 0.07, 0.12, 0.7)
+	back.set_corner_radius_all(15)
+	back.set_border_width_all(2)
+	back.border_color = Color(0.55, 0.92, 1.0, 0.8)
 	_timer_style = StyleBoxFlat.new()
-	_timer_style.bg_color = Color(0.04, 0.07, 0.12, 0.72)
-	_timer_style.set_corner_radius_all(12)
-	_timer_style.set_border_width_all(2)
-	_timer_style.border_color = Color(0.55, 0.92, 1.0, 0.9)
-	_timer_style.content_margin_left = 16
-	_timer_style.content_margin_right = 16
-	_timer_style.content_margin_top = 8
-	_timer_style.content_margin_bottom = 10
-	_timer_box.add_theme_stylebox_override("panel", _timer_style)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_timer_box.add_child(col)
-	var title := Label.new()
-	title.text = String(Settings.t("spirit_time"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 16)
-	title.add_theme_color_override("font_color", Color(0.65, 0.95, 1.0))
-	col.add_child(title)
+	_timer_style.bg_color = Color(0.4, 0.8, 0.95, 0.9)
+	_timer_style.set_corner_radius_all(15)
+	_timer_box.add_theme_stylebox_override("background", back)
+	_timer_box.add_theme_stylebox_override("fill", _timer_style)
 	_timer_label = Label.new()
+	_timer_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_timer_label.add_theme_font_size_override("font_size", 40)
+	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_timer_label.add_theme_font_size_override("font_size", 20)
+	_timer_label.add_theme_color_override("font_color", Color.WHITE)
 	_timer_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_timer_label.add_theme_constant_override("outline_size", 6)
-	col.add_child(_timer_label)
-	_timer_bar = ProgressBar.new()
-	_timer_bar.show_percentage = false
-	_timer_bar.min_value = 0.0
-	_timer_bar.max_value = 1.0
-	_timer_bar.custom_minimum_size = Vector2(150, 10)
-	col.add_child(_timer_bar)
+	_timer_label.add_theme_constant_override("outline_size", 5)
+	_timer_box.add_child(_timer_label)
 	layer.add_child(_timer_box)
 
 
@@ -215,11 +208,10 @@ func _update_timer_ui(f: float) -> void:
 	var seconds: float = f * float(_lira.SPIRIT_TIME)
 	var urgency := clampf(1.0 - f / 0.24, 0.0, 1.0)
 	var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02)
-	var c := Color(0.65, 0.95, 1.0).lerp(Color(1.0, 0.5, 0.25), urgency)
+	var c := Color(0.4, 0.8, 0.95).lerp(Color(1.0, 0.5, 0.25), urgency)
 	_timer_label.text = "%.1f" % seconds
-	_timer_label.add_theme_color_override("font_color", c)
-	_timer_bar.value = f
-	_timer_style.border_color = Color(c.r, c.g, c.b, 0.55 + 0.4 * urgency * blink)
+	_timer_box.value = f
+	_timer_style.bg_color = Color(c.r, c.g, c.b, 0.7 + 0.3 * urgency * blink)
 	# sits at the top of Lira's half of the screen (or the middle when the screen isn't split)
 	var win := _timer_box.get_viewport().get_visible_rect().size
 	var cx := win.x * 0.5
