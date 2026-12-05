@@ -12,21 +12,72 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="10_lira"]
 [ext_resource type="Script" path="res://scenes/parts/pit.gd" id="s1"]
 
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/terracotta_floor_tiles/terracotta_floor_tiles_diff_1k.jpg" id="t_terracotta_floor_tiles_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/terracotta_floor_tiles/terracotta_floor_tiles_nor_gl_1k.jpg" id="t_terracotta_floor_tiles_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/terracotta_floor_tiles/terracotta_floor_tiles_rough_1k.jpg" id="t_terracotta_floor_tiles_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/mossy_brick/mossy_brick_diff_1k.jpg" id="t_mossy_brick_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/mossy_brick/mossy_brick_nor_gl_1k.jpg" id="t_mossy_brick_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/mossy_brick/mossy_brick_rough_1k.jpg" id="t_mossy_brick_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/forest_leaves_02/forest_leaves_02_diff_1k.jpg" id="t_forest_leaves_02_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/forest_leaves_02/forest_leaves_02_nor_gl_1k.jpg" id="t_forest_leaves_02_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/forest_leaves_02/forest_leaves_02_rough_1k.jpg" id="t_forest_leaves_02_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_diff_1k.jpg" id="t_dark_wooden_planks_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.jpg" id="t_dark_wooden_planks_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_rough_1k.jpg" id="t_dark_wooden_planks_rough"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_04_decor.tscn" id="9_decor"]
+[ext_resource type="PackedScene" path="res://art/environment/polyhaven/models/planter_pot_clay/planter_pot_clay_1k.gltf" id="m_pot"]
+
+[ext_resource type="Shader" path="res://scenes/rooms/glass_wall.gdshader" id="sh_glass"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.1, 0.18, 0.12, 1)
+background_color = Color(0.02, 0.035, 0.035, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.5, 0.7, 0.5, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.36, 0.5, 0.48, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.2, 0.27, 0.26, 1)
+fog_density = 0.008
 
 [sub_resource type="StandardMaterial3D" id="floor"]
-albedo_color = Color(0.45, 0.4, 0.32, 1)
+albedo_color = Color(0.92, 0.8, 0.7, 1)
+albedo_texture = ExtResource("t_terracotta_floor_tiles_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_terracotta_floor_tiles_nor_gl")
+roughness = 0.8
+roughness_texture = ExtResource("t_terracotta_floor_tiles_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.33, 0.33, 0.33)
 
-[sub_resource type="StandardMaterial3D" id="wall"]
-albedo_color = Color(0.55, 0.65, 0.55, 1)
+[sub_resource type="FastNoiseLite" id="glass_n"]
+frequency = 0.05
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="glass_t"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("glass_n")
+
+[sub_resource type="ShaderMaterial" id="wall"]
+shader = ExtResource("sh_glass")
+shader_parameter/noise = SubResource("glass_t")
 
 [sub_resource type="StandardMaterial3D" id="grass"]
-albedo_color = Color(0.25, 0.45, 0.2, 1)
+albedo_color = Color(0.42, 0.42, 0.36, 1)
+albedo_texture = ExtResource("t_forest_leaves_02_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_forest_leaves_02_nor_gl")
+roughness = 1.0
+roughness_texture = ExtResource("t_forest_leaves_02_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.3, 0.3, 0.3)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
@@ -60,7 +111,15 @@ size = Vector3(1, 1, 9)
 size = Vector3(18, 1, 9)
 
 [sub_resource type="StandardMaterial3D" id="pitfloor"]
-albedo_color = Color(0.15, 0.12, 0.1, 1)
+albedo_color = Color(0.2, 0.2, 0.18, 1)
+albedo_texture = ExtResource("t_forest_leaves_02_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_forest_leaves_02_nor_gl")
+roughness = 1.0
+roughness_texture = ExtResource("t_forest_leaves_02_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.3, 0.3, 0.3)
 
 [sub_resource type="BoxMesh" id="bm6"]
 material = SubResource("pitfloor")
@@ -193,6 +252,122 @@ size = Vector3(3, 1.5, 2.5)
 
 [sub_resource type="BoxShape3D" id="bs23"]
 size = Vector3(3, 1.5, 2.5)
+
+[sub_resource type="StandardMaterial3D" id="brick"]
+albedo_color = Color(0.7, 0.72, 0.68, 1)
+albedo_texture = ExtResource("t_mossy_brick_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_mossy_brick_nor_gl")
+roughness = 0.9
+roughness_texture = ExtResource("t_mossy_brick_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+
+
+[sub_resource type="StandardMaterial3D" id="tile"]
+albedo_color = Color(0.72, 0.62, 0.55, 1)
+albedo_texture = ExtResource("t_terracotta_floor_tiles_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_terracotta_floor_tiles_nor_gl")
+roughness = 0.85
+roughness_texture = ExtResource("t_terracotta_floor_tiles_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.33, 0.33, 0.33)
+
+
+[sub_resource type="StandardMaterial3D" id="crate_planks"]
+albedo_color = Color(0.85, 0.62, 0.45, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dark_wooden_planks_nor_gl")
+roughness_texture = ExtResource("t_dark_wooden_planks_rough")
+uv1_triplanar = true
+uv1_scale = Vector3(0.9, 0.9, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="crate_frame"]
+albedo_color = Color(0.5, 0.33, 0.22, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+roughness = 0.9
+uv1_triplanar = true
+uv1_scale = Vector3(1.5, 1.5, 1.5)
+
+[sub_resource type="BoxMesh" id="crate_core"]
+material = SubResource("crate_planks")
+size = Vector3(1.32, 1.32, 1.32)
+
+[sub_resource type="BoxMesh" id="crate_post"]
+material = SubResource("crate_frame")
+size = Vector3(0.16, 1.4, 0.16)
+
+[sub_resource type="BoxMesh" id="crate_rail"]
+material = SubResource("crate_frame")
+size = Vector3(1.4, 0.16, 0.16)
+
+[sub_resource type="BoxMesh" id="crate_brace"]
+material = SubResource("crate_frame")
+size = Vector3(1.6, 0.14, 0.05)
+
+[sub_resource type="BoxShape3D" id="crate_s"]
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="BoxShape3D" id="grave_s"]
+size = Vector3(0.42, 1.4, 1.3)
+
+[sub_resource type="BoxMesh" id="shelf_board"]
+material = SubResource("crate_frame")
+size = Vector3(3.8, 0.08, 0.6)
+
+[sub_resource type="BoxMesh" id="shelf_side"]
+material = SubResource("crate_frame")
+size = Vector3(0.14, 6, 0.6)
+
+[sub_resource type="BoxMesh" id="shelf_back"]
+material = SubResource("crate_planks")
+size = Vector3(3.8, 6, 0.06)
+
+[sub_resource type="Gradient" id="gate_g"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.22)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="gate_t"]
+gradient = SubResource("gate_g")
+width = 64
+height = 4
+
+[sub_resource type="StandardMaterial3D" id="gate_bars"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+cull_mode = 2
+albedo_color = Color(0.16, 0.18, 0.16, 1)
+albedo_texture = SubResource("gate_t")
+metallic = 0.6
+roughness = 0.5
+uv1_scale = Vector3(16, 1, 1)
+
+[sub_resource type="QuadMesh" id="gate_q"]
+material = SubResource("gate_bars")
+size = Vector2(4, 5.6)
+
+[sub_resource type="StandardMaterial3D" id="gate_iron"]
+albedo_color = Color(0.13, 0.15, 0.13, 1)
+metallic = 0.6
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="gate_rail"]
+material = SubResource("gate_iron")
+size = Vector3(4, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="gate_post"]
+material = SubResource("gate_iron")
+size = Vector3(0.16, 6, 0.16)
+
+[sub_resource type="SphereMesh" id="gate_knob"]
+material = SubResource("gate_iron")
+radius = 0.12
+height = 0.24
 
 [node name="Room04Greenhouse" type="Node3D"]
 
@@ -382,6 +557,7 @@ shape = SubResource("bs12")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/PotWall0"]
 mesh = SubResource("bm12")
+material_override = SubResource("brick")
 
 [node name="PotWall1" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 8, -6)
@@ -393,6 +569,7 @@ shape = SubResource("bs13")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/PotWall1"]
 mesh = SubResource("bm13")
+material_override = SubResource("brick")
 
 [node name="PotWall2" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 5, 1.75)
@@ -404,6 +581,7 @@ shape = SubResource("bs14")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/PotWall2"]
 mesh = SubResource("bm14")
+material_override = SubResource("brick")
 
 [node name="CrackedPots" parent="." instance=ExtResource("3_cracked_wall")]
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 10, 0, -6)
@@ -418,6 +596,7 @@ shape = SubResource("bs15")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Fence0"]
 mesh = SubResource("bm15")
+visible = false
 
 [node name="Fence1" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 16, 3, 0)
@@ -429,6 +608,7 @@ shape = SubResource("bs16")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Fence1"]
 mesh = SubResource("bm16")
+visible = false
 
 [node name="Fence2" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 16, 1.5, 5)
@@ -440,6 +620,7 @@ shape = SubResource("bs17")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Fence2"]
 mesh = SubResource("bm17")
+visible = false
 
 [node name="GardenGate" parent="." instance=ExtResource("4_door")]
 transform = Transform3D(6.123e-17, 0, 1, 0, 1, 0, -1, 0, 6.123e-17, 16, 0, 0)
@@ -458,14 +639,16 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Build/Grave0"]
-shape = SubResource("bs18")
+shape = SubResource("grave_s")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Grave0"]
 mesh = SubResource("bm18")
+visible = false
 
 [node name="Roses0" type="MeshInstance3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 18.95, 0.25, -2.5)
 mesh = SubResource("bm19")
+visible = false
 
 [node name="Grave1" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 20, 0.7, 2.5)
@@ -473,14 +656,16 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Build/Grave1"]
-shape = SubResource("bs20")
+shape = SubResource("grave_s")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Grave1"]
 mesh = SubResource("bm20")
+visible = false
 
 [node name="Roses1" type="MeshInstance3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 18.95, 0.25, 2.5)
 mesh = SubResource("bm21")
+visible = false
 
 [node name="Page" parent="." instance=ExtResource("7_page")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 18.5, 0.05, 0)
@@ -503,6 +688,7 @@ shape = SubResource("bs22")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Plants0"]
 mesh = SubResource("bm22")
+visible = false
 
 [node name="Plants1" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 0.75, 6.25)
@@ -514,33 +700,336 @@ shape = SubResource("bs23")
 
 [node name="Mesh" type="MeshInstance3D" parent="Build/Plants1"]
 mesh = SubResource("bm23")
+visible = false
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)
-light_color = Color(0.8, 1, 0.8, 1)
-light_energy = 0.7
+light_color = Color(0.6, 0.78, 0.86, 1)
+light_energy = 0.85
 shadow_enabled = true
 
 [node name="Green" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 6, 0)
-light_color = Color(0.6, 1, 0.6, 1)
-light_energy = 1.5
+light_color = Color(0.45, 0.75, 0.68, 1)
+light_energy = 0.7
 omni_range = 16
 shadow_enabled = false
 
 [node name="Garden" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 16, 6, 0)
-light_color = Color(0.9, 1, 0.7, 1)
-light_energy = 1.2
+light_color = Color(0.55, 0.75, 0.72, 1)
+light_energy = 0.6
 omni_range = 14
 shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("9_kaya")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 6.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 5.8)
+collision_mask = 11
 
 [node name="Lira" parent="." instance=ExtResource("10_lira")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, 6.2)
+collision_mask = 9
 
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.6757, 0.7372, -0, -0.7372, 0.6757, 6, 18, 16.5)
 fov = 60
+cull_mask = 1048573
+
+[node name="BodyMesh" parent="Tile00"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile01"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile02"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile10"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile11"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile12"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile20"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile21"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile22"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile30"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile31"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile32"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile40"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile41"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile42"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile50"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile51"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Tile52"]
+material_override = SubResource("tile")
+
+[node name="BodyMesh" parent="Crate"]
+visible = false
+
+[node name="BodyShape" parent="Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("crate_s")
+
+[node name="Look" type="Node3D" parent="Crate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Core" type="MeshInstance3D" parent="Crate/Look"]
+mesh = SubResource("crate_core")
+
+[node name="Post0" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post1" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post2" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post3" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="RailX0" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ0" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX1" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ1" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX2" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ2" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX3" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ3" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="BraceF" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, 0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceB" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, -0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceL" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, -0.68, 0, 0)
+mesh = SubResource("crate_brace")
+
+[node name="BraceR" type="MeshInstance3D" parent="Crate/Look"]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, 0.68, 0, 0)
+mesh = SubResource("crate_brace")
+
+[node name="BodyMesh" parent="CrackedPots"]
+visible = false
+
+[node name="Look" type="Node3D" parent="CrackedPots"]
+
+[node name="Back" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+mesh = SubResource("shelf_back")
+
+[node name="Side0" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.93, 3, 0)
+mesh = SubResource("shelf_side")
+
+[node name="Side1" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.93, 3, 0)
+mesh = SubResource("shelf_side")
+
+[node name="Board0" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("shelf_board")
+
+[node name="Board1" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+mesh = SubResource("shelf_board")
+
+[node name="Board2" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
+mesh = SubResource("shelf_board")
+
+[node name="Board3" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+mesh = SubResource("shelf_board")
+
+[node name="Board4" type="MeshInstance3D" parent="CrackedPots/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.96, 0)
+mesh = SubResource("shelf_board")
+
+[node name="Pot0" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(1.9927, 0, -1.2656, 0, 2.3606, 0, 1.2656, 0, 1.9927, -0.565, 0.08, -0.17)
+
+[node name="Pot1" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(2.2698, 0, 0.1496, 0, 2.2747, 0, -0.1496, 0, 2.2698, 1.244, 0.08, -0.17)
+
+[node name="Pot2" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(0.4144, 0, 2.2218, 0, 2.2602, 0, -2.2218, 0, 0.4144, -1.272, 0.08, -0.17)
+
+[node name="Pot3" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(0.7467, 0, 2.2961, 0, 2.4145, 0, -2.2961, 0, 0.7467, 0.376, 0.08, 0.17)
+
+[node name="Pot4" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-0.2496, 0, 2.1404, 0, 2.1549, 0, -2.1404, 0, -0.2496, -1.265, 0.08, 0.17)
+
+[node name="Pot5" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-1.9229, -1.5021, 0, 0, 0, -2.4400, 1.5021, -1.9229, 0, 1.391, 0.397, 0.17)
+
+[node name="Pot6" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(2.0479, -0.8997, 0, 0, 0, -2.2368, 0.8997, 2.0479, 0, -0.362, 1.831, -0.17)
+
+[node name="Pot7" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(1.9076, 0, 1.2375, 0, 2.2738, 0, -1.2375, 0, 1.9076, -1.333, 1.54, -0.17)
+
+[node name="Pot8" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-2.4380, 0, 0.1244, 0, 2.4412, 0, -0.1244, 0, -2.4380, 0.429, 1.54, -0.17)
+
+[node name="Pot9" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(0.7924, 0, 1.9239, 0, 2.0807, 0, -1.9239, 0, 0.7924, 0.34, 1.54, 0.17)
+
+[node name="Pot10" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-0.3827, 0, -1.9866, 0, 2.0232, 0, 1.9866, 0, -0.3827, -0.442, 1.54, 0.17)
+
+[node name="Pot11" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(2.2352, 0, 0.0453, 0, 2.2356, 0, -0.0453, 0, 2.2352, 1.277, 1.54, 0.17)
+
+[node name="Pot12" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-0.0462, 0, 2.1377, 0, 2.1382, 0, -2.1377, 0, -0.0462, 1.307, 3.04, -0.17)
+
+[node name="Pot13" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(1.8361, 0, -1.3504, 0, 2.2793, 0, 1.3504, 0, 1.8361, -1.455, 3.04, -0.17)
+
+[node name="Pot14" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-1.5850, 0, 1.3995, 0, 2.1144, 0, -1.3995, 0, -1.5850, -0.513, 3.04, -0.17)
+
+[node name="Pot15" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-0.7296, -2.1067, 0, 0, 0, -2.2295, 2.1067, -0.7296, 0, 0.545, 3.33, 0.17)
+
+[node name="Pot16" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(2.3971, 0, 0.6254, 0, 2.4774, 0, -0.6254, 0, 2.3971, -1.466, 3.04, 0.17)
+
+[node name="Pot17" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(0.3334, 0, 2.1184, 0, 2.1445, 0, -2.1184, 0, 0.3334, -0.471, 3.04, 0.17)
+
+[node name="Pot18" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(0.0012, 0, -2.4470, 0, 2.4470, 0, 2.4470, 0, 0.0012, -1.326, 4.54, -0.17)
+
+[node name="Pot19" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-1.3569, 0, -1.5758, 0, 2.0795, 0, 1.5758, 0, -1.3569, -0.461, 4.54, -0.17)
+
+[node name="Pot20" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(2.1821, 0, 0.0455, 0, 2.1826, 0, -0.0455, 0, 2.1821, 1.367, 4.54, -0.17)
+
+[node name="Pot21" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(2.2730, 0.9361, 0, 0, 0, -2.4583, -0.9361, 2.2730, 0, 1.407, 4.86, 0.17)
+
+[node name="Pot22" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(-1.8048, 0, 1.4221, 0, 2.2978, 0, -1.4221, 0, -1.8048, -1.339, 4.54, 0.17)
+
+[node name="Pot23" parent="CrackedPots/Look" instance=ExtResource("m_pot")]
+transform = Transform3D(2.2344, 0, -0.5076, 0, 2.2913, 0, 0.5076, 0, 2.2344, -0.37, 4.54, 0.17)
+
+[node name="BodyMesh" parent="GardenGate"]
+visible = false
+
+[node name="Bars" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 0)
+mesh = SubResource("gate_q")
+
+[node name="Rail0" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("gate_rail")
+
+[node name="Rail1" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+mesh = SubResource("gate_rail")
+
+[node name="Rail2" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.6, 0)
+mesh = SubResource("gate_rail")
+
+[node name="Post0" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.95, 3, 0)
+mesh = SubResource("gate_post")
+
+[node name="Knob0" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.95, 6.1, 0)
+mesh = SubResource("gate_knob")
+
+[node name="Post1" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 3, 0)
+mesh = SubResource("gate_post")
+
+[node name="Knob1" type="MeshInstance3D" parent="GardenGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 6.1, 0)
+mesh = SubResource("gate_knob")
+
+[node name="Decor" parent="." instance=ExtResource("9_decor")]
+
+[editable path="Tile00"]
+[editable path="Tile01"]
+[editable path="Tile02"]
+[editable path="Tile10"]
+[editable path="Tile11"]
+[editable path="Tile12"]
+[editable path="Tile20"]
+[editable path="Tile21"]
+[editable path="Tile22"]
+[editable path="Tile30"]
+[editable path="Tile31"]
+[editable path="Tile32"]
+[editable path="Tile40"]
+[editable path="Tile41"]
+[editable path="Tile42"]
+[editable path="Tile50"]
+[editable path="Tile51"]
+[editable path="Tile52"]
+[editable path="Crate"]
+[editable path="CrackedPots"]
+[editable path="GardenGate"]
