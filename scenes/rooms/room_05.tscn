@@ -274,11 +274,13 @@ mesh = SubResource("bm12")
 [node name="Page" parent="." instance=ExtResource("4_page")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.5, 0.05, 0)
 number = 5
-text = "Mühürlü bir mektup: Dev Kralı'nın el yazısıyla, mürekkebi hâlâ taze; yanında imza denemeleri ve pençe izleri.\n“Ama gerçek tarihten tek bir yaratık tarafından koparıldı: İblis. İki hükümdarı da öldürdü, mektuplarını taklit etti ve ardından gelen nefretle beslendi.”"
+text = "Bir devin savaş kitabından yırtılmış bir sayfa.
+“İblis'in zayıf noktası: yere her inişinde sersemler, göğsündeki kor açığa çıkar. O an vurun. Devlerin büyüsü yumruğa taşın gücünü verir.”"
 
 [node name="Exit" parent="." instance=ExtResource("5_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.5, 0, 0)
 page = NodePath("../Page")
+page_required = false
 message = "Yumruk tokuşturma. Oda 5 tamam."
 
 [node name="Cold0" type="OmniLight3D" parent="."]

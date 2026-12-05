@@ -441,7 +441,8 @@ height = 1.1
 [node name="Page" parent="." instance=ExtResource("5_page")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9, 1.85, 1.8)
 number = 1
-text = "Bir aile portresi: bir dev, bir peri ve küçük kanatlı bir çocuk. İmza: Mavren.\n“Bir zamanlar devler ve periler yan yana yaşardı. Ormanlarını, şarkılarını, evlerini paylaştılar… hatta bazıları kalplerini.”"
+text = "Bir aile portresi: bir dev, bir peri ve küçük kanatlı bir çocuk. İmza: Mavren.
+“Bir zamanlar devler ve periler yan yana yaşardı. Ama karanlıkta biri bu barışı kıskanıyordu… Adını kimse hatırlamıyor.”"
 
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 0, 4)

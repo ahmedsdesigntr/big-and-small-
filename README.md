@@ -37,6 +37,8 @@ Oyun içinde:
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
+| Silah / büyü kullan (kağıt 5 / 6 ile) | L2 / G: Taş Yumruk | L2 / P: Işık Büyüsü |
+| Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
@@ -70,6 +72,24 @@ Oyun açılınca ekranda hangi kolun hangi karaktere bağlı olduğu yazar ("kol
 Animasyon kodundaki eski klavye test tuşları (B, O, C, K, Shift) kapalı; ikinizi birden etkilemiyorlar.
 
 Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve DS4Windows'u) kapatın.
+
+## Kağıtlar ve güçler
+
+Her odada bir kitap sayfası (kağıt) var. Yaşlı adam Mavren'in sesiyle hikâyeyi anlatır.
+
+| Kağıt | Oda | Zorunlu mu | Ne öğreniliyor |
+| --- | --- | --- | --- |
+| 1 | Yatak odası | **Zorunlu** | Barış vardı; karanlıkta biri onu kıskanıyordu |
+| 2 | Kütüphane | **Zorunlu** | Büyücüler doğdu; gölge onlardan korktu |
+| 3 | Avlu | **Zorunlu** | Kralları öldüren el ne dev ne periydi: boynuzlu bir gölge |
+| 4 | Sera | **Zorunlu** | Gölgenin adı İblis; savaşı o başlattı. Mavren son Büyücü |
+| 5 | Demir galeri | İsteğe bağlı | İblis'in zayıf noktası + **devlerin büyüsü: Kaya Taş Yumruk öğrenir** (yakın dövüş). İblis daha uzun sersem kalır |
+| 6 | Çalışma odası | İsteğe bağlı | İblis'i en kolay ne yıkar + **perilerin büyüsü: Lira Işık Büyüsü öğrenir** (uzak dövüş) |
+
+Kağıt 1–4 alınmadan oda geçilmez; 5 ve 6 alınmazsa da oda geçilir ama İblis savaşı zorlaşır.
+Öğrenilen güç her oyuncunun ekranının **sağındaki yuvada** görünür. **L2** kullanır, **sağ yön tuşu** kuşanır / çıkarır (klavye: Kaya G / T, Lira P / U).
+İblis'in öfke evresinde 6 canı var: sersemken Kaya'nın yere vurması 2, Taş Yumruk 1 (sersemken 2), Işık Büyüsü 1 götürür. Kalkan evresinde güçler kalkana çarpar.
+Kağıtların ve büyülerin görünümü Murat'ın tasarımıyla değişecek: `scenes/parts/fairy_bolt.gd` (ışık büyüsü), `kaya.gd` içindeki `_punch_flash()` (yumruk), `ui/equip_hud.gd` (yuva).
 
 ## Ses ve müzik
 
@@ -126,6 +146,7 @@ Henüz bağlanmayanlar: İblis sesleri (`mavren_*`, `chandelier_fall`, `final_bl
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_abilities.gd` (fırlatma, yere vurma, kanat, süzülme)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_menu.gd` (menüler ve ayarlar)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_boss.gd` (İblis savaşı baştan sona)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_pages.gd` (kağıtlar, güçler, yuva, kuşanma)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_sound.gd` (sesler: her ses adının dosyası var mı, olaylar doğru sesi çalıyor mu)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 

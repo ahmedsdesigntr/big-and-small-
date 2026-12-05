@@ -430,7 +430,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 1.2, -4.8)
 [node name="Page" parent="." instance=ExtResource("6_page")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 1.25, -4.8)
 number = 6
-text = "Masasında yaşlı adam, iki kralın mühürleriyle.\n“Ben Mavren'im, son Büyücü. Sizi buraya birbirinizden en çok nefret ettiğiniz için getirdim. Siz ikiniz yan yana durabiliyorsanız, halklarınız da durabilir. Kanıt olarak kralların mühürlerini alın. Şimdi gidin. İblis'i yenin.”"
+text = "Mavren'in masasında, mühürlerin yanında bir peri tılsımı.
+“İblis'i en kolay peri ışığı yıkar: uzaktan atılan ışık onu her yerden yakar. Perilerin büyüsü ışığı ele verir.”"
 revealed_by = NodePath("../SealBox")
 
 [node name="DeskLever" parent="." instance=ExtResource("3_lever")]
@@ -440,6 +441,7 @@ who = "Lira"
 [node name="Exit" parent="." instance=ExtResource("7_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 15, 0, 4)
 page = NodePath("../Page")
+page_required = false
 message = "Çak bir beşlik! Balo salonunun kapısı açıldı."
 
 [node name="Candle" type="OmniLight3D" parent="."]

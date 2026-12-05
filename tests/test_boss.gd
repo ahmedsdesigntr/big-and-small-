@@ -47,7 +47,7 @@ func _initialize() -> void:
 	_check("three broken crystals start the fury phase", demon.phase == demon.Phase.FURY)
 
 	# Fury: dodge every shadow; when he lands dazed, Kaya pounds next to him.
-	for hit in demon.HITS_TO_STUN:
+	for hit in demon.FURY_HP / demon.POUND_DAMAGE:
 		var ok := false
 		for i in 900:
 			await physics_frame

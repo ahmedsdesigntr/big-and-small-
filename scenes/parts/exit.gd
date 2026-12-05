@@ -1,12 +1,14 @@
 extends Area3D
-## The room's exit. Once the page is taken and both Kaya and Lira stand in it, both press
-## Triangle (gesture) within GESTURE_WINDOW seconds of each other: the room is done.
+## The room's exit. Once the page is taken (if it is required) and both Kaya and Lira stand in it,
+## both press Triangle (gesture) within GESTURE_WINDOW seconds of each other: the room is done.
+## Pages 1-4 are required (the story of the Demon); pages 5-6 are optional (they make the boss easier).
 
 signal completed
 
 const GESTURE_WINDOW := 0.5
 
 @export var page: NodePath   ## the room's page; empty = no page needed
+@export var page_required := true
 @export var message := "Oda tamam!"
 
 var done := false
@@ -19,7 +21,8 @@ func _ready() -> void:
 
 
 func ready_to_leave() -> bool:
-	return not done and (page.is_empty() or get_node(page).is_taken) and _players_inside().size() >= 2
+	var page_ok: bool = page.is_empty() or not page_required or get_node(page).is_taken
+	return not done and page_ok and _players_inside().size() >= 2
 
 
 func gesture(player: Node3D) -> void:

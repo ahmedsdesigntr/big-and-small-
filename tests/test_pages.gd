@@ -1,0 +1,144 @@
+extends SceneTree
+## Headless check of the pages and the powers they teach:
+##   pages 1-4 are required to leave a room, pages 5-6 are optional;
+##   page 5 teaches Kaya the Stone Fist (close), page 6 teaches Lira the Light Spell (from afar);
+##   the slot on the right of each half, equip / unequip, L2; damage on the Demon.
+##   <godot console exe> --headless --path . --script res://tests/test_pages.gd
+
+var _failed := 0
+var main
+
+
+func _initialize() -> void:
+	await process_frame
+	var settings = root.get_node("Settings")
+	settings.persist = false
+	settings.swapped = false
+	settings.split_screen = true
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await _frames(5)
+	main.start_game(3)
+	await _frames(20)
+	_check("room 4: the exit waits for the page (pages 1-4 are required)", not await _exit_ready_without_page())
+	for i in [4, 5]:
+		main.load_room(i)
+		await _frames(20)
+		_check("room %d: the exit opens without its page (pages 5-6 are optional)" % (i + 1), await _exit_ready_without_page())
+
+	main.start_game(4)
+	await _frames(20)
+	var kaya = main.room.get_node("Kaya")
+	var lira = main.room.get_node("Lira")
+	_check("no power before page 5", kaya.ability == "" and lira.ability == "")
+	var huds: Array = main._huds.get_children()
+	_check("each player has a slot on the right", huds.size() == 2 and huds[0].player == kaya and huds[1].player == lira)
+	_check("the empty slot says which page teaches it", huds[0]._power.text == "Boş" and "5" in huds[0]._state.text)
+	await _take_page(lira)
+	await _frames(3)
+	_check("page 5: Kaya learns the Stone Fist", kaya.ability == "punch" and kaya.equipped)
+	_check("the card says so", "Taş Yumruk" in main.card_text())
+	await _frames(2)
+	_check("the slot shows it", huds[0]._power.text == "Taş Yumruk")
+	main.load_room(5)
+	await _frames(20)
+	kaya = main.room.get_node("Kaya")
+	lira = main.room.get_node("Lira")
+	_check("the power stays in the next room", kaya.ability == "punch")
+	main.room.get_node("SealBox").smash()
+	await _frames(2)
+	await _take_page(lira)
+	await _frames(3)
+	_check("page 6: Lira learns the Light Spell", lira.ability == "bolt")
+
+	# Controller: D-pad right equips / unequips, L2 uses it.
+	await _pad_button(JOY_BUTTON_DPAD_RIGHT, 1)
+	_check("D-pad right unequips Lira's spell", not lira.equipped)
+	await _l2(1)
+	_check("L2 does nothing while unequipped", main.room.find_children("*", "Area3D", true, false).filter(func(n): return n.get_script() == load("res://scenes/parts/fairy_bolt.gd")).is_empty())
+	await _pad_button(JOY_BUTTON_DPAD_RIGHT, 1)
+	await _l2(1)
+	var bolts: Array = main.room.get_children().filter(func(n): return n.get_script() == load("res://scenes/parts/fairy_bolt.gd"))
+	_check("D-pad right equips again, L2 casts a light bolt", lira.equipped and bolts.size() == 1)
+
+	# The Demon: the shield stops the powers, then they hurt him.
+	main.load_room(6)
+	await _frames(20)
+	var room = main.room
+	var demon = room.get_node("Demon")
+	kaya = room.get_node("Kaya")
+	lira = room.get_node("Lira")
+	_check("in the ballroom both still have their powers", kaya.ability == "punch" and lira.ability == "bolt")
+	kaya.global_position = demon.global_position + Vector3(0, 0.2, 4)
+	await _frames(5)
+	kaya._on_button("attack")
+	await _frames(3)
+	_check("the shield stops the Stone Fist", demon.phase == demon.Phase.SHIELD)
+	for c in ["CrystalFloor", "CrystalHigh", "CrystalBars"]:
+		room.get_node(c).smash()
+	await _frames(3)
+	var hp_before: int = demon.hp
+	kaya.global_position = demon.global_position + Vector3(0, 0.2, 4)
+	await _frames(40)
+	kaya._on_button("attack")
+	await _frames(3)
+	_check("the Stone Fist hurts the Demon", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
+	hp_before = demon.hp
+	kaya.global_position = Vector3(-10, 0.2, 7)
+	lira.global_position = demon.global_position + Vector3(0, 0.2, 9)
+	lira.look_at(Vector3(demon.global_position.x, lira.global_position.y, demon.global_position.z), Vector3.UP)
+	await _frames(2)
+	lira._on_button("attack")
+	await _frames(40)
+	_check("the Light Spell hurts him from afar", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
+	_check("the boss bar shows his health", main._boss_bar.visible and int(main._boss_bar.value) == demon.hp)
+	_check("page 5's weak point keeps him dazed longer", demon._knows_page(5) and demon.DAZE_TIME_WEAK_POINT > demon.DAZE_TIME)
+	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
+	quit(1 if _failed else 0)
+
+
+## Both players in the exit with the page still on the floor: can they leave?
+func _exit_ready_without_page() -> bool:
+	var exit = main.room.get_node("Exit")
+	main.room.get_node("Kaya").global_position = exit.global_position + Vector3(-1.2, 0.2, 0)
+	main.room.get_node("Lira").global_position = exit.global_position + Vector3(1.2, 0.2, 0)
+	await _frames(10)
+	return exit.ready_to_leave()
+
+
+func _take_page(lira: Node3D) -> void:
+	var page = main.room.get_node("Page")
+	lira.global_position = page.global_position + Vector3(0, 0.2, 0.8)
+	await _frames(3)   # the page's zone notices her on the next physics step
+	page.try_use(lira)
+
+
+func _pad_button(button: JoyButton, device: int) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.device = device
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _frames(2)
+
+
+func _l2(device: int) -> void:
+	for value in [1.0, 0.0]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_TRIGGER_LEFT
+		e.axis_value = value
+		e.device = device
+		Input.parse_input_event(e)
+		await _frames(3)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _check(what: String, ok: bool) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok:
+		_failed += 1

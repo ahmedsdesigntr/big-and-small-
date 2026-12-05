@@ -30,6 +30,7 @@ const FLAPS := 2               ## extra wing beats per jump
 const FLAP_HEIGHT := 1.0        ## metres each flap adds
 const GLIDE_FALL := 1.5         ## m/s: the fastest she falls while gliding
 const SHOULDER_RANGE := 3.0     ## metres from Kaya's centre to climb onto his shoulder
+const BOLT_COOLDOWN := 0.8      ## Light Spell (page 6): seconds between casts
 
 var spirit: CharacterBody3D
 var flaps_left := FLAPS
@@ -112,6 +113,23 @@ func _loop_sounds() -> void:
 		Sound.loop_on("vent", "vent_wind_loop", -6.0)
 	else:
 		Sound.loop_off("vent")
+
+
+## Light Spell, the fairies' magic from page 6: a bolt of light straight ahead, hurts the Demon
+## from afar and breaks crystals.
+func use_ability() -> void:
+	if ability != "bolt":
+		return
+	_attack_wait = BOLT_COOLDOWN
+	play_press()
+	Sound.play("spirit_out", -6.0)
+	var forward := -global_basis.z
+	forward.y = 0.0
+	var bolt: Node3D = preload("res://scenes/parts/fairy_bolt.gd").new()
+	bolt.caster = self
+	bolt.direction = forward.normalized()
+	get_parent().add_child(bolt)
+	bolt.global_position = global_position + Vector3.UP * 0.4 + bolt.direction * 0.5
 
 
 ## One wing beat in the air. Returns false when no flaps are left.
