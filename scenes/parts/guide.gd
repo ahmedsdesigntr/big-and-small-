@@ -43,6 +43,8 @@ func _ready() -> void:
 
 
 func _scan() -> void:
+	if not is_inside_tree():
+		return   # the room was replaced in the same frame
 	var game := get_tree().get_first_node_in_group("hud")
 	var room_index: int = int(game.get("room_index")) if game and game.get("room_index") != null else -1
 	for n in _room.find_children("*", "", true, false):

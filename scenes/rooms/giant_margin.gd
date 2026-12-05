@@ -30,7 +30,7 @@ func _build() -> void:
 			continue
 		for s in b.get_children():
 			if s is CollisionShape3D and not s.disabled:
-				_grow(giant, s, wall_margin if b.collision_layer & 4 else margin)
+				_grow(giant, s, wall_margin if b.collision_layer & 4 else margin, b.name + "_" + s.name)
 
 
 func _skipped(b: Node, room: Node) -> bool:
@@ -45,7 +45,7 @@ func _skipped(b: Node, room: Node) -> bool:
 	return false
 
 
-func _grow(giant: StaticBody3D, s: CollisionShape3D, m: float) -> void:
+func _grow(giant: StaticBody3D, s: CollisionShape3D, m: float, from: String) -> void:
 	var t := s.global_transform
 	var size := Vector3.ZERO
 	if s.shape is BoxShape3D:
@@ -64,6 +64,7 @@ func _grow(giant: StaticBody3D, s: CollisionShape3D, m: float) -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(size.x + m * 2.0, size.y, size.z + m * 2.0)
 	var c := CollisionShape3D.new()
+	c.name = from   # which solid it grows (shows up when someone asks what stops Kaya)
 	c.shape = box
 	giant.add_child(c)
 	c.global_transform = Transform3D(t.basis.orthonormalized(), t.origin)
