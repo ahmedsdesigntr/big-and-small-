@@ -9,6 +9,9 @@ const PATH := "user://settings.cfg"
 const LANGUAGES := ["tr", "en"]
 const TEXTS := {
 	"tr": {
+		"seal_title": "KRALLARIN SIRRI",
+		"seal_full": "Parşömen birleşti!
+Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırhı çatlar.",
 		"title": "Dev ve Peri",
 		"spirit_time": "RUH",
 		"start": "Başla",
@@ -72,6 +75,9 @@ const TEXTS := {
 		"pad": "kol %d: %s",
 	},
 	"en": {
+		"seal_title": "THE KINGS' SECRET",
+		"seal_full": "The parchment is whole!
+The Kings' secret is out: when giant and fairy stand together, the Demon's armour cracks.",
 		"title": "Giant & Fairy",
 		"spirit_time": "SPIRIT",
 		"start": "Start",
