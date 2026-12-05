@@ -216,6 +216,28 @@ func _room_4(r: Node3D) -> void:
 
 
 func _room_5(r: Node3D) -> void:
+	var guide5: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var kaya5 = r.get_node("Kaya")
+	var lira5 = r.get_node("Lira")
+	var k5: Vector3 = kaya5.global_position
+	var l5: Vector3 = lira5.global_position
+	var gate1 = r.get_node("Gate1")
+	kaya5.global_position = gate1.global_position + Vector3(2.4, 0.1, 0)
+	lira5.global_position = gate1.global_position + Vector3(1.5, 0.1, 1.5)
+	await _frames(5)
+	var t5 := root.get_node("Settings")
+	_check("5: at the gate Kaya is told to lift and hold it", guide5._prompts[kaya5]._label.text.ends_with(String(t5.t("g_hold_gate"))))
+	kaya5._on_button("action")
+	await _frames(30)
+	_check("5: holding it, Kaya is told how to let go; Lira to go under", guide5._prompts[kaya5]._label.text.ends_with(String(t5.t("g_holding"))) 			and guide5._prompts[lira5]._label.text.ends_with(String(t5.t("g_under_gate"))))
+	kaya5._on_button("action")
+	lira5.send_spirit()
+	await _frames(5)
+	_check("5: with her spirit out Lira is told to jump to it or call it back", guide5._prompts[lira5]._label.text.ends_with(String(t5.t("g_spirit_out"))))
+	lira5.recall_spirit(true)
+	kaya5.global_position = k5
+	lira5.global_position = l5
+	await _frames(20)
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	var g1 = r.get_node("Gate1")

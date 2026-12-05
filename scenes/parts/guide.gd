@@ -56,6 +56,9 @@ func _scan() -> void:
 					_add(n, "Lira", func() -> String: return "use" if _spirit_used else "action",
 							func() -> String: return "g_pull_book" if _spirit_used else "g_spirit_sight",
 							func() -> bool: return not n.pulled)
+				elif n.global_position.y - _floor_y() > 1.5:
+					# up on a wall: Lira jumps and flaps to reach it
+					_add(n, n.who, "use", "g_pull_high", func() -> bool: return not n.pulled)
 				else:
 					_add(n, n.who, "use", "g_pull", func() -> bool: return not n.pulled)
 			"page.gd":
@@ -140,6 +143,16 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(p):
 			continue
 		var pr0: Prompt = _prompts[p]
+		if p.get("bracing") != null and not p.dead:
+			# holding a gate (or the Demon's sword) up: he can't move; say how to let go
+			var gate: Node3D = p.bracing
+			pr0.show_prompt(gate, p.global_position + Vector3.UP * 5.6, "circle", _key_text(p, "action"), String(Settings.t("g_holding")))
+			continue
+		var spirit = p.get("spirit")
+		if spirit != null and spirit.visible and not p.dead:
+			# Lira's spirit is out: her body can jump to it, or call it back
+			pr0.show_prompt(spirit, spirit.global_position + Vector3.UP * 0.9, "circle", _key_text(p, "action"), String(Settings.t("g_spirit_out")))
+			continue
 		var held = p.get("held")
 		if held != null and is_instance_valid(held) and not p.dead:
 			# carrying something: throw it, or put it down
@@ -219,6 +232,10 @@ func _on_shaft(n: Node3D) -> bool:
 		if _script_path(s).get_file() == "shaft.gd" and s.blocked 				and Vector2(s.global_position.x - n.global_position.x, s.global_position.z - n.global_position.z).length() < 1.5:
 			return true
 	return false
+
+
+func _floor_y() -> float:
+	return _room.global_position.y
 
 
 func _held(n: Node) -> bool:
