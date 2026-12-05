@@ -22,6 +22,12 @@ func _ready() -> void:
 				unlock())
 
 
+## Whether Kaya standing at `pos` can grab this gate (next to its plane, within its width).
+func can_brace(pos: Vector3) -> bool:
+	var local := to_local(pos)
+	return absf(local.x) < width / 2.0 + 0.5 and absf(local.z) < 2.6
+
+
 func hold() -> void:
 	if not locked:
 		_move_to(lift)

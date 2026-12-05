@@ -67,6 +67,10 @@ func _triangle() -> void:
 	if carrier:
 		carrier.let_go(self)
 		return
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.strike_ready(self):
+			b.gesture(self)
+			return
 	for e in get_tree().get_nodes_in_group("exit"):
 		if e.ready_to_leave() and e.overlaps_body(self):
 			super._on_button("gesture")

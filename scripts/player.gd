@@ -89,6 +89,7 @@ func _on_button(button: String) -> void:
 		get_tree().call_group("usable", "try_use", self)
 	elif button == "gesture" and not frozen:
 		get_tree().call_group("exit", "gesture", self)
+		get_tree().call_group("boss", "gesture", self)
 	elif button == "die":
 		die()
 
@@ -161,7 +162,7 @@ func die() -> void:
 	if get_tree().get_nodes_in_group("hud").is_empty():
 		_revive_here()  # no game around it (test rooms): just start over at the spawn
 	else:
-		get_tree().call_group("hud", "restart_room", Settings.t("fell"))
+		get_tree().call_group("hud", "player_died", self)
 
 
 ## How long a death plays before the room starts over: the whole death animation, then a short hold.
