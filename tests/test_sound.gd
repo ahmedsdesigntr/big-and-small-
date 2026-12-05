@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var settings = root.get_node("Settings")
 	settings.persist = false
 	settings.swapped = false
-	settings.split_screen = true
+	settings.split_screen = false   # fixed room camera: the keys walk in fixed directions
 	sound = root.get_node("Sound")
 	_check_every_name_has_a_file()
 	main = load("res://scenes/main.tscn").instantiate()

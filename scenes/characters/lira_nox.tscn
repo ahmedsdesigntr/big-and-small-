@@ -18,7 +18,7 @@ script = ExtResource("1_player")
 device = 1
 speed = 6.0
 jump_height = 2.0
-camera_distance = 2.5
+camera_distance = 3.0
 focus_height = 0.35
 
 [node name="Collision" type="CollisionShape3D" parent="."]

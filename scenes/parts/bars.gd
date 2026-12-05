@@ -17,6 +17,7 @@ const GAP := 0.15
 
 
 func _ready() -> void:
+	add_to_group("camera_pass")   # see-through: the player cameras pass through bars
 	_build()
 
 
