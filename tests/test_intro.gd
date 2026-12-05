@@ -16,13 +16,13 @@ func _initialize() -> void:
 	_check("menu hides during the intro", not main.menu.visible)
 	var said := {}
 	var frames := 0
-	while is_instance_valid(intro) and frames < 60 * 150:
+	while is_instance_valid(intro) and frames < 60 * 160:
 		var v: AudioStreamPlayer = intro._voice
 		if v.playing and v.stream:
 			said[v.stream.resource_path.get_file()] = true
 		await process_frame
 		frames += 1
-	_check("all 10 lines played (%d)" % said.size(), said.size() == 10)
+	_check("all 11 lines played (%d)" % said.size(), said.size() == 11)
 	_check("intro ends by itself (%.1f s)" % (frames / 60.0), not is_instance_valid(intro))
 	await process_frame
 	_check("Room 1 starts after the intro", main.room != null and main.room_index == 0)

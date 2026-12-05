@@ -73,7 +73,7 @@ func _ready() -> void:
 ## Menu "Start": the intro cinematic (scenes/intro), then Room 1. Skippable with Options / Esc.
 func play_intro() -> void:
 	menu.close()
-	Sound.music("")   # the intro has its own rain, drone and voices
+	Sound.music("")   # the intro has its own music, sounds and voices
 	var intro: Node = preload("res://scenes/intro/intro.tscn").instantiate()
 	add_child(intro)
 	intro.finished.connect(func() -> void: start_game(0))
