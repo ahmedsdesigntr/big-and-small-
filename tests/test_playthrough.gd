@@ -201,15 +201,30 @@ func _boss() -> void:
 	_shot("10_menu_again")
 
 
+## Step out of the breath's fire and the sword's red circle (what players do with the stick).
 func _dodge(demon, kaya, lira) -> void:
+	var danger: Array = []
+	for b in demon.breath_spots:
+		danger.append([Vector2(b.x, b.z), 3.9])
 	if demon._shadow.visible:
 		var s: Vector3 = demon._shadow.global_position
-		for p in [kaya, lira]:
-			var flat := Vector2(p.global_position.x - s.x, p.global_position.z - s.z)
-			if flat.length() < demon.SLAM_RADIUS + 1.5:
-				var away: Vector2 = flat.normalized() if flat.length() > 0.1 else Vector2(1, 0)
-				var spot: Vector2 = Vector2(s.x, s.z) + away * (demon.SLAM_RADIUS + 3.0)
-				p.global_position = Vector3(clampf(spot.x, -12, 12), 0.2, clampf(spot.y, -8, 8))
+		danger.append([Vector2(s.x, s.z), demon.ULT_RADIUS + 1.5])
+	for p in [kaya, lira]:
+		if _clear(Vector2(p.global_position.x, p.global_position.z), danger):
+			continue
+		var moved := false
+		for x in range(-12, 13, 3):
+			for z in range(-8, 9, 4):
+				if not moved and _clear(Vector2(x, z), danger):
+					p.global_position = Vector3(x, 0.2, z)
+					moved = true
+
+
+func _clear(at: Vector2, danger: Array) -> bool:
+	for d in danger:
+		if at.distance_to(d[0]) < d[1]:
+			return false
+	return true
 
 
 func _shot(name: String) -> void:
