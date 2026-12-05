@@ -142,6 +142,14 @@ func basic_attack() -> void:
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):
 		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
 			b.struck(self, "jab3" if combo == 3 else "jab")
+	_hit_crystals()
+
+
+## A punch in front of him hits the crystals there (crystal.gd: only a giant's crystal breaks for him).
+func _hit_crystals() -> void:
+	for c: Node3D in get_tree().get_nodes_in_group("crystal"):
+		if c.global_position.distance_to(global_position + _facing() * 1.5) < 2.5:
+			c.hit_by(self)
 
 
 ## Solidarity: Lira's spark gives him a light shield. It takes one Demon hit for him, and while it
@@ -173,9 +181,7 @@ func use_ability() -> void:
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):
 		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
 			b.struck(self, "punch")
-	for c: Node3D in get_tree().get_nodes_in_group("crystal"):
-		if c.global_position.distance_to(global_position + _facing() * 1.5) < 2.5:
-			c.smash()
+	_hit_crystals()
 
 
 ## Lira climbs onto his shoulder.
@@ -284,7 +290,10 @@ func _pound_now() -> int:
 		var flat := Vector2(s.global_position.x - global_position.x, s.global_position.z - global_position.z).length()
 		var up := s.global_position.y - global_position.y
 		if flat <= POUND_RADIUS and up > -1.5 and up <= POUND_REACH_UP:
-			s.smash()
+			if s.has_method("hit_by"):
+				s.hit_by(self)   # a crystal: only a giant's crystal breaks for Kaya
+			else:
+				s.smash()
 			count += 1
 	_shockwave()
 	get_tree().call_group("boss", "pounded", global_position)
