@@ -114,6 +114,9 @@ func open(which: String) -> void:
 	match which:
 		"main":
 			_back = ""
+			if Settings.progress_room > 0:
+				var c := _button("", func() -> void: main.continue_game())
+				c.text = Settings.t("continue") % (Settings.progress_room + 1)
 			_button("start", func() -> void: main.play_intro())
 			_button("levels", func() -> void: open("levels"))
 			_button("characters", func() -> void: open("characters"))
@@ -137,6 +140,7 @@ func open(which: String) -> void:
 			_button("split_on" if Settings.split_screen else "split_off",
 					_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
 			_button("motion_off" if Settings.reduce_motion else "motion_on", _then_refresh(Settings.toggle_motion))
+			_button("full_on" if Settings.fullscreen else "full_off", _then_refresh(Settings.toggle_fullscreen))
 			_button("back", back)
 		"characters":
 			_back = "pause" if in_game else "main"
