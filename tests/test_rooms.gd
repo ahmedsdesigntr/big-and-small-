@@ -236,7 +236,7 @@ func _room_7(r: Node3D) -> void:
 	r.get_node("CrystalHigh").smash()
 	_check("7: shield holds while a crystal is left", shield.visible)
 	var lira = r.get_node("Lira")
-	lira.global_position = Vector3(-11, 0.1, 0)
+	lira.global_position = Vector3(-21, 0.1, 0)  # in the bars alcove, next to the crystal
 	await _frames(3)
 	lira._on_button("use")
 	_check("7: three broken crystals drop the shield", not shield.visible)
