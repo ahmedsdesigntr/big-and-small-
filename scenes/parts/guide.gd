@@ -15,8 +15,12 @@ const NEAR_KAYA := 5.5              ## metres from Kaya to a part for its prompt
 const NEAR_LIRA := 3.5
 ## room index -> heavy plates that need something put on them
 const TARGETS := {0: ["WardrobePlate"], 3: ["HeavyPlate"]}
-## room index -> places a player has to reach (a gold ring until they have stood there once)
-const SPOTS := {1: {"node": "Build/Balcony", "who": "Lira"}}
+## room index -> places a player has to reach (a gold ring until they have stood there once);
+## "after": a lever that must be pulled before the ring shows
+const SPOTS := {
+	1: [{"node": "Build/Balcony", "who": "Lira"}],
+	2: [{"node": "Build/WindowLedge", "who": "Lira"}, {"node": "Build/Landing", "who": "Kaya", "after": "Lever"}],
+}
 ## rooms where Kaya has to lift and throw Lira (his prompt next to her)
 const LIFT_LIRA := [1, 6]
 const GLYPH := {"jump": "cross", "action": "circle", "use": "square", "gesture": "triangle",
@@ -27,7 +31,7 @@ var _entries := []                  ## {node, who, button, text, active: Callabl
 var _prompts := {}                  ## player -> Prompt
 var _markers := {}                  ## plate -> Marker
 var _doors := {}                    ## door / gate -> was open last frame
-var _spots := []                    ## [marker, who, reached?]
+var _spots := []                    ## [marker, who, reached?, lever that must be pulled first or null]
 var _spirit_used := false           ## Lira has used her spirit (and its sight) in this room
 
 
@@ -56,7 +60,8 @@ func _scan() -> void:
 				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.visible)
 			"pushable.gd":
 				if n.is_in_group("liftable"):
-					_add(n, "Kaya", "use", "g_lift", func() -> bool: return not _held(n))
+					_add(n, "Kaya", "use", func() -> String: return "g_lift_off_shaft" if _on_shaft(n) else "g_lift",
+							func() -> bool: return not _held(n))
 				else:
 					_add(n, "Kaya", "move", "g_push_plate" if TARGETS.has(room_index) else "g_push",
 							func() -> bool: return not _targets_done())
@@ -76,14 +81,15 @@ func _scan() -> void:
 		var lira := _room.get_node_or_null("Lira")
 		if lira:
 			_add(lira, "Kaya", "use", "g_lift_lira", func() -> bool: return not lira.carrier and not lira.frozen and lira.is_on_floor())
-	if SPOTS.has(room_index):
-		var spot := _room.get_node_or_null(SPOTS[room_index].node) as Node3D
+	for sp in SPOTS.get(room_index, []):
+		var spot := _room.get_node_or_null(sp.node) as Node3D
 		if spot:
 			var m := Marker.new()
-			m.arrow_height = 1.3   # up on a balcony: a low arrow, clear of the cameras below
+			m.arrow_height = 1.3   # up on a balcony or a ledge: a low arrow, clear of the cameras below
 			add_child(m)
 			m.global_position = _top(spot) - Vector3.UP * 0.45
-			_spots.append([m, SPOTS[room_index].who, false])
+			var after: Node = _room.get_node_or_null(sp.after) if sp.has("after") else null
+			_spots.append([m, sp.who, false, after])
 	for p in get_tree().get_nodes_in_group("player"):
 		if p.has_signal("spirit_changed"):
 			p.spirit_changed.connect(func(out: bool) -> void:
@@ -117,6 +123,10 @@ func _process(_delta: float) -> void:
 		_doors[door] = open
 	for sp in _spots:
 		if sp[2]:
+			continue
+		var waiting: bool = sp[3] != null and is_instance_valid(sp[3]) and not sp[3].pulled
+		sp[0].visible = not waiting
+		if waiting:
 			continue
 		for p in get_tree().get_nodes_in_group("player"):
 			if p.name == sp[1] and absf(p.global_position.y - sp[0].global_position.y) < 1.5 					and Vector2(p.global_position.x - sp[0].global_position.x, p.global_position.z - sp[0].global_position.z).length() < 9.0:
@@ -190,6 +200,14 @@ func _top(node: Node3D) -> Vector3:
 		return node.global_position + Vector3.UP * 2.0
 	var c := box.get_center()
 	return Vector3(c.x, box.end.y + 0.5, c.z)
+
+
+## Whether this crate sits on a hot-air shaft's grate (it blocks it).
+func _on_shaft(n: Node3D) -> bool:
+	for s in _room.find_children("*", "", true, false):
+		if _script_path(s).get_file() == "shaft.gd" and s.blocked 				and Vector2(s.global_position.x - n.global_position.x, s.global_position.z - n.global_position.z).length() < 1.5:
+			return true
+	return false
 
 
 func _held(n: Node) -> bool:

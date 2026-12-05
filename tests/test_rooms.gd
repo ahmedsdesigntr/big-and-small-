@@ -123,6 +123,15 @@ func _room_2(r: Node3D) -> void:
 
 
 func _room_3(r: Node3D) -> void:
+	var guide3: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var kaya3 = r.get_node("Kaya")
+	var keep3: Vector3 = kaya3.global_position
+	kaya3.global_position = Vector3(5, 0.1, 3.4)   # by the crate on the third shaft
+	await _frames(5)
+	_check("3: by a crate on a shaft Kaya is told to lift it off", guide3._prompts[kaya3]._label.text.ends_with(String(root.get_node("Settings").t("g_lift_off_shaft"))))
+	_check("3: a ring on the window ledge for Lira; the landing's ring waits for the lever", guide3._spots.size() == 2 and guide3._spots[0][0].visible and not guide3._spots[1][0].visible)
+	kaya3.global_position = keep3
+	await _frames(3)
 	var shafts := [r.get_node("Shaft0"), r.get_node("Shaft1"), r.get_node("Shaft2")]
 	_check("3: all three shafts start blocked", shafts.all(func(s): return s.blocked))
 	r.get_node("ShaftCrateA").global_position = Vector3(-3, 0.1, 3)
