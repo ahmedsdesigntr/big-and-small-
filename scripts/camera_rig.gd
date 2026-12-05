@@ -24,6 +24,8 @@ const CAMERA_RADIUS := 0.35          ## the camera's own size against walls, so 
 const RECENTER_AFTER := 1.6          ## seconds of no stick before it eases behind a walking player
 const RECENTER_SPEED := 1.4          ## radians per second
 const FADE_RATIO := 0.3              ## closer than this share of its distance: the player turns see-through
+const EASE_OUT := 4.0                ## m/s: after a wall lets go the camera slides back out (in is instant),
+                                     ## so an arm grazing an edge (hit, miss, hit...) cannot flicker
 ## Keyboard camera turn for testing without controllers: [left, right] per device.
 const TURN_KEYS := [[KEY_Z, KEY_X], [KEY_J, KEY_L]]
 
@@ -35,6 +37,7 @@ var _arm: SpringArm3D
 var _tilt := 0.0                     ## 0..1, extra downward tilt while squeezed
 var _idle := 0.0
 var _faded := {}                     ## player -> whether their model is see-through now
+var _dist := 0.0                     ## the camera's distance behind the focus, smoothed outward
 
 
 func _ready() -> void:
@@ -53,9 +56,10 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 70.0
 	camera.near = 0.05
-	_arm.add_child(camera)
+	add_child(camera)                # not under the arm: _process places it at the smoothed distance
 	yaw = _roomiest_yaw()
 	global_position = target.camera_focus()
+	_dist = target.camera_distance
 
 
 func _process(delta: float) -> void:
@@ -74,13 +78,16 @@ func _process(delta: float) -> void:
 	_recenter(delta)
 
 	# How much a wall squeezes the arm: tip the camera down over the player instead.
-	var squeeze := 1.0 - clampf(_arm.get_hit_length() / target.camera_distance, 0.0, 1.0)
+	var hit := _arm.get_hit_length()
+	_dist = hit if hit < _dist else move_toward(_dist, hit, EASE_OUT * delta)
+	camera.position = Vector3(0, 0, _dist)
+	var squeeze := 1.0 - clampf(_dist / target.camera_distance, 0.0, 1.0)
 	_tilt = lerpf(_tilt, squeeze, minf(PITCH_EASE * delta, 1.0))
 	var shown_pitch := lerpf(pitch, minf(pitch, PITCH_SQUEEZED), _tilt)
 	rotation = Vector3(shown_pitch, yaw, 0.0)
 	global_position = global_position.lerp(target.camera_focus(), minf(FOLLOW * delta, 1.0))
 	target.view_yaw = yaw
-	_fade(target, _arm.get_hit_length() < target.camera_distance * FADE_RATIO)
+	_fade(target, _dist < target.camera_distance * FADE_RATIO)
 
 
 ## Walking with the stick left alone: ease behind the player (not when they walk toward the camera).
