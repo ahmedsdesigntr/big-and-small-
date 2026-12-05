@@ -3,6 +3,7 @@ extends Node
 ## Keeps the page cinematics short: the reaction is played, not watched.
 ##   page 2 (library): Lira can't believe the Mages were real; Kaya looks at the walls: is the old man one of them?
 ##     The room's lamps flicker and something whispers: Mavren is listening.
+##   page 3 (courtyard): each was told the other's people killed their ruler; maybe neither was told the truth.
 ## main.gd starts it when the page cinematic ends (pages listed in LINES). Voices: audio/voice/pages.
 
 const VOICE := "res://audio/voice/pages/%s.ogg"
@@ -11,7 +12,11 @@ const SFX := "res://audio/sfx/%s.ogg"
 const LINES := {
 	2: [["R2_LIRA", "Lira", "Büyücüler… yarı dev, yarı peri mi? Bu gerçek olamaz.", "Mages… half giant, half fairy? That can't be real."],
 		["R2_KAYA", "Kaya", "Duvarlardaki o ihtiyar… o da onlardan biri mi?", "The old man in the walls… is he one of them?"]],
+	3: [["R3_KAYA_A", "Kaya", "Dev Kralı… dedem, perilerin onu zehirlediğini söylerdi.", "The Giant King… my grandfather said the fairies poisoned him."],
+		["R3_LIRA", "Lira", "Bize de Kraliçemizi uykusunda bir devin ezdiği söylendi.", "We were told a giant crushed our Queen in her sleep."],
+		["R3_KAYA_B", "Kaya", "Belki… ikimize de gerçek söylenmedi.", "Maybe… neither of us was told the truth."]],
 }
+const HOUSE_ANSWERS := [2]   ## pages where the last line makes the lamps flicker and something whisper
 const WHO_COLOR := {"Kaya": "#ffb873", "Lira": "#8cccff"}
 const GAP := 0.25
 
@@ -51,7 +56,7 @@ func _run() -> void:
 	var lines: Array = LINES[number]
 	await get_tree().create_timer(0.4).timeout
 	for i in lines.size():
-		if i == lines.size() - 1:   # the last line: the house answers
+		if i == lines.size() - 1 and number in HOUSE_ANSWERS:   # the last line: the house answers
 			_flicker(1.6)
 			_sfx("intro_whisper", -14.0)
 		var line: Array = lines[i]

@@ -254,48 +254,49 @@ func _page_2() -> void:
 		return
 
 
-## Betrayal: thunder and falling crowns, whispers of blame, the war, then the shadow laughs.
+## Betrayal: thunder and falling crowns, whispers of blame, the war, then the shadow laughs. Kept tight like page 1.
 func _page_3() -> void:
 	_music_play("dark_melodic", -15.0)
 	_view(0, 1.1, 0.0)
-	_fade_to(0.0, 0.3)
+	_fade_to(0.0, 0.25)
 	_sfx("story_crowns", -2.0)
 	_flash(Color.WHITE, 0.95, 0.35)
-	_shake(0.7, 24.0)
-	_ink_in(_cells[0].ink, 0.9)
-	_view(0, 1.0, 3.0)
-	if await _wait(0.35):
+	_shake(0.6, 24.0)
+	_ink_in(_cells[0].ink, 0.8)
+	_view(0, 1.0, 2.5)
+	if await _wait(0.3):
 		return
-	_flash(Color(0.75, 0.1, 0.05), 0.45, 0.8)
-	_vignette_to(0.8, 1.0)
-	if await _say("S3_A", 0, 0.2):
+	_flash(Color(0.75, 0.1, 0.05), 0.45, 0.7)
+	_vignette_to(0.8, 0.8)
+	var kings := _speak("S3_A", 0)
+	if await _wait(kings + 0.1):
 		return
-	_sfx("intro_whisper", -4.0)
-	_tint(Color(0.8, 0.74, 0.8), 1.0)
-	var blame := _speak("S3_B", 1)   # written where the war is drawn
-	if await _wait(2.95):                     # "…ve savaş başladı"
+	_sfx("intro_whisper", -4.0)               # each race blames the other
+	_tint(Color(0.8, 0.74, 0.8), 0.8)
+	var blame := _speak("S3_B", 1)            # written where the war is drawn
+	if await _wait(2.75):                     # "…ve savaş başladı"
 		return
-	_sfx("intro_war", -2.0)                  # "…and the war began"
-	_flash(Color(0.9, 0.15, 0.05), 0.55, 0.7)
-	_shake(1.0, 26.0)
-	_view(1, 1.0, 0.9)
-	_ink_in(_cells[1].ink, 1.0)
+	_sfx("intro_war", -2.0)
+	_flash(Color(0.9, 0.15, 0.05), 0.55, 0.6)
+	_shake(0.9, 26.0)
+	_view(1, 1.0, 0.7)
+	_ink_in(_cells[1].ink, 0.8)
 	_fx.embers.emitting = true
-	_tint(Color(1.05, 0.85, 0.75), 0.8)
-	if await _wait(blame - 2.95 + 0.4):
+	_tint(Color(1.05, 0.85, 0.75), 0.6)
+	if await _wait(blame - 2.75 + 0.1):
 		return
 	var hunted := _speak("S3_C", 1)
 	_focus(1, Vector2(0.5, 0.5), 1.25, hunted)
-	if await _wait(6.8):                      # "Ve gölge… güldü."
+	if await _wait(6.05):                     # "Ve gölge… güldü."
 		return
 	_fx.embers.emitting = false
-	_sfx("story_laugh", -3.0)                 # "…and the shadow laughed"
-	_view(0, 1.0, 0.8)
-	_focus(0, Vector2(0.64, 0.35), 2.0, 1.6)   # the horned shadow over the kings
-	_tint(Color(0.55, 0.48, 0.55), 1.2)
-	_vignette_to(1.0, 1.0)
-	_shake(1.2, 8.0)
-	if await _wait(hunted - 6.8 + 2.2):
+	_sfx("story_laugh", -3.0)
+	_view(0, 1.0, 0.6)
+	_focus(0, Vector2(0.64, 0.35), 2.0, 1.2)   # the horned shadow over the kings
+	_tint(Color(0.55, 0.48, 0.55), 0.9)
+	_vignette_to(1.0, 0.8)
+	_shake(1.0, 8.0)
+	if await _wait(hunted - 6.05 + 1.0):
 		return
 
 
