@@ -43,6 +43,7 @@ const DAMAGE := {"jab": [0, 1], "jab3": [0, 2], "spark": [0, 1], "punch": [1, 3]
 const LIGHT_BONUS := 1        ## Kaya's punches while Lira's light shield glows on him
 const COMET_DAMAGE := 3       ## Lira thrown into him by Kaya
 const COMET_REACH := 3.5      ## metres from his centre that a thrown Lira hits him
+const COMET_HEIGHT := 20.0    ## anywhere up his body (the Wraith King is about 20 m tall)
 const DAZE_TIME_WEAK_POINT := 3.5   ## page 5 tells where he is weak: he stays dazed longer
 const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
 const STRIKE_REACH_LIRA := 3.2
@@ -130,7 +131,7 @@ func struck(by: Node3D, kind: String) -> void:
 func comet(p: Node3D) -> void:
 	if phase != Phase.FURY or _leaping or not p.launched:
 		return
-	if _flat(p.global_position, global_position) > COMET_REACH or p.global_position.y - _home.y > 8.0:
+	if _flat(p.global_position, global_position) > COMET_REACH or p.global_position.y - _home.y > COMET_HEIGHT:
 		return
 	p.launched = false
 	p.velocity = Vector3(0, 7, 0)   # she bounces off him
