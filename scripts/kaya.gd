@@ -22,6 +22,9 @@ const SHOULDER_FORWARD := 0.8 ## and this far in front of his centre, so she rea
 const BRACE_REACH := 2.6      ## metres from the gate's plane where he can grab it
 const PUNCH_REACH := 4.5      ## Stone Fist (page 5): how close the Demon's centre must be
 const PUNCH_COOLDOWN := 0.6
+const JAB_COOLDOWN := 0.3     ## basic attack (L2, no page power): seconds between jabs
+const COMBO_GAP := 0.8        ## jabs closer than this chain into a combo; the third one hits harder
+const LIGHT_TIME := 8.0       ## seconds Lira's light shield lasts on him (her spark hits him)
 
 var held: Node3D = null
 var rider: Node3D = null      ## Lira on his shoulder
@@ -30,6 +33,10 @@ var bracing: Node3D = null    ## the iron gate he is holding up
 var _slamming := false
 var _marker: MeshInstance3D
 var _held_layers := Vector2i.ZERO
+var combo := 0                ## jabs in the current combo (1..3)
+var _last_jab := -10.0
+var light_time := 0.0         ## seconds of Lira's light shield left
+var _halo: OmniLight3D
 
 
 func _ready() -> void:
@@ -37,6 +44,14 @@ func _ready() -> void:
 	step_length = 2.2
 	_marker = _make_marker()
 	add_child(_marker)
+	# shortcut: a cyan light around him shows the light shield; Murat's effect can replace it
+	_halo = OmniLight3D.new()
+	_halo.light_color = Color(0.55, 0.92, 1.0)
+	_halo.light_energy = 3.0
+	_halo.omni_range = 4.5
+	_halo.position = Vector3.UP * 3.0
+	_halo.visible = false
+	add_child(_halo)
 
 
 func _on_button(button: String) -> void:
@@ -69,6 +84,8 @@ func _on_button(button: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	light_time = maxf(light_time - delta, 0.0)
+	_halo.visible = light_time > 0.0
 	if _slamming and is_on_floor():
 		_slamming = false
 		_pound_now()
@@ -116,6 +133,40 @@ func lift_nearest() -> bool:
 
 
 ## Stone Fist, the giants' magic from page 5: a close punch that hurts the Demon and breaks crystals.
+## Basic attack: jab, jab, heavy jab. Hurts the Demon only while he is dazed (demon.gd struck()).
+func basic_attack() -> void:
+	if held or bracing:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	combo = combo + 1 if now - _last_jab < COMBO_GAP and combo < 3 else 1
+	_last_jab = now
+	_attack_wait = JAB_COOLDOWN if combo < 3 else PUNCH_COOLDOWN
+	play_press()
+	Sound.play("throw", -3.0 if combo == 3 else -9.0)
+	_punch_flash()
+	for b: Node3D in get_tree().get_nodes_in_group("boss"):
+		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
+			b.struck(self, "jab3" if combo == 3 else "jab")
+
+
+## Solidarity: Lira's spark gives him a light shield. It takes one Demon hit for him, and while it
+## glows his punches hit harder (demon.gd).
+func light_up() -> void:
+	if light_time <= 0.0:
+		Sound.play("spirit_out", -4.0)
+	light_time = LIGHT_TIME
+
+
+## A Demon hit: the light shield takes it instead of him (returns true), once.
+func absorb_hit() -> bool:
+	if light_time <= 0.0:
+		return false
+	light_time = 0.0
+	Sound.play("crystal_shield_hit")
+	Input.start_joy_vibration(device, 0.6, 0.6, 0.3)
+	return true
+
+
 func use_ability() -> void:
 	if ability != "punch" or held or bracing:
 		return

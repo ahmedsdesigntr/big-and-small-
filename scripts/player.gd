@@ -102,8 +102,11 @@ func _on_button(button: String) -> void:
 		die()
 	elif button == "equip":
 		toggle_equip()
-	elif button == "attack" and ability != "" and equipped and not frozen and not dead and _attack_wait <= 0.0:
-		use_ability()
+	elif button == "attack" and not frozen and not dead and _attack_wait <= 0.0:
+		if ability != "" and equipped:
+			use_ability()      # the page power: the strong attack
+		else:
+			basic_attack()     # everyone can fight, pages or not
 
 
 ## The exit gesture (nod / fist bump / high five).
@@ -176,6 +179,11 @@ func toggle_equip() -> void:
 
 ## Kaya punches, Lira casts (kaya.gd / lira.gd). `cooldown` seconds until the next use.
 func use_ability() -> void:
+	pass
+
+
+## L2 without a page power: Kaya's three-hit jab combo, Lira's little light spark (kaya.gd / lira.gd).
+func basic_attack() -> void:
 	pass
 
 
