@@ -34,12 +34,14 @@ const SHOULDER_RANGE := 3.0     ## metres from Kaya's centre to climb onto his s
 var spirit: CharacterBody3D
 var flaps_left := FLAPS
 var _spirit_left := 0.0
+var _warned := false            ## the 'time is running out' sound played for this spirit walk
 var _spirit_base_y := 0.0       ## spirit height when it left the body
 var _updraft := 0.0             ## seconds left of riding hot air (shaft.gd refreshes it)
 
 
 func _ready() -> void:
 	super()
+	step_length = 0.6
 	spirit = _make_spirit()
 	add_child(spirit)
 
@@ -93,6 +95,19 @@ func _physics_process(delta: float) -> void:
 		flaps_left = FLAPS
 	if frozen:
 		_move_spirit(delta)
+	_loop_sounds()
+
+
+## Held sounds: wind while gliding, the hot air shaft while it carries her.
+func _loop_sounds() -> void:
+	if is_gliding():
+		Sound.loop_on("glide", "glide_loop", -6.0)
+	else:
+		Sound.loop_off("glide")
+	if _updraft > 0.0:
+		Sound.loop_on("vent", "vent_wind_loop", -6.0)
+	else:
+		Sound.loop_off("vent")
 
 
 ## One wing beat in the air. Returns false when no flaps are left.
@@ -102,6 +117,7 @@ func flap() -> bool:
 	flaps_left -= 1
 	launched = false
 	velocity.y = sqrt(2.0 * GRAVITY * FLAP_HEIGHT)
+	Sound.play("wing_flap")
 	return true
 
 
@@ -126,13 +142,19 @@ func send_spirit() -> void:
 	spirit.visible = true
 	get_tree().call_group("spirit_only", "show")
 	spirit_changed.emit(true)
+	Sound.play("spirit_out")
+	Sound.loop_on("spirit", "spirit_loop", -8.0)
+	_warned = false
 
 
-func recall_spirit() -> void:
+func recall_spirit(quiet := false) -> void:
 	frozen = false
 	spirit.visible = false
 	get_tree().call_group("spirit_only", "hide")
 	spirit_changed.emit(false)
+	Sound.loop_off("spirit")
+	if not quiet:
+		Sound.play("spirit_return")
 
 
 ## Returns true if the body moved.
@@ -147,7 +169,8 @@ func jump_to_spirit() -> bool:
 		carrier.let_go(self)
 	global_position = target
 	velocity = Vector3.ZERO
-	recall_spirit()
+	recall_spirit(true)
+	Sound.play("body_leap")
 	Input.start_joy_vibration(device, 0.3, 0.6, 0.15)
 	return true
 
@@ -167,6 +190,9 @@ func respawn() -> void:
 
 func _move_spirit(delta: float) -> void:
 	_spirit_left -= delta
+	if _spirit_left < 1.2 and not _warned:
+		_warned = true
+		Sound.play("spirit_time_warning")
 	if _spirit_left <= 0.0:
 		recall_spirit()
 		return

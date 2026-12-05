@@ -16,10 +16,17 @@ func push(v: Vector3, _delta: float) -> void:
 	velocity.z = v.z
 
 
+var _flying := false
+
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
+	var fall := -velocity.y
 	move_and_slide()
+	if is_on_floor() and _flying and fall > 4.0:
+		Sound.play("land_crate")   # a thrown crate hits the ground
+	_flying = not is_on_floor()
 	if not is_on_floor():
 		return  # thrown: keeps its speed until it lands
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, STOP * delta)

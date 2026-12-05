@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
+Sound="*res://scripts/sound.gd"
 Settings="*res://scripts/settings.gd"
 
 [display]

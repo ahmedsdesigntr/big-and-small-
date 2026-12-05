@@ -16,5 +16,6 @@ func _physics_process(_delta: float) -> void:
 			now = true
 	if now != pressed:
 		pressed = now
+		Sound.play("plate_press" if now else "plate_release", -4.0)
 		$Pad.position.y = -0.08 if now else 0.0
 		toggled.emit(now)

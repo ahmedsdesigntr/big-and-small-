@@ -1,0 +1,143 @@
+extends Node
+## Autoload "Sound": every sound effect and the music. Files: audio/sfx/*.ogg, audio/music/*.
+##   Sound.play("lever_pull")          one-shot; names with _a/_b/_c variations pick one at random
+##   Sound.loop_on("glide", "glide_loop") / Sound.loop_off("glide")   held sounds (glide, spirit…)
+##   Sound.music("villa")              crossfades to another track (see MUSIC)
+## Effects play on the "SFX" bus, music on "Music"; both feed Master (Settings: volume, mute).
+# shortcut: sounds are not positional (two split-screen cameras would need two listeners).
+
+const SFX_DIR := "res://audio/sfx/"
+const VARIATIONS := {
+	"step_kaya": ["a", "b", "c"], "step_lira": ["a", "b", "c"], "land_crate": ["a", "b", "c"],
+	"jump_kaya": ["a", "b"], "jump_lira": ["a", "b"], "wing_flap": ["a", "b"], "lift": ["a", "b"],
+	"throw": ["a", "b"],
+}
+## Which track plays where. The team can swap files here.
+const MUSIC := {
+	"menu": "res://audio/music/gentle_mysterious.mp3",
+	"villa": "res://audio/music/music_villa.ogg",
+	"tension": "res://audio/music/music_tension.ogg",
+	"boss": "res://audio/music/music_boss.ogg",
+	"ending": "res://audio/music/music_ending.ogg",
+}
+const MUSIC_FADE := 1.2
+const PITCH_JITTER := 0.08     ## random pitch +- for every effect, so repeats sound less alike
+const VOICES := 16             ## effects that can sound at the same time
+
+var played: Array[String] = []   ## names played so far (tests read it)
+var current_music := ""
+var _voices: Array[AudioStreamPlayer] = []
+var _next := 0
+var _loops := {}                 ## key -> AudioStreamPlayer
+var _music_a: AudioStreamPlayer
+var _music_b: AudioStreamPlayer
+var _cache := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS   # menu sounds still play while the game is paused
+	_bus("Music")
+	_bus("SFX")
+	for i in VOICES:
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_voices.append(p)
+	_music_a = _music_player()
+	_music_b = _music_player()
+
+
+func play(name: String, volume_db := 0.0) -> void:
+	var stream := _stream(name)
+	if stream == null:
+		return
+	played.append(name)
+	var p := _voices[_next]
+	_next = (_next + 1) % VOICES
+	p.stream = stream
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0 + randf_range(-PITCH_JITTER, PITCH_JITTER)
+	p.play()
+
+
+func loop_on(key: String, name: String, volume_db := 0.0) -> void:
+	if _loops.has(key):
+		return
+	var stream := _stream(name)
+	if stream == null:
+		return
+	played.append(name)
+	stream = stream.duplicate()
+	stream.loop = true
+	var p := AudioStreamPlayer.new()
+	p.bus = "SFX"
+	p.stream = stream
+	p.volume_db = volume_db
+	add_child(p)
+	p.play()
+	_loops[key] = p
+
+
+func loop_off(key: String) -> void:
+	if _loops.has(key):
+		_loops[key].queue_free()
+		_loops.erase(key)
+
+
+func loops_off() -> void:
+	for key in _loops.keys():
+		loop_off(key)
+
+
+## Crossfade to a track from MUSIC ("" = silence).
+func music(track: String) -> void:
+	if track == current_music:
+		return
+	current_music = track
+	var old := _music_a if _music_a.playing else _music_b
+	var new := _music_b if old == _music_a else _music_a
+	if old.playing:
+		var out := create_tween()
+		out.tween_property(old, "volume_db", -40.0, MUSIC_FADE)
+		out.tween_callback(old.stop)
+	if track == "":
+		return
+	var stream: AudioStream = load(MUSIC[track]).duplicate()
+	stream.loop = track != "ending"
+	new.stream = stream
+	new.volume_db = -40.0
+	new.play()
+	create_tween().tween_property(new, "volume_db", 0.0, MUSIC_FADE)
+
+
+func set_music_volume(v: float) -> void:
+	var bus := AudioServer.get_bus_index("Music")
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(v, 0.0001)))
+
+
+func _stream(name: String) -> AudioStream:
+	var file := name
+	if VARIATIONS.has(name):
+		file = "%s_%s" % [name, VARIATIONS[name].pick_random()]
+	if not _cache.has(file):
+		var path := SFX_DIR + file + ".ogg"
+		_cache[file] = load(path) if ResourceLoader.exists(path) else null
+		if _cache[file] == null:
+			push_warning("Sound: no file " + path)
+	return _cache[file]
+
+
+func _bus(bus_name: String) -> void:
+	if AudioServer.get_bus_index(bus_name) != -1:
+		return
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, bus_name)
+	AudioServer.set_bus_send(i, "Master")
+
+
+func _music_player() -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = "Music"
+	add_child(p)
+	return p

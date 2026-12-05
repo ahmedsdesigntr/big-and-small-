@@ -21,6 +21,7 @@ func smash() -> void:
 	if broken:
 		return
 	broken = true
+	Sound.play("crystal_break")
 	toggled.emit(true)
 	hide()
 	collision_layer = 0
