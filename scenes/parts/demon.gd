@@ -27,11 +27,11 @@ signal hp_changed(hp: int, max_hp: int)
 
 enum Phase { SHIELD, FURY, TOGETHER, DONE }
 
-const SLAM_RADIUS := 3.2      ## metres around the shadow's centre that a slam hits
+const SLAM_RADIUS := 2.6      ## metres around the shadow's centre that a slam hits (Kaya walks out in 0.9 s)
 const HIT_HEIGHT := 1.8       ## a player higher than this above the floor (gliding, thrown) is safe
-const SHIELD_WARN := 1.5      ## seconds of shadow before a shockwave in the shield phase
-const SHIELD_PAUSE := 3.5     ## seconds between shockwaves in the shield phase
-const FURY_WARN := 1.4        ## seconds of shadow before the sword comes down
+const SHIELD_WARN := 2.2      ## seconds of shadow before a shockwave in the shield phase
+const SHIELD_PAUSE := 4.5     ## seconds between shockwaves in the shield phase
+const FURY_WARN := 2.0        ## seconds of shadow before the sword comes down: Kaya (3 m/s) needs ~0.9 s + reaction
 const FURY_PAUSE := 2.0       ## seconds between pulling the sword out and the next stab
 const STAB_DIST := 10.0       ## metres in front of him that the sword strikes the floor
 const STAB_TURN := 0.8        ## radians he turns at most to aim at a player (he stays facing the room)

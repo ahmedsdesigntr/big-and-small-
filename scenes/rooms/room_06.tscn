@@ -490,6 +490,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 1.25, -4.8)
 number = 6
 text = "Mavren'in masasında, Peri Kraliçesi'nin mührüyle kapalı gizli bir parşömen; içinde Peri Kraliçesi'nin ışık asası.
 “İblis'i en kolay peri ışığı yıkar: uzaktan atılan ışık onu her yerden yakar. Kraliçenin asası bu ışığı taşır.”"
+text_en = "On Mavren's desk, a secret scroll sealed with the Fairy Queen's seal; inside, the Fairy Queen's wand of light.
+“Fairy light brings the Demon down most easily: light thrown from afar burns him anywhere. The Queen's wand carries that light.”"
 revealed_by = NodePath("../SealBox")
 
 [node name="DeskLever" parent="." instance=ExtResource("3_lever")]
@@ -501,6 +503,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 15, 0, 4)
 page = NodePath("../Page")
 page_required = false
 message = "Çak bir beşlik! Balo salonunun kapısı açıldı."
+message_en = "High five! The ballroom door is open."
 
 [node name="Candle" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 3, -4.5)

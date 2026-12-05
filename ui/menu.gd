@@ -270,9 +270,25 @@ func _place_sparkles() -> void:
 	_sparkles.emission_rect_extents = size / 2.0
 
 
-# shortcut: plain coloured dots; Person 5 can give them a star texture.
+## Drifting stars: a soft four-point twinkle star (ui/icons/star.png), tinted cyan to gold, drawn
+## additive, slowly turning, swelling in and out as they drift up.
 func _make_sparkles() -> CPUParticles2D:
 	var p := CPUParticles2D.new()
+	p.texture = preload("res://ui/icons/star.png")
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	p.material = add
+	p.angle_min = 0.0
+	p.angle_max = 45.0
+	p.angular_velocity_min = -12.0
+	p.angular_velocity_max = 12.0
+	var twinkle := Curve.new()
+	twinkle.add_point(Vector2(0.0, 0.2))
+	twinkle.add_point(Vector2(0.25, 1.0))
+	twinkle.add_point(Vector2(0.5, 0.55))
+	twinkle.add_point(Vector2(0.75, 1.0))
+	twinkle.add_point(Vector2(1.0, 0.2))
+	p.scale_amount_curve = twinkle
 	p.amount = 60
 	p.lifetime = 9.0
 	p.preprocess = 9.0
@@ -284,8 +300,8 @@ func _make_sparkles() -> CPUParticles2D:
 	p.gravity = Vector2.ZERO
 	p.initial_velocity_min = 6.0
 	p.initial_velocity_max = 22.0
-	p.scale_amount_min = 1.5
-	p.scale_amount_max = 4.0
+	p.scale_amount_min = 0.18   # the star texture is 64 px
+	p.scale_amount_max = 0.6
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(CYAN, 0.0))
 	ramp.add_point(0.3, Color(CYAN, 0.8))

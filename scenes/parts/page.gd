@@ -7,11 +7,17 @@ signal taken
 
 @export var number := 1
 @export_multiline var text := ""
+@export_multiline var text_en := ""   ## the same page in English (menu language); empty = the Turkish text
 @export var revealed_by: NodePath
 
 var is_taken := false
 var _t := 0.0
 @onready var _paper: Sprite3D = $Paper
+
+
+## The page's text in the menu's language.
+func shown_text() -> String:
+	return text_en if Settings.language == "en" and text_en != "" else text
 
 
 func _ready() -> void:
@@ -46,5 +52,5 @@ func try_use(player: Node3D) -> void:
 		player.play_press()
 	hide()
 	set_deferred("monitoring", false)
-	get_tree().call_group("hud", "page_found", number, text)
+	get_tree().call_group("hud", "page_found", number, shown_text())
 	taken.emit()

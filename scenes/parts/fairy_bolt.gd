@@ -115,6 +115,6 @@ func _on_body(body: Node3D) -> void:
 		body.struck(caster, kind)
 	elif body.is_in_group("crystal") and kind == "bolt":
 		body.smash()
-	Sound.play("crystal_shield_hit", -8.0)
+	Sound.play_at("crystal_shield_hit", global_position, -8.0)
 	AttackFx.cast_burst(get_parent(), global_position, -direction, LIGHT, 1.6 if kind == "bolt" else 0.9)
 	queue_free()

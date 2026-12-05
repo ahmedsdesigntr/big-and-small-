@@ -25,7 +25,7 @@ func _physics_process(delta: float) -> void:
 	var fall := -velocity.y
 	move_and_slide()
 	if is_on_floor() and _flying and fall > 4.0:
-		Sound.play("land_crate")   # a thrown crate hits the ground
+		Sound.play_at("land_crate", global_position)   # a thrown crate hits the ground
 	_flying = not is_on_floor()
 	if not is_on_floor():
 		return  # thrown: keeps its speed until it lands

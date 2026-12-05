@@ -1,7 +1,6 @@
 extends Node
 ## Autoload "Settings": language, sound and who plays whom. Saved in user://settings.cfg.
 ## Texts on screen go through Settings.t("key"); add a key to both languages in TEXTS.
-# shortcut: the page texts (old man's lines) are still only in Turkish; Person 5's story file can add English.
 
 signal changed
 
