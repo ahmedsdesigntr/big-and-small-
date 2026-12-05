@@ -26,19 +26,31 @@ func _initialize() -> void:
 	_grab()
 	_check("the fight starts in the shield phase", demon.phase == demon.Phase.SHIELD)
 
-	# A shockwave on someone standing still: they die, but only the phase restarts.
+	# Hearts: a shockwave costs some, standing still long enough costs them all; only the phase restarts.
+	_check("in the fight Kaya and Lira have hearts", kaya.max_hp == demon.KAYA_HP and lira.max_hp == demon.LIRA_HP)
+	var hurt := false
+	for i in 900:
+		await physics_frame
+		if (kaya.hp < kaya.max_hp or lira.hp < lira.max_hp) and not kaya.dead and not lira.dead:
+			hurt = true
+			break
+	_check("a shockwave costs hearts, it doesn't kill at once", hurt)
 	var died := false
-	for i in 600:
+	for i in 4000:
 		await physics_frame
 		if kaya.dead or lira.dead:
 			died = true
 			break
-	_check("a shockwave lands on a player who stands still", died)
+		for p in [kaya, lira]:   # stand still where the next shadow is: no dodging
+			if demon._shadow.visible and not p.dead:
+				p.global_position = Vector3(demon._shadow.global_position.x, 0.2, demon._shadow.global_position.z)
+	_check("out of hearts: the player dies", died)
 	for i in 300:
 		await physics_frame
 		if not kaya.dead and not lira.dead:
 			break
 	_check("after a hit only the phase restarts (same room, both standing)", main.room == room and not kaya.dead and not lira.dead)
+	_check("the hearts fill up again", kaya.hp == kaya.max_hp and lira.hp == lira.max_hp)
 	_check("still the shield phase", demon.phase == demon.Phase.SHIELD)
 
 	for c in ["CrystalFloor", "CrystalHigh", "CrystalBars"]:

@@ -496,6 +496,18 @@ func _make_equip_huds() -> void:
 		hud.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		hud.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		hud.offset_right = -18
+		# the boss fight's hearts (ui/health_hearts.gd): bottom left of the same half, hidden elsewhere
+		var hearts := preload("res://ui/health_hearts.gd").new()
+		hearts.player = hud.player
+		_huds.add_child(hearts)
+		var left := (0.0 if i == 0 else 0.5) if Settings.split_screen else 0.0
+		hearts.anchor_left = left
+		hearts.anchor_right = left
+		var bottom := 0.8 if (Settings.split_screen or i == 0) else 0.74   # above the cards at the bottom
+		hearts.anchor_top = bottom
+		hearts.anchor_bottom = bottom
+		hearts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		hearts.offset_left = 24
 
 
 func _on_boss_hp(hp: int, max_hp: int) -> void:

@@ -15,6 +15,9 @@ var base: Vector3             ## where it pierces the floor
 var top: Vector3              ## the end near his heart
 var held := false
 var _runes: ShaderMaterial
+var _bar_mat: ShaderMaterial
+var _label: Label3D
+var _look: Node3D              ## everything you see of it (shake() moves this, not the body)
 
 
 func _ready() -> void:
@@ -36,7 +39,10 @@ func setup(from: Vector3, to: Vector3) -> void:
 	var shape := CollisionShape3D.new()
 	shape.shape = box
 	add_child(shape)
+	_look = Node3D.new()
+	add_child(_look)
 	_build_look(length)
+	_build_timer()
 	AttackFx.impact(get_parent(), from + Vector3.UP * 0.3, Vector3.UP, Color(0.75, 0.68, 0.58), 4.0, true)
 
 
@@ -50,33 +56,79 @@ func _build_look(length: float) -> void:
 	_runes.shader = preload("res://scenes/parts/fx/crystal.gdshader")
 	_runes.set_shader_parameter("color", Color(1.0, 0.2, 0.12))
 	_runes.set_shader_parameter("base_alpha", 0.8)
-	add_child(_box(Vector3(WIDTH * 0.8, THICK, length), steel, Vector3.ZERO))                  # the flat
+	_look.add_child(_box(Vector3(WIDTH * 0.8, THICK, length), steel, Vector3.ZERO))                  # the flat
 	for x in [-1.0, 1.0]:                                                                       # the edges
-		add_child(_box(Vector3(WIDTH * 0.14, THICK * 0.6, length), edge, Vector3(x * WIDTH * 0.45, 0, 0)))
-	add_child(_box(Vector3(WIDTH * 0.12, 0.04, length * 0.92), _runes, Vector3(0, THICK * 0.5 + 0.02, 0)))   # rune channel
+		_look.add_child(_box(Vector3(WIDTH * 0.14, THICK * 0.6, length), edge, Vector3(x * WIDTH * 0.45, 0, 0)))
+	_look.add_child(_box(Vector3(WIDTH * 0.12, 0.04, length * 0.92), _runes, Vector3(0, THICK * 0.5 + 0.02, 0)))   # rune channel
 	var tip := PrismMesh.new()                                                                  # the point, in the floor
 	tip.size = Vector3(WIDTH * 0.9, 1.6, THICK)
 	var tip_mi := _mesh(tip, edge, Vector3(0, 0, length * 0.5 + 0.6))
 	tip_mi.rotation = Vector3(-PI / 2.0, 0, 0)
-	add_child(tip_mi)
+	_look.add_child(tip_mi)
 	var hilt := -length * 0.5
-	add_child(_box(Vector3(WIDTH * 2.6, 0.45, 0.5), gold, Vector3(0, 0, hilt)))                  # crossguard
+	_look.add_child(_box(Vector3(WIDTH * 2.6, 0.45, 0.5), gold, Vector3(0, 0, hilt)))                  # crossguard
 	var grip := CylinderMesh.new()
 	grip.top_radius = 0.18
 	grip.bottom_radius = 0.2
 	grip.height = 1.4
 	var grip_mi := _mesh(grip, _metal(Color(0.2, 0.1, 0.08), Color(1.0, 0.3, 0.2), 0.1, 0.7), Vector3(0, 0, hilt - 0.95))
 	grip_mi.rotation = Vector3(PI / 2.0, 0, 0)
-	add_child(grip_mi)
+	_look.add_child(grip_mi)
 	var pommel := SphereMesh.new()
 	pommel.radius = 0.3
 	pommel.height = 0.6
-	add_child(_mesh(pommel, gold, Vector3(0, 0, hilt - 1.8)))
+	_look.add_child(_mesh(pommel, gold, Vector3(0, 0, hilt - 1.8)))
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.25, 0.15)
 	glow.omni_range = length * 0.6
 	glow.light_energy = 1.0
-	add_child(glow)
+	_look.add_child(glow)
+
+
+## The bar and the word over the sword: how long until he pulls it out (1 -> 0), and whether Kaya holds it.
+func show_timer(left: float, holding: bool) -> void:
+	if _bar_mat == null:
+		return
+	_bar_mat.set_shader_parameter("fill", left)
+	_bar_mat.set_shader_parameter("fill_color", Color(0.45, 0.9, 1.0) if holding else Color(1.0, 0.3, 0.2))
+	_label.text = String(Settings.t("sword_pull" if holding else "sword_hold"))
+	_label.modulate = Color(0.75, 0.95, 1.0) if holding else Color(1.0, 0.85, 0.5)
+
+
+## The King tugs: the blade jolts and settles.
+func shake() -> void:
+	if _look == null:
+		return
+	var t := create_tween()
+	for k in 4:
+		t.tween_property(_look, "position", Vector3(randf_range(-0.12, 0.12), randf_range(0.0, 0.18), randf_range(-0.12, 0.12)), 0.04)
+	t.tween_property(_look, "position", Vector3.ZERO, 0.08)
+
+
+## Over the sword's foot, above Kaya's head: the bar and "Circle: HOLD!".
+func _build_timer() -> void:
+	var holder := Node3D.new()
+	holder.top_level = true
+	add_child(holder)
+	holder.global_position = base + Vector3.UP * 6.4
+	_bar_mat = ShaderMaterial.new()
+	_bar_mat.shader = preload("res://scenes/parts/fx/grip_bar.gdshader")
+	var quad := QuadMesh.new()
+	quad.size = Vector2(3.0, 0.32)
+	var bar := MeshInstance3D.new()
+	bar.mesh = quad
+	bar.material_override = _bar_mat
+	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(bar)
+	_label = Label3D.new()
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.font_size = 48
+	_label.outline_size = 16
+	_label.pixel_size = 0.005
+	_label.position = Vector3.UP * 0.55
+	holder.add_child(_label)
+	show_timer(1.0, false)
 
 
 func _process(_delta: float) -> void:
