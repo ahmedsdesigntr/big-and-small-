@@ -82,6 +82,27 @@ func _initialize() -> void:
 	demon.struck(lira, "bolt")
 	_check("with the sword out, even the Light Spell bounces off", demon.hp == full - 8)
 
+	# R3 locks on: the camera turns to the King, Lira's light flies to his open heart
+	_stand_back()
+	_check("a stab sticks for the lock-on check", await _until_stuck())
+	lira.global_position = demon._home + Vector3(10, 0.2, 14)
+	lira.rotation.y = 0.0   # facing away from him
+	lira._on_button("lock")
+	await _frames(60)
+	var rig = main.find_child("LiraCamera", true, false)
+	var view: Vector3 = -rig.camera.global_basis.z
+	var to_him: Vector3 = (demon.lock_point() - rig.camera.global_position).normalized()
+	_check("locked on: Lira's camera looks at the King (%.2f)" % view.dot(to_him), lira.lock_on and view.dot(to_him) > 0.9)
+	lira._attack_wait = 0.0
+	lira.basic_attack()
+	await _frames(2)
+	var bolts: Array = main.room.find_children("*", "Area3D", true, false).filter(func(n): return n.get_script() == load("res://scenes/parts/fairy_bolt.gd"))
+	var aim: Vector3 = (demon.lock_point() - lira.global_position).normalized()
+	_check("locked on: her light flies at the heart, up too", bolts.size() > 0 and bolts[-1].direction.dot(aim) > 0.95 and bolts[-1].direction.y > 0.1)
+	lira._on_button("lock")
+	_check("R3 again: unlocked", not lira.lock_on)
+	await _frames(60)
+
 	# the blade coming down hurts whoever stands under it; the stuck sword shows its bar; ripping it out throws Kaya back
 	lira.set_health(demon.LIRA_HP)
 	var spot: Vector3 = demon._home + demon._fwd * demon.STAB_DIST

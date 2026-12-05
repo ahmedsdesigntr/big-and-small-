@@ -508,6 +508,16 @@ func _make_equip_huds() -> void:
 		hearts.anchor_bottom = bottom
 		hearts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		hearts.offset_left = 24
+		# the boss fight's button prompts (ui/boss_prompts.gd): left of the same half, just above the hearts
+		var prompts := preload("res://ui/boss_prompts.gd").new()
+		prompts.player = hud.player
+		_huds.add_child(prompts)
+		prompts.anchor_left = left
+		prompts.anchor_right = left
+		prompts.anchor_top = bottom - 0.06
+		prompts.anchor_bottom = bottom - 0.06
+		prompts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		prompts.offset_left = 24
 
 
 func _on_boss_hp(hp: int, max_hp: int) -> void:

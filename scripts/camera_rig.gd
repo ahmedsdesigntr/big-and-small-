@@ -8,6 +8,8 @@ extends Node3D
 ## When a wall squeezes it close, the camera rises and looks down over the player instead of sitting
 ## on their back; if it still ends up very close, the player's own model turns see-through.
 ## With the stick left alone for a moment while walking, it eases back behind the player.
+## Locked on (R3 in the boss fight, player.gd lock_on): it turns to look past the player at the Demon's
+## chest or open heart, up or down as needed.
 ## Looking up: the camera stays at its height and only the lens tilts up (ORBIT_UP_MAX), so little Lira
 ## can look up at levers and Kaya instead of the camera hitting the floor and tipping down.
 ## No flicker at corners and furniture edges:
@@ -31,6 +33,8 @@ const DEADZONE := 0.2
 const WALL_MASK := 5                 ## layers 1 + 3: walls, ceilings, iron, furniture pull the camera in
 const CAMERA_RADIUS := 0.35          ## the camera's own size against walls, so the view never clips
                                      ## (smaller for Lira: it starts at her focus, half a metre up)
+const LOCK_TURN := 6.0               ## how quickly a locked-on camera swings to the Demon
+const LOCK_LOOK_DOWN := 0.12         ## radians: a little below his chest, so the floor and the player show too
 const RECENTER_AFTER := 1.6          ## seconds of no stick before it eases behind a walking player
 const RECENTER_SPEED := 1.4          ## radians per second
 const FADE_RATIO := 0.3              ## closer than this share of its distance: the player turns see-through
@@ -82,7 +86,10 @@ func _process(delta: float) -> void:
 	yaw -= stick.x * TURN_SPEED * delta
 	pitch = clampf(pitch - stick.y * TURN_SPEED * delta, PITCH_MIN, PITCH_MAX)
 	_idle = 0.0 if stick != Vector2.ZERO else _idle + delta
-	_recenter(delta)
+	if _locked():
+		_follow_lock(delta)
+	else:
+		_recenter(delta)
 	global_position = global_position.lerp(target.camera_focus(), minf(FOLLOW * delta, 1.0))
 
 	var full := float(target.camera_distance)
@@ -116,6 +123,24 @@ func _free(at_pitch: float, length: float) -> float:
 	q.exclude = _skip
 	var hit := get_world_3d().direct_space_state.cast_motion(q)
 	return length * hit[0]
+
+
+func _locked() -> bool:
+	return target.get("lock_on") == true and target.lock_target_node() != null
+
+
+## Turns toward the Demon: yaw so he is straight ahead, pitch so his chest (or heart) is in the middle.
+func _follow_lock(delta: float) -> void:
+	var from: Vector3 = target.camera_focus()
+	var to: Vector3 = target.lock_point() - from
+	var flat := Vector2(to.x, to.z).length()
+	if flat < 0.5:
+		return
+	var want_yaw := atan2(-to.x, -to.z)
+	var want_pitch := clampf(atan2(to.y, flat) - LOCK_LOOK_DOWN, PITCH_MIN, PITCH_MAX)
+	var k := minf(LOCK_TURN * delta, 1.0)
+	yaw = lerp_angle(yaw, want_yaw, k)
+	pitch = lerpf(pitch, want_pitch, k)
 
 
 ## Walking with the stick left alone: ease behind the player (not when they walk toward the camera).
