@@ -515,6 +515,8 @@ func _on_footstep(side: String) -> void:
 		return
 	var foot: Node3D = _feet.get(side)
 	Sound.play("step_" + voice(), -4.0)
+	if Sound.surface != "":   # stone, grass or marble underfoot (scripts/polish.gd SURFACES)
+		Sound.play("surf_" + Sound.surface, -3.0)
 	_giant_step(clampf(pace / speed, 0.35, 1.4) * (0.45 if crouching() else 1.0), foot.global_position if foot else Vector3.INF)
 
 
