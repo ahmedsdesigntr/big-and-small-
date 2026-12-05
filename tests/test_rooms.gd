@@ -73,6 +73,20 @@ func _room_1(r: Node3D) -> void:
 
 
 func _room_2(r: Node3D) -> void:
+	var guide2: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var lira2 = r.get_node("Lira")
+	var start2: Vector3 = lira2.global_position
+	lira2.global_position = Vector3(-3, 7.2, -6.3)   # on the balcony by the books
+	await _frames(5)
+	var t := root.get_node("Settings")
+	_check("2: at the books Lira is told to use her spirit's sight first", guide2._prompts[lira2]._label.text.ends_with(String(t.t("g_spirit_sight"))))
+	lira2.spirit_changed.emit(true)
+	lira2.spirit_changed.emit(false)
+	await _frames(3)
+	_check("2: after looking, 'pull the book with the rune'", guide2._prompts[lira2]._label.text.ends_with(String(t.t("g_pull_book"))))
+	_check("2: a gold ring waited on the balcony until she got there", guide2._spots.size() == 1 and guide2._spots[0][2])
+	lira2.global_position = start2
+	await _frames(3)
 	var lira = r.get_node("Lira")
 	var kaya_start: Vector3 = r.get_node("Kaya").global_position
 	_check("2: Lira starts on Kaya's side of the partition, away from him", lira.global_position.x < 6.0 			and Vector2(lira.global_position.x - kaya_start.x, lira.global_position.z - kaya_start.z).length() > 4.0)

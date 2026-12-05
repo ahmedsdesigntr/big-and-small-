@@ -15,6 +15,10 @@ const NEAR_KAYA := 5.5              ## metres from Kaya to a part for its prompt
 const NEAR_LIRA := 3.5
 ## room index -> heavy plates that need something put on them
 const TARGETS := {0: ["WardrobePlate"], 3: ["HeavyPlate"]}
+## room index -> places a player has to reach (a gold ring until they have stood there once)
+const SPOTS := {1: {"node": "Build/Balcony", "who": "Lira"}}
+## rooms where Kaya has to lift and throw Lira (his prompt next to her)
+const LIFT_LIRA := [1, 6]
 const GLYPH := {"jump": "cross", "action": "circle", "use": "square", "gesture": "triangle",
 		"back": "r1", "attack": "l2", "lock": "r3", "move": "stick"}
 
@@ -23,6 +27,8 @@ var _entries := []                  ## {node, who, button, text, active: Callabl
 var _prompts := {}                  ## player -> Prompt
 var _markers := {}                  ## plate -> Marker
 var _doors := {}                    ## door / gate -> was open last frame
+var _spots := []                    ## [marker, who, reached?]
+var _spirit_used := false           ## Lira has used her spirit (and its sight) in this room
 
 
 func _ready() -> void:
@@ -39,8 +45,13 @@ func _scan() -> void:
 		var path := _script_path(n)
 		match path.get_file():
 			"lever.gd":
-				var who: String = n.who if n.who != "any" else "any"
-				_add(n, who, "use", "g_pull", func() -> bool: return not n.pulled)
+				if String(n.scene_file_path).ends_with("book_lever.tscn"):
+					# a book on the library's shelf: first look with the spirit's sight (the right one has a rune)
+					_add(n, "Lira", func() -> String: return "use" if _spirit_used else "action",
+							func() -> String: return "g_pull_book" if _spirit_used else "g_spirit_sight",
+							func() -> bool: return not n.pulled)
+				else:
+					_add(n, n.who, "use", "g_pull", func() -> bool: return not n.pulled)
 			"page.gd":
 				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.visible)
 			"pushable.gd":
@@ -61,6 +72,23 @@ func _scan() -> void:
 				_add(n, "Lira", "jump", "g_glide", func() -> bool: return not n.blocked)
 			"door.gd":
 				_doors[n] = n.is_open
+	if room_index in LIFT_LIRA:
+		var lira := _room.get_node_or_null("Lira")
+		if lira:
+			_add(lira, "Kaya", "use", "g_lift_lira", func() -> bool: return not lira.carrier and not lira.frozen and lira.is_on_floor())
+	if SPOTS.has(room_index):
+		var spot := _room.get_node_or_null(SPOTS[room_index].node) as Node3D
+		if spot:
+			var m := Marker.new()
+			m.arrow_height = 1.3   # up on a balcony: a low arrow, clear of the cameras below
+			add_child(m)
+			m.global_position = _top(spot) - Vector3.UP * 0.45
+			_spots.append([m, SPOTS[room_index].who, false])
+	for p in get_tree().get_nodes_in_group("player"):
+		if p.has_signal("spirit_changed"):
+			p.spirit_changed.connect(func(out: bool) -> void:
+				if out:
+					_spirit_used = true)
 	for name in TARGETS.get(room_index, []):
 		var plate := _room.get_node_or_null(name)
 		if plate:
@@ -87,8 +115,21 @@ func _process(_delta: float) -> void:
 		if open and not _doors[door]:
 			_beam(door)
 		_doors[door] = open
+	for sp in _spots:
+		if sp[2]:
+			continue
+		for p in get_tree().get_nodes_in_group("player"):
+			if p.name == sp[1] and absf(p.global_position.y - sp[0].global_position.y) < 1.5 					and Vector2(p.global_position.x - sp[0].global_position.x, p.global_position.z - sp[0].global_position.z).length() < 9.0:
+				sp[2] = true
+				sp[0].visible = false
 	for p in _prompts:
 		if not is_instance_valid(p):
+			continue
+		var pr0: Prompt = _prompts[p]
+		var held = p.get("held")
+		if held != null and is_instance_valid(held) and not p.dead:
+			# carrying something: throw it, or put it down
+			pr0.show_prompt(held, held.global_position + Vector3.UP * 2.2, "circle", _key_text(p, "action"), String(Settings.t("g_throw")))
 			continue
 		var best = null
 		var best_d := INF
@@ -105,7 +146,8 @@ func _process(_delta: float) -> void:
 			var at := _top(best.node)
 			# no higher than this player's camera shows (Lira's camera is close and low)
 			at.y = minf(at.y, p.global_position.y + (6.5 if p.can_push_heavy else 1.2))
-			pr.show_prompt(best.node, at, String(GLYPH.get(best.button, "")), _key_text(p, best.button), String(Settings.t(best.text)))
+			var button := _val(best.button)
+			pr.show_prompt(best.node, at, String(GLYPH.get(button, "")), _key_text(p, button), String(Settings.t(_val(best.text))))
 
 
 ## Distance from the player to this entry's part if the player can act on it now, else INF.
@@ -125,8 +167,13 @@ func _reach(p: Node3D, e: Dictionary) -> float:
 	return flat
 
 
-func _add(node: Node, who: String, button: String, text: String, active: Callable) -> void:
+## button and text: a String, or a Callable that gives one (when it depends on what happened).
+func _add(node: Node, who: String, button: Variant, text: Variant, active: Callable) -> void:
 	_entries.append({"node": node, "who": who, "button": button, "text": text, "active": active})
+
+
+func _val(v: Variant) -> String:
+	return String(v.call()) if v is Callable else String(v)
 
 
 ## The top middle of the part's visible meshes, a little above it: where its prompt floats.
@@ -202,6 +249,7 @@ class Prompt extends Node3D:
 	var _glyph: Sprite3D
 	var _label: Label3D
 	var _for: Node
+	var _text := ""
 	var _shown := false
 
 	func _ready() -> void:
@@ -232,8 +280,9 @@ class Prompt extends Node3D:
 
 	func show_prompt(node: Node, at: Vector3, glyph: String, key: String, text: String) -> void:
 		global_position = at + Vector3.UP * 0.12 * sin(Time.get_ticks_msec() * 0.004)
-		if node == _for and _shown:
+		if node == _for and _shown and text == _text:
 			return
+		_text = text
 		_for = node
 		_shown = true
 		visible = true
@@ -259,6 +308,7 @@ class Prompt extends Node3D:
 ## Where something has to go: a gold ring turning on the floor, an arrow bobbing over it, a warm light.
 class Marker extends Node3D:
 	const GOLD := Color(1.0, 0.8, 0.35)
+	var arrow_height := 3.2
 	var _ring: MeshInstance3D
 	var _arrow: MeshInstance3D
 	var _mat: ShaderMaterial
@@ -298,7 +348,7 @@ class Marker extends Node3D:
 	func _process(delta: float) -> void:
 		_ring.rotate_y(delta * 0.6)
 		var t := Time.get_ticks_msec() * 0.004
-		_arrow.position = Vector3(0, 3.2 + 0.35 * absf(sin(t)), 0)
+		_arrow.position = Vector3(0, arrow_height + 0.35 * absf(sin(t)), 0)
 		_arrow.rotate_y(delta * 1.5)
 		_mat.set_shader_parameter("alpha", 0.65 + 0.3 * sin(t * 0.8))
 
