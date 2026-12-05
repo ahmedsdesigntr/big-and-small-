@@ -530,18 +530,23 @@ cull_mask = 1048573
 
 [node name="FloorTileA" parent="." instance=ExtResource("p_plate_heavy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 0.3)
+runes = false
 
 [node name="FloorTileB" parent="." instance=ExtResource("p_plate_heavy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 0.3)
+runes = false
 
 [node name="FloorTileC" parent="." instance=ExtResource("p_plate_heavy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 0.3)
+runes = false
 
 [node name="FloorTileD" parent="." instance=ExtResource("p_plate_heavy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 3.3)
+runes = false
 
 [node name="FloorTileE" parent="." instance=ExtResource("p_plate_heavy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 3.3)
+runes = false
 
 [node name="TileRuneB" parent="." instance=ExtResource("2_rune")]
 transform = Transform3D(3.6, 0, 0, 0, 1, 0, 0, 0, 3.6, -4, 0.25, 0.3)

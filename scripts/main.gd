@@ -714,6 +714,7 @@ func _keep_clear() -> void:
 		for c in _huds.get_children():
 			if c.get_script() == EQUIP_HUD:
 				c.visible = not reading
+	_card.modulate.a = 0.0 if parchment._dim.color.a > 0.05 else 1.0   # the big parchment's own text is below it
 	if _boss_bar.visible:
 		_boss_bar.modulate.a = move_toward(_boss_bar.modulate.a, 0.12 if parchment._busy else 1.0, 0.08)
 

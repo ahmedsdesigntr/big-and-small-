@@ -106,8 +106,8 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 
 ### İblis'le dövüş (20 m'lik Hayalet Kral, 3 evre)
 
-1. **Kalkan:** Dört kristal kalkanı besler (her biri kalkana renkli bir enerji ışınıyla bağlı). İki amber **dev kristalini** yalnız Kaya kırar (R1 yere vur ya da yumruk), iki mavi **peri kristalini** yalnız Lira kırar (□ ya da ışığı). Yanlış kişi vurursa kristal seker. Gölgelerden kaçın; bütün saldırılar kalkana çarpar.
-2. **Öfke (10 can):** Kral yerinde durur ve kılıcını önündeki zemine saplar (önce gölge çıkar).
+1. **Kalkan:** Dört kristal kalkanı besler (her biri kalkana renkli bir enerji ışınıyla bağlı). İki amber **dev kristalini** yalnız Kaya kırar (R1 yere vur ya da yumruk), iki mavi **peri kristalini** yalnız Lira kırar (□ ya da ışığı). Yanlış kişi vurursa kristal seker. Kral ateş püskürür: aynı anda 3 mor ateş topu (biri Kaya'ya, biri Lira'ya, biri aralarına); yerdeki halkalar nereye düşeceğini gösterir. Düştüğü yerde 4,5 sn yanan bir alan kalır: içinde duran saniyede 1 kalp kaybeder ve yarı hızla yürür (Lira üstünden süzülürse yanmaz). Bütün saldırılar kalkana çarpar.
+2. **Öfke (10 can):** Kral sırayla ateş püskürür ve ultisini yapar: kılıcını başının üstüne kaldırır, kılıç kırmızı yanar, oyuncuların olduğu yerde kırmızı bir rün dairesi 2,4 sn dolar, sonra kılıcı dairenin içine savurur ve zemine saplar.
    Kılıç zemine takılır: yerden **göğsündeki parlayan kalbe** uzanan bir yokuş olur.
    - **Kaya**, kılıcın dibine gidip **Daire** ile tutar. Kimse tutmazsa Kral 2,5 saniyede kılıcı çeker; Kaya tutarsa 8 saniye (gizli parşömen 5 ile 11) takılı kalır.
    - **Lira** kılıcın üstünden koşup kalbe **L2** ile vurur. Gizli parşömenin silahı kuşanılıysa L2 onu kullanır.
@@ -131,7 +131,7 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 
 **Kral'ın kalbi:** Ekranın tepesinde Kral'ın kristal kalbi: kalkan varken mor halkalı, her vuruşta yeni bir çatlak açılır ve parça kopar, can bitince kalp parçalanır. Altında adı ve can işaretleri.
 
-**Kalpler:** Savaşta Kaya'nın 6, Lira'nın 4 kalbi var (her oyuncunun ekranının sol altında). Şok dalgası ve kılıcın indiği yer 2, bıçağın altında kalmak 3 kalp götürür; vurulan geri fırlar ve bir an yanıp söner. Kalpler bitince o aşama baştan başlar, kalpler dolar.
+**Kalpler:** Savaşta Kaya'nın 6, Lira'nın 4 kalbi var (her oyuncunun ekranının sol altında). Ateş alanı saniyede 1 (geri fırlatmaz), ultinin dairesi 3, bıçağın altında kalmak 3 kalp götürür; vurulan geri fırlar ve bir an yanıp söner. Kalpler bitince o aşama baştan başlar, kalpler dolar.
 
 **Kılıç:** Saplanan kılıcın üstünde bir çubuk Kral'ın onu ne zaman çekeceğini gösterir ("Daire: TUT!"). Kaya tutarken Kral kılıcı çekiştirir; süre dolunca söküp alır, Kaya geri fırlar, bıçaktaki Lira havaya fırlar.
 

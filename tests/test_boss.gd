@@ -26,7 +26,7 @@ func _initialize() -> void:
 	_grab()
 	_check("the fight starts in the shield phase", demon.phase == demon.Phase.SHIELD)
 
-	# Hearts: a shockwave costs some, standing still long enough costs them all; only the phase restarts.
+	# Hearts: his breath fire costs some, standing in it long enough costs them all; only the phase restarts.
 	_check("in the fight Kaya and Lira have hearts", kaya.max_hp == demon.KAYA_HP and lira.max_hp == demon.LIRA_HP)
 	var hurt := false
 	for i in 900:
@@ -34,16 +34,20 @@ func _initialize() -> void:
 		if (kaya.hp < kaya.max_hp or lira.hp < lira.max_hp) and not kaya.dead and not lira.dead:
 			hurt = true
 			break
-	_check("a shockwave costs hearts, it doesn't kill at once", hurt)
+	_check("his breath fire costs hearts, it doesn't kill at once", hurt)
+	_check("three gobs of breath at once", demon.breath_spots.size() == 3)
+	_check("standing in the fire slows them", kaya.slowed_left > 0.0 or lira.slowed_left > 0.0)
 	var died := false
 	for i in 4000:
 		await physics_frame
 		if kaya.dead or lira.dead:
 			died = true
 			break
-		for p in [kaya, lira]:   # stand still where the next shadow is: no dodging
-			if demon._shadow.visible and not p.dead:
-				p.global_position = Vector3(demon._shadow.global_position.x, 0.2, demon._shadow.global_position.z)
+		for i2 in 2:   # stand still in the fire: no dodging
+			var p = [kaya, lira][i2]
+			if demon.breath_spots.size() > i2 and not p.dead:
+				var b: Vector3 = demon.breath_spots[i2]
+				p.global_position = Vector3(b.x, 0.2, b.z)
 	_check("out of hearts: the player dies", died)
 	for i in 300:
 		await physics_frame
@@ -58,7 +62,7 @@ func _initialize() -> void:
 	await _frames(5)
 	_check("four broken crystals start the fury phase", demon.phase == demon.Phase.FURY)
 
-	# Fury: dodge every shadow; when his sword sticks, Kaya holds it down (Circle) and Lira, at the top
+	# Fury: dodge every breath pool and the sword's circle; when his sword sticks, Kaya holds it down (Circle) and Lira, at the top
 	# of the blade, hits his heart with her spark (L2) until he pulls it out.
 	for round in 6:
 		if demon.phase != demon.Phase.FURY:
@@ -129,17 +133,29 @@ func _grab() -> void:
 	lira = main.room.get_node("Lira")
 
 
-## Step out of a shadow before the slam lands (what a player does with the stick).
+## Step out of the breath's rings and the sword's circle before they land (what a player does with the stick).
 func _dodge() -> void:
-	if not demon._shadow.visible:
-		return
-	var s: Vector3 = demon._shadow.global_position
+	var danger: Array = []
+	for b in demon.breath_spots:
+		danger.append([Vector2(b.x, b.z), 2.4 + 1.5])
+	if demon._shadow.visible:
+		var s: Vector3 = demon._shadow.global_position
+		danger.append([Vector2(s.x, s.z), demon.ULT_RADIUS + 1.5])
 	for p in [kaya, lira]:
-		var flat: Vector2 = Vector2(p.global_position.x - s.x, p.global_position.z - s.z)
-		if flat.length() < demon.SLAM_RADIUS + 1.5:
-			var away: Vector2 = flat.normalized() if flat.length() > 0.1 else Vector2(1, 0)
-			var spot: Vector2 = Vector2(s.x, s.z) + away * (demon.SLAM_RADIUS + 3.0)
-			p.global_position = Vector3(clampf(spot.x, -12, 12), 0.2, clampf(spot.y, -8, 8))
+		if _clear(Vector2(p.global_position.x, p.global_position.z), danger):
+			continue
+		for x in range(-12, 13, 3):
+			for z in range(-8, 9, 4):
+				if _clear(Vector2(x, z), danger):
+					p.global_position = Vector3(x, 0.2, z)
+					return
+
+
+func _clear(at: Vector2, danger: Array) -> bool:
+	for d in danger:
+		if at.distance_to(d[0]) < d[1]:
+			return false
+	return true
 
 
 func _frames(n: int) -> void:

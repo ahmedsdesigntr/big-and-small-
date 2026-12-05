@@ -16,7 +16,7 @@ const TARGETS := {0: ["WardrobePlate"], 3: ["HeavyPlate"]}
 ## "after": a lever that must be pulled before the ring shows
 const SPOTS := {
 	1: [{"node": "Build/Balcony", "who": "Lira"}],
-	2: [{"node": "Build/WindowLedge", "who": "Lira"}, {"node": "Build/Landing", "who": "Kaya", "after": "Lever"}],
+	2: [{"node": "Build/WindowLedge", "who": "Lira"}, {"node": "Build/Landing", "who": "Kaya", "after": "LedgePlate"}],
 	6: [{"node": "Build/HighLedge", "who": "Lira"}],
 }
 ## rooms where Kaya has to lift and throw Lira (his prompt next to her)
@@ -43,6 +43,8 @@ func _ready() -> void:
 
 
 func _scan() -> void:
+	if not is_inside_tree():
+		return   # the room was replaced in the same frame
 	var game := get_tree().get_first_node_in_group("hud")
 	var room_index: int = int(game.get("room_index")) if game and game.get("room_index") != null else -1
 	for n in _room.find_children("*", "", true, false):
@@ -72,6 +74,12 @@ func _scan() -> void:
 					_add(n, n.who, "use", "g_pull_high", func() -> bool: return not n.pulled)
 				else:
 					_add(n, n.who, "use", "g_pull", func() -> bool: return not n.pulled)
+			"plate.gd":
+				if not n.heavy:
+					# a light plate held down by Lira (room 3: the bridge stays down only while she stands on it)
+					var kaya_p := _room.get_node_or_null("Kaya")
+					_add(n, "Lira", "move", func() -> String: return "g_stay_plate" if n.pressed else "g_stand_plate",
+							func() -> bool: return kaya_p == null or kaya_p.global_position.y < n.global_position.y - 3.5)
 			"page.gd":
 				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.visible)
 			"pushable.gd":
@@ -172,7 +180,7 @@ func _process(_delta: float) -> void:
 	for sp in _spots:
 		if sp[2]:
 			continue
-		var waiting: bool = sp[3] != null and is_instance_valid(sp[3]) and not sp[3].pulled
+		var waiting: bool = sp[3] != null and is_instance_valid(sp[3]) and not _on(sp[3])
 		var done: bool = sp.size() > 4 and is_instance_valid(sp[4]) and sp[4].pulled
 		if done:
 			sp[2] = true
@@ -329,6 +337,11 @@ func _targets_done() -> bool:
 
 
 ## The keyboard key for this button when the player has no controller ("" on a pad: the glyph shows).
+## A lever pulled, or a plate held down right now.
+func _on(n: Node) -> bool:
+	return bool(n.get("pulled")) if n.get("pulled") != null else bool(n.get("pressed"))
+
+
 func _key_text(p: Node, button: String) -> String:
 	if p.device in Input.get_connected_joypads() or p.device >= p.KEYS.size():
 		return ""

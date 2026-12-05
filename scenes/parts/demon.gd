@@ -1,10 +1,12 @@
 extends AnimatableBody3D
 ## The Demon, the final boss (room 7), a 10 m Wraith King (two Kayas). Three phases:
-##   SHIELD:   three crystals feed his shield (shield.gd). Meanwhile he sends shockwaves at the
-##             players from where he stands: a shadow grows on the floor, the slam lands after
-##             SHIELD_WARN seconds.
-##   FURY:     the shield is down. He stays where he is and drives his sword into the floor toward a
-##             player (the shadow warns FURY_WARN seconds before). The sword sticks: a blade from the
+##   SHIELD:   three crystals feed his shield (shield.gd). Meanwhile he breathes fire at the players
+##             (_breath): three gobs of violet spirit fire land at once, one at each player and one
+##             between them; each leaves a burning pool (fx/demon_breath.gd) that costs a heart a second
+##             and halves the speed of whoever stands in it.
+##   FURY:     the shield is down. Breath and his ultimate take turns (_swing_down): he heaves the
+##             sword up, a red rune circle fills in on the floor at the players for ULT_WARN seconds,
+##             then he swings it down into the circle (ULT_DAMAGE). The sword sticks: a blade from the
 ##             floor up to his heart, which glows (demon_sword.gd; `dazed` is true while it is stuck).
 ##             If nobody holds it he pulls it out after FREE_TIME; Kaya holds it down at the bottom
 ##             with Circle (up to HELD_TIME, longer with scroll 5's weak point). Lira runs up the blade and
@@ -17,14 +19,15 @@ extends AnimatableBody3D
 ##   TOGETHER: at 0 he kneels, his heart low and open. Lira climbs onto Kaya's shoulder (Triangle) and
 ##             both press Triangle in front of the heart within STRIKE_WINDOW: the final strike.
 ## Hearts: in the fight Kaya has KAYA_HP and Lira LIRA_HP (player.gd hurt(): a hit throws them back and
-## they blink a moment). A shockwave or the sword's landing costs SLAM_DAMAGE, the blade coming down on
-## someone BLADE_DAMAGE. At 0 hearts the player dies and only the current phase starts over (main.gd calls
+## they blink a moment). The breath fire burns a heart a second (player.gd burn(): no throw back), the
+## swung sword ULT_DAMAGE in its circle, the blade coming down on someone BLADE_DAMAGE. At 0 hearts the player dies and only the current phase starts over (main.gd calls
 ## restart_phase()); the hearts fill up again at every phase start.
 ## The stuck sword: a bar above it shows how long until he pulls it out ("Circle: HOLD"); while Kaya holds
 ## it the King tugs at it every TUG_EVERY seconds (it shakes, the pad rumbles); when he rips it out Kaya is
 ## thrown back and Lira, if she is on the blade, is flung up.
 ## The model is the Wraith King (scenes/parts/wraith_king.glb). Its animations: channel (idle, he feeds
-## the shield), attack (shockwave), stab (the sword into the floor).
+## the shield), attack (the overhead swing of the ultimate), stab. No breath clip: BreathPose throws the
+## head back and opens the jaw.
 
 const SWORD_SCALE := 0.45     ## his sword is shrunk to this size (bone "sword_JNT")
 
@@ -35,16 +38,12 @@ enum Phase { SHIELD, FURY, TOGETHER, DONE }
 
 const KAYA_HP := 6
 const LIRA_HP := 4
-const SLAM_DAMAGE := 2
 const BLADE_DAMAGE := 3
 const BLADE_REACH := 1.6      ## metres beside the blade's line that the falling blade hits
 const TUG_EVERY := 1.4        ## seconds between the King's tugs at a held sword
-const SLAM_RADIUS := 2.6      ## metres around the shadow's centre that a slam hits (Kaya walks out in 0.9 s)
 const HIT_HEIGHT := 1.8       ## a player higher than this above the floor (gliding, thrown) is safe
-const SHIELD_WARN := 2.2      ## seconds of shadow before a shockwave in the shield phase
-const SHIELD_PAUSE := 4.5     ## seconds between shockwaves in the shield phase
-const FURY_WARN := 2.0        ## seconds of shadow before the sword comes down: Kaya (3 m/s) needs ~0.9 s + reaction
-const FURY_PAUSE := 2.0       ## seconds between pulling the sword out and the next stab
+const SHIELD_PAUSE := 4.5     ## seconds between breaths in the shield phase
+const FURY_PAUSE := 2.0       ## seconds between two attacks in the fury phase
 const STAB_DIST := 10.0       ## metres in front of him that the sword strikes the floor
 const STAB_TURN := 0.8        ## radians he turns at most to aim at a player (he stays facing the room)
 const HEART_FORWARD := 0.9    ## his heart: this far in front of his centre
@@ -55,6 +54,12 @@ const FREE_TIME := 2.5        ## seconds before he pulls out a sword nobody hold
 const HELD_TIME := 8.0        ## the longest Kaya can hold it down
 const HELD_TIME_WEAK_POINT := 11.0   ## scroll 5 tells where he is weak: Kaya holds it longer
 const FURY_HP := 10
+const BREATH_WARN := 1.1      ## seconds he rears back with the fire glowing in his mouth
+const BREATH_FLIGHT := 1.1    ## seconds the three gobs fly (their rings warn where they land)
+const BREATH_SPREAD := 4.0    ## metres: with one player left, the other two gobs land this far to the sides
+const ULT_RADIUS := 3.6       ## metres: the red circle his swung sword comes down in
+const ULT_WARN := 2.4         ## seconds the circle glows before the blow: Kaya (3 m/s) walks 3.6 m in 1.2 s
+const ULT_DAMAGE := 3         ## in the circle when the sword lands
 ## L2 attacks while the sword is stuck: [damage anywhere on him, damage at his heart]. Otherwise nothing.
 const DAMAGE := {"jab": [0, 1], "jab3": [1, 2], "spark": [0, 2], "punch": [2, 3], "bolt": [2, 3],
 		"clap": [3, 4], "clap_power": [4, 6]}   ## Kaya's charged clap wave (kaya.gd clap_attack)
@@ -81,6 +86,12 @@ var _shadow: MeshInstance3D
 var _glow: ShaderMaterial    ## overlay on every mesh (fx/armour_cracks): the hit flash and the secret's cracks
 var _cracks := 0.0            ## 0..1: how far the Kings' secret has cracked his armour right now
 var _anim: AnimationPlayer
+var _turn := 0                ## fury attacks so far: breath and sword swing take turns
+var breath_spots: Array[Vector3] = []   ## where the last breath lands (tests dodge it)
+var _pose: BreathPose         ## rears his head back and opens his jaw for the breath
+var _mouth: Node3D            ## the fire glowing in his mouth (on the jaw bone)
+var _blade_glow: Node3D       ## his raised sword burning red before the swing (on the sword bone)
+var _circle: MeshInstance3D   ## the red rune circle where the swung sword will come down
 
 
 func _ready() -> void:
@@ -95,6 +106,9 @@ func _ready() -> void:
 	_play("channel", 1.0)
 	_shadow = _make_shadow()
 	add_child(_shadow)
+	_circle = _make_circle()
+	add_child(_circle)
+	_make_glows()
 	_heart = _make_heart()
 	add_child(_heart)
 	if not shield.is_empty():
@@ -225,6 +239,9 @@ func _begin(next: Phase) -> void:
 	dazed = false
 	_strike.clear()
 	_shadow.visible = false
+	_circle.visible = false
+	breath_spots.clear()
+	_glows_off()
 	_clear_sword()
 	_heart.visible = false
 	$Body.scale = Vector3.ONE
@@ -258,41 +275,128 @@ func _attack_loop(gen: int) -> void:
 		await _wait(SHIELD_PAUSE if phase == Phase.SHIELD else FURY_PAUSE)
 		if gen != _gen:
 			return
-		var target := _target_spot()
 		if phase == Phase.SHIELD:
-			await _shockwave_at(target, SHIELD_WARN, gen)
+			await _breath(gen)
 		else:
-			await _stab_toward(target, gen)
+			_turn += 1
+			if _turn % 2 == 1:
+				await _breath(gen)
+			else:
+				await _swing_down(gen)
 
 
-## Shield phase: a shockwave rolls out at a player's spot after a growing shadow.
-func _shockwave_at(spot: Vector3, warn: float, gen: int) -> void:
-	_face(spot)
-	await _warn(spot, warn, gen)
+## His breath (both phases): he rears back, the fire glows in his mouth, then he spits three gobs of
+## violet spirit fire at once: one at each player and one between them (with one player left: at them
+## and to both sides). Rings on the floor warn where they land; each leaves a burning pool
+## (fx/demon_breath.gd) that costs a heart a second and slows whoever stands in it.
+func _breath(gen: int) -> void:
+	breath_spots = _breath_targets()
+	if breath_spots.is_empty():
+		return
+	var mid := Vector3.ZERO
+	for b in breath_spots:
+		mid += b
+	_face(mid / breath_spots.size())
+	Sound.play("mavren_shadow_warning")
+	Sound.play("story_magic", -6.0)
+	_glow_up(_mouth, 1.0, BREATH_WARN)
+	var t := create_tween()
+	t.tween_property(_pose, "rear", 1.0, BREATH_WARN * 0.8).set_trans(Tween.TRANS_SINE)
+	await _wait(BREATH_WARN)
 	if gen != _gen:
 		return
-	_swing("attack")
-	Sound.play("mavren_slam")
-	_ring(spot)
-	_hit_players(spot)
+	Sound.play("story_roar", -2.0)
+	Sound.play("fire_burn", -4.0)
+	t = create_tween()
+	t.tween_property(_pose, "rear", -0.6, 0.18).set_trans(Tween.TRANS_BACK)   # lunges forward, jaw wide
+	t.tween_property(_pose, "rear", 0.0, 0.9).set_delay(0.5)
+	var from := _mouth.global_position
+	for b in breath_spots:
+		var gob: Node3D = preload("res://scenes/parts/fx/demon_breath.gd").new()
+		get_parent().add_child(gob)
+		gob.launch(from, b, BREATH_FLIGHT)
+	_glow_up(_mouth, 0.0, 0.5)
+	await _wait(BREATH_FLIGHT + 0.3)
 
 
-## Fury phase: the sword comes down in front of him, aimed at a player, and sticks.
-func _stab_toward(target: Vector3, gen: int) -> void:
+## Three landing spots: where each player will be in half a second and the middle between them.
+func _breath_targets() -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	var alive := _players().filter(func(p): return not p.dead)
+	for p in alive:
+		var at: Vector3 = p.global_position + Vector3(p.velocity.x, 0, p.velocity.z) * 0.5
+		spots.append(Vector3(at.x, _home.y, at.z))
+	if spots.size() == 2:
+		spots.append((spots[0] + spots[1]) * 0.5)
+	elif spots.size() == 1:
+		var to := spots[0] - _home
+		var side := Vector3(-to.z, 0, to.x).normalized() * BREATH_SPREAD
+		spots.append(spots[0] + side)
+		spots.append(spots[0] - side)
+	return spots
+
+
+## His ultimate (fury phase): he heaves the sword up over his head, it burns red, a red rune circle
+## glows on the floor at the players; after ULT_WARN he swings it down into the circle (ULT_DAMAGE to
+## everyone in it, BLADE_DAMAGE under the blade) and it sticks in the floor: Kaya holds it, Lira climbs
+## to his heart.
+func _swing_down(gen: int) -> void:
+	var target := _ult_target()
 	var d := target - _home
 	var angle := clampf(atan2(d.x, d.z), -STAB_TURN, STAB_TURN)
 	_fwd = Vector3(sin(angle), 0, cos(angle))
 	var spot := _home + _fwd * STAB_DIST
 	_face(spot)
-	await _warn(spot, FURY_WARN, gen)
+	Sound.play("mavren_shadow_warning")
+	Sound.play("story_dark", -4.0)
+	_circle_at(spot, ULT_WARN)
+	_shadow_at(spot, ULT_WARN)
+	_glow_up(_blade_glow, 1.0, ULT_WARN * 0.6)
+	_play("attack", 1.0)   # heaves it up...
+	await _wait(0.3)
+	if _anim:
+		_anim.speed_scale = 0.04   # ...and holds it there, burning
+	await _wait(ULT_WARN - 0.75)
 	if gen != _gen:
 		return
-	_play("stab", 1.0)
+	if _anim:
+		_anim.speed_scale = 1.6     # the swing
+	Sound.play("mavren_spirit_dash")
+	await _wait(0.45)
+	if gen != _gen:
+		return
+	_circle.visible = false
+	_shadow.visible = false
+	_glow_up(_blade_glow, 0.0, 0.6)
 	Sound.play("mavren_slam")
-	_ring(spot)
-	_hit_players(spot)
+	Sound.play("ground_slam", -2.0)
+	Sound.play("thunder_1", -8.0)
+	_ring(spot, ULT_RADIUS)
+	AttackFx.impact(get_parent(), spot + Vector3.UP * 0.5, Vector3.UP, Color(1.0, 0.25, 0.15), 7.0, true)
+	get_tree().call_group("camera_rigs", "quake", spot, 2.2)
+	_hit_circle(spot)
 	_hit_blade(spot)
 	await _sword_stuck(spot, gen)
+
+
+## The swung sword lands: everyone in the circle on the floor (not gliding over it) loses ULT_DAMAGE.
+func _hit_circle(spot: Vector3) -> void:
+	for p in _players():
+		if p.dead or p.global_position.y - _home.y > HIT_HEIGHT:
+			continue
+		if _flat(p.global_position, spot) <= ULT_RADIUS:
+			if p.has_method("absorb_hit") and p.absorb_hit():
+				continue   # Lira's light shield took the hit for Kaya
+			p.hurt(ULT_DAMAGE, spot)
+
+
+## Both players close together: the middle between them; else the next one in turn.
+func _ult_target() -> Vector3:
+	var alive := _players().filter(func(p): return not p.dead)
+	if alive.size() == 2 and _flat(alive[0].global_position, alive[1].global_position) < ULT_RADIUS * 1.6:
+		var m: Vector3 = (alive[0].global_position + alive[1].global_position) * 0.5
+		return Vector3(m.x, _home.y, m.z)
+	return _target_spot()
 
 
 ## The blade comes down along the line from his hand to the spot: whoever stands under it is hit.
@@ -305,7 +409,7 @@ func _hit_blade(spot: Vector3) -> void:
 		var line := Vector2(spot.x - from.x, spot.z - from.z)
 		var rel := Vector2(at.x - from.x, at.z - from.z)
 		var t := clampf(rel.dot(line) / maxf(line.length_squared(), 0.001), 0.0, 1.0)
-		if (rel - line * t).length() <= BLADE_REACH and _flat(at, spot) > SLAM_RADIUS:
+		if (rel - line * t).length() <= BLADE_REACH and _flat(at, spot) > ULT_RADIUS:
 			if p.has_method("absorb_hit") and p.absorb_hit():
 				continue
 			p.hurt(BLADE_DAMAGE, from + Vector3(line.x, 0, line.y) * t)
@@ -428,6 +532,7 @@ func _final_strike() -> void:
 	Sound.play("final_blow")
 	_flash(Color(1, 1, 1))
 	_heart.visible = false
+	get_tree().call_group("polish", "final_blow")   # scripts/polish.gd: slow motion, flash, cameras close in
 	await _fade(1.0, 1.5)
 	collision_layer = 0
 	defeated.emit()
@@ -441,17 +546,6 @@ func _fade(to: float, time: float) -> void:
 	await t.finished
 
 
-func _hit_players(spot: Vector3) -> void:
-	for p in _players():
-		if p.dead:
-			continue
-		var low: bool = p.global_position.y - _home.y < HIT_HEIGHT
-		if _flat(p.global_position, spot) <= SLAM_RADIUS and low:
-			if p.has_method("absorb_hit") and p.absorb_hit():
-				continue   # Lira's light shield took the hit for Kaya
-			p.hurt(SLAM_DAMAGE, spot)
-
-
 ## Takes turns between Kaya and Lira, aiming at whoever is still standing.
 func _target_spot() -> Vector3:
 	var alive := _players().filter(func(p): return not p.dead)
@@ -462,14 +556,6 @@ func _target_spot() -> Vector3:
 	return Vector3(p.global_position.x, _home.y, p.global_position.z)
 
 
-func _warn(spot: Vector3, time: float, gen: int) -> void:
-	Sound.play("mavren_shadow_warning")
-	_shadow_at(spot, time)
-	await _wait(time)
-	if gen == _gen:
-		_shadow.visible = false
-
-
 func _shadow_at(spot: Vector3, time: float) -> void:
 	_shadow.global_position = spot + Vector3.UP * 0.03
 	_shadow.scale = Vector3(0.2, 1, 0.2)
@@ -477,7 +563,7 @@ func _shadow_at(spot: Vector3, time: float) -> void:
 	create_tween().tween_property(_shadow, "scale", Vector3.ONE, time)
 
 
-func _ring(spot: Vector3) -> void:
+func _ring(spot: Vector3, radius := ULT_RADIUS) -> void:
 	var ring := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = 1.0
@@ -493,7 +579,7 @@ func _ring(spot: Vector3) -> void:
 	add_child(ring)
 	ring.global_position = spot + Vector3.UP * 0.05
 	var t := ring.create_tween()
-	t.tween_property(ring, "scale", Vector3(SLAM_RADIUS, 1, SLAM_RADIUS), 0.25)
+	t.tween_property(ring, "scale", Vector3(radius, 1, radius), 0.25)
 	t.tween_callback(ring.queue_free)
 
 
@@ -619,11 +705,136 @@ func _make_heart() -> Node3D:
 	return heart
 
 
+## The red rune circle (fx/magic_circle) the swung sword will come down in: it turns, pulses faster as
+## the blow comes, and grows to ULT_RADIUS.
+func _make_circle() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(ULT_RADIUS * 2.0, ULT_RADIUS * 2.0)
+	q.orientation = PlaneMesh.FACE_Y
+	m.mesh = q
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenes/parts/fx/magic_circle.gdshader")
+	mat.set_shader_parameter("color", Color(1.0, 0.12, 0.08))
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.top_level = true
+	m.visible = false
+	# under the runes: a red warning that fills in from the middle as the blow comes (fx/demon_breath mode 0)
+	var fill := MeshInstance3D.new()
+	fill.name = "Fill"
+	fill.mesh = q
+	var fm := ShaderMaterial.new()
+	fm.shader = preload("res://scenes/parts/fx/demon_breath.gdshader")
+	fm.set_shader_parameter("mode", 0.0)
+	fm.set_shader_parameter("color", Color(1.0, 0.1, 0.05))
+	fm.set_shader_parameter("core", Color(1.0, 0.35, 0.1))
+	fill.material_override = fm
+	fill.position.y = -0.01
+	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(fill)
+	return m
+
+
+func _circle_at(spot: Vector3, time: float) -> void:
+	_circle.global_position = spot + Vector3.UP * 0.06
+	_circle.scale = Vector3(0.3, 1, 0.3)
+	_circle.rotation = Vector3.ZERO
+	_circle.visible = true
+	var mat: ShaderMaterial = _circle.material_override
+	var t := create_tween().set_parallel()
+	t.tween_property(_circle, "scale", Vector3.ONE, time * 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(_circle, "rotation:y", TAU * 0.5, time)
+	var fill: ShaderMaterial = _circle.get_node("Fill").material_override
+	t.tween_method(func(v: float) -> void:
+		mat.set_shader_parameter("alpha", 0.55 + 0.45 * sin(v * v * 40.0))
+		fill.set_shader_parameter("fill", v), 0.0, 1.0, time)
+
+
+## The fire in his mouth (jaw bone) and the red burn on his sword (sword bone): a glow and a light each.
+func _make_glows() -> void:
+	var sk: Skeleton3D = $Body.find_child("Skeleton3D", true, false)
+	_pose = BreathPose.new()
+	if sk:
+		_pose.neck = sk.find_bone("neck1")
+		_pose.head = sk.find_bone("head")
+		_pose.jaw = sk.find_bone("jaw")
+		sk.add_child(_pose)
+	_mouth = _glow_on(sk, "jaw", Color(0.75, 0.3, 1.0), Vector3(0, 0, 0.35), 2.2)
+	_blade_glow = _glow_on(sk, "sword_JNT", Color(1.0, 0.18, 0.08), Vector3(0, 0, 0), 4.0)
+
+
+func _glow_on(sk: Skeleton3D, bone: String, color: Color, offset: Vector3, size: float) -> Node3D:
+	var holder := BoneAttachment3D.new()
+	if sk and sk.find_bone(bone) >= 0:
+		holder.bone_name = bone
+		sk.add_child(holder)
+	else:
+		add_child(holder)
+	var g := Node3D.new()
+	g.position = offset
+	holder.add_child(g)
+	var halo := MeshInstance3D.new()
+	halo.mesh = AttackFx.glow_quad(color, size)
+	g.add_child(halo)
+	var core := MeshInstance3D.new()
+	core.mesh = AttackFx.glow_quad(color.lerp(Color.WHITE, 0.6), size * 0.35)
+	g.add_child(core)
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = 4.0
+	light.omni_range = size * 2.5
+	g.add_child(light)
+	g.scale = Vector3.ONE * 0.01
+	g.visible = false
+	return g
+
+
+func _glow_up(g: Node3D, to: float, time: float) -> void:
+	if g == null:
+		return
+	g.visible = true
+	var t := g.create_tween()
+	t.tween_property(g, "scale", Vector3.ONE * maxf(to, 0.01), time).set_trans(Tween.TRANS_SINE)
+	if to <= 0.0:
+		t.tween_callback(func() -> void: g.visible = false)
+
+
+func _glows_off() -> void:
+	for g in [_mouth, _blade_glow]:
+		if g:
+			g.visible = false
+			g.scale = Vector3.ONE * 0.01
+	if _pose:
+		_pose.rear = 0.0
+
+
+## Runs after the animation: `rear` > 0 throws his head back and opens the jaw, < 0 thrusts it forward.
+class BreathPose extends SkeletonModifier3D:
+	var neck := -1
+	var head := -1
+	var jaw := -1
+	var rear := 0.0
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var sk := get_skeleton()
+		if sk == null or is_zero_approx(rear):
+			return
+		var open := absf(rear)
+		for b in [neck, head]:
+			if b >= 0:
+				var q := sk.get_bone_pose_rotation(b)
+				sk.set_bone_pose_rotation(b, q * Quaternion(Vector3.RIGHT, deg_to_rad(-18.0 * rear)))
+		if jaw >= 0:
+			var qj := sk.get_bone_pose_rotation(jaw)
+			sk.set_bone_pose_rotation(jaw, qj * Quaternion(Vector3.RIGHT, deg_to_rad(28.0 * open)))
+
+
 func _make_shadow() -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
-	disc.top_radius = SLAM_RADIUS
-	disc.bottom_radius = SLAM_RADIUS
+	disc.top_radius = ULT_RADIUS
+	disc.bottom_radius = ULT_RADIUS
 	disc.height = 0.02
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.05, 0, 0.02, 0.7)
