@@ -46,6 +46,7 @@ var pitch := PITCH_DEFAULT           ## what the player chose with the stick
 var camera: Camera3D
 var _ball := SphereShape3D.new()
 var _skip: Array[RID] = []
+var _passes := 0                     ## how many "camera_pass" things _skip was built with
 var _tilt := 0.0                     ## 0..1, extra downward tilt while squeezed
 var _idle := 0.0
 var _faded := {}                     ## player -> whether their model is see-through now
@@ -55,8 +56,7 @@ var _dist := 0.0                     ## the camera's distance behind the focus, 
 func _ready() -> void:
 	top_level = true
 	_ball.radius = clampf(target.focus_height * 0.5, 0.12, CAMERA_RADIUS)   # must not touch the floor at the start
-	for n in _ignored():
-		_skip.append(n.get_rid())
+	_update_skip()
 	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 70.0
@@ -70,6 +70,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return   # the room is being swapped; main.gd makes new rigs
+	if get_tree().get_node_count_in_group("camera_pass") != _passes:
+		_update_skip()   # something see-through came or went (the Demon's sword)
 	var stick := Vector2(Input.get_joy_axis(target.device, JOY_AXIS_RIGHT_X),
 			Input.get_joy_axis(target.device, JOY_AXIS_RIGHT_Y))
 	if stick.length() < DEADZONE:
@@ -144,6 +146,14 @@ func _roomiest_yaw() -> float:
 			best_free = free
 			best = a
 	return best
+
+
+func _update_skip() -> void:
+	_passes = get_tree().get_node_count_in_group("camera_pass")
+	_skip.clear()
+	for n in _ignored():
+		if n is CollisionObject3D:
+			_skip.append(n.get_rid())
 
 
 ## What never stops this camera: its own player, smaller players (Kaya's camera ignores Lira),

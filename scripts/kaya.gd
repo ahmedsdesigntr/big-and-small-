@@ -75,7 +75,7 @@ func _on_button(button: String) -> void:
 				ground_pound()
 		"gesture":
 			if bracing:
-				get_tree().call_group("boss", "gesture", self)   # the final strike while holding the chandelier
+				get_tree().call_group("boss", "gesture", self)   # a gate in a room, or the Demon's sword
 			else:
 				super(button)
 		_:

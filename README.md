@@ -88,24 +88,25 @@ Her odada bir kitap sayfası (kağıt) var. Yaşlı adam Mavren'in sesiyle hikâ
 
 Kağıt 1–4 alınmadan oda geçilmez; 5 ve 6 alınmazsa da oda geçilir ama İblis savaşı zorlaşır.
 Öğrenilen güç her oyuncunun ekranının **sağındaki yuvada** görünür. **L2** kullanır, **sağ yön tuşu** kuşanır / çıkarır (klavye: Kaya G / T, Lira P / U).
-### İblis'le dövüş (öfke evresi, 10 can)
+### İblis'le dövüş (20 m'lik Hayalet Kral, 3 evre)
 
-Herkes **L2** ile saldırır; kağıt gücü kuşanılıysa L2 onu kullanır. Temel saldırılar yalnız İblis sersemken işler.
+1. **Kalkan:** Üç kristali kırın, gölgelerden kaçın. Bütün saldırılar kalkana çarpar.
+2. **Öfke (10 can):** Kral yerinde durur ve kılıcını önündeki zemine saplar (önce gölge çıkar).
+   Kılıç zemine takılır: yerden **göğsündeki parlayan kalbe** uzanan bir yokuş olur.
+   - **Kaya**, kılıcın dibine gidip **Daire** ile tutar. Kimse tutmazsa Kral 2,5 saniyede kılıcı çeker; Kaya tutarsa 8 saniye (5. sayfa ile 11) takılı kalır.
+   - **Lira** kılıcın üstünden koşup kalbe **L2** ile vurur.
+   - Kılıç takılı değilken hiçbir saldırı işlemez.
 
-| Hamle | Sersem değilken | Sersemken |
+| Hamle (kılıç takılıyken) | Kralın başka yerine | Kalbine |
 |---|---|---|
-| Kaya yumruk, yumruk (L2) | 0 | 1 + 1 |
-| Kaya 3. yumruk (kombo sonu) | 0 | 2 |
-| Lira ışık kıvılcımı (L2) | 0 | 1 |
-| Kaya yere vurma (R1) — sersemliği bitirir, en son vur | 0 | 2 |
-| Taş Yumruk (kağıt 5) | 1 | 3 |
-| Işık Büyüsü (kağıt 6) | 1 | 2 |
+| Kaya yumruk / 3. yumruk (L2) | 0 / 1 | 1 / 2 |
+| Lira ışık kıvılcımı (L2) | 0 | 2 |
+| Taş Yumruk (kağıt 5) | 2 | 3 |
+| Işık Büyüsü (kağıt 6) | 2 | 3 |
+| Kaya Lira'yı kalbe fırlatır | | 3 |
 
-**Dayanışma hamleleri:**
-- **Peri Kuyruklu Yıldızı:** Kaya Lira'yı kaldırıp (Kare) İblis'e fırlatır (Daire): 3 hasar ve İblis yere düşüp sersemler.
-- **Işık Kalkanı:** Lira kıvılcımını Kaya'ya atar: 8 saniye Kaya parlar, İblis'in bir darbesini onun yerine kalkan yer, yumrukları +1 vurur.
-
-Kalkan evresinde bütün saldırılar kalkana çarpar.
+   Işık Kalkanı: Lira kıvılcımını Kaya'ya atar, 8 saniye Kaya bir darbeye dayanır ve yumrukları +1 vurur.
+3. **Son darbe:** Kalbi kırılan Kral diz çöker. Lira Kaya'nın omzuna çıkar (Üçgen), Kaya kalbin önüne yürür, ikisi birlikte **Üçgen**.
 Kağıtların ve büyülerin görünümü Murat'ın tasarımıyla değişecek: `scenes/parts/fairy_bolt.gd` (ışık büyüsü), `kaya.gd` içindeki `_punch_flash()` (yumruk), `ui/equip_hud.gd` (yuva).
 
 ## Ses ve müzik
