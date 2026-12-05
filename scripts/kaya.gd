@@ -23,6 +23,7 @@ const BRACE_REACH := 2.6      ## metres from the gate's plane where he can grab 
 
 var held: Node3D = null
 var rider: Node3D = null      ## Lira on his shoulder
+var _rider_mask := 1          ## her collision mask before she climbed up (rooms may give her extra layers)
 var bracing: Node3D = null    ## the iron gate he is holding up
 var _slamming := false
 var _marker: MeshInstance3D
@@ -120,6 +121,7 @@ func take_rider(p: Node3D) -> void:
 	p.carrier = self
 	Sound.play("lift", -8.0)
 	p.launched = false
+	_rider_mask = p.collision_mask
 	p.collision_mask = 0              # she passes through walls up there...
 	add_collision_exception_with(p)   # ...and Kaya doesn't bump into her; levers still see her
 
@@ -131,7 +133,7 @@ func let_go(p: Node3D) -> void:
 	elif p == rider:
 		rider = null
 		p.carrier = null
-		p.collision_mask = 1
+		p.collision_mask = _rider_mask
 		remove_collision_exception_with(p)
 		p.global_position = global_position + _facing().cross(Vector3.UP) * 2.0 + Vector3.UP * 0.2
 

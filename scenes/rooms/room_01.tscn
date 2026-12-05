@@ -477,14 +477,16 @@ shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("7_kaya")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 2)
-collision_mask = 3
+collision_mask = 11
 
 [node name="Lira" parent="." instance=ExtResource("8_lira")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2, 0.15, 3)
+collision_mask = 9
 
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.7071, 0.7071, -0, -0.7071, 0.7071, 1.5, 15, 14)
 fov = 60
+cull_mask = 1048573
 
 [node name="Decor" parent="." instance=ExtResource("9_decor")]
 
