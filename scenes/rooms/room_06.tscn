@@ -135,31 +135,31 @@ size = Vector3(10, 1, 14)
 
 [sub_resource type="BoxMesh" id="bm8"]
 material = SubResource("wall")
-size = Vector3(28, 10, 0.4)
+size = Vector3(28, 13, 0.4)
 
 [sub_resource type="BoxShape3D" id="bs8"]
-size = Vector3(28, 10, 0.4)
+size = Vector3(28, 13, 0.4)
 
 [sub_resource type="BoxMesh" id="bm9"]
 material = SubResource("wall")
 size = Vector3(28, 10, 0.4)
 
 [sub_resource type="BoxShape3D" id="bs9"]
-size = Vector3(28, 10, 0.4)
+size = Vector3(28, 13, 0.4)
 
 [sub_resource type="BoxMesh" id="bm10"]
 material = SubResource("wall")
-size = Vector3(0.4, 10, 14)
+size = Vector3(0.4, 13, 14)
 
 [sub_resource type="BoxShape3D" id="bs10"]
-size = Vector3(0.4, 10, 14)
+size = Vector3(0.4, 13, 14)
 
 [sub_resource type="BoxMesh" id="bm11"]
 material = SubResource("wall")
-size = Vector3(0.4, 10, 14)
+size = Vector3(0.4, 13, 14)
 
 [sub_resource type="BoxShape3D" id="bs11"]
-size = Vector3(0.4, 10, 14)
+size = Vector3(0.4, 13, 14)
 
 [sub_resource type="BoxMesh" id="bm12"]
 material = SubResource("wall")
@@ -205,24 +205,24 @@ size = Vector3(8, 8, 0.4)
 
 [sub_resource type="BoxMesh" id="bm18"]
 material = SubResource("wall")
-size = Vector3(0.4, 10, 1)
+size = Vector3(0.4, 13, 1)
 
 [sub_resource type="BoxShape3D" id="bs18"]
-size = Vector3(0.4, 10, 1)
+size = Vector3(0.4, 13, 1)
 
 [sub_resource type="BoxMesh" id="bm19"]
 material = SubResource("wall")
-size = Vector3(0.4, 6, 5)
+size = Vector3(0.4, 9, 5)
 
 [sub_resource type="BoxShape3D" id="bs19"]
-size = Vector3(0.4, 6, 5)
+size = Vector3(0.4, 9, 5)
 
 [sub_resource type="BoxMesh" id="bm20"]
 material = SubResource("wall")
-size = Vector3(0.4, 10, 1)
+size = Vector3(0.4, 13, 1)
 
 [sub_resource type="BoxShape3D" id="bs20"]
-size = Vector3(0.4, 10, 1)
+size = Vector3(0.4, 13, 1)
 
 [sub_resource type="BoxMesh" id="bm21"]
 material = SubResource("wood")
@@ -230,6 +230,15 @@ size = Vector3(4, 1.2, 2.5)
 
 [sub_resource type="BoxShape3D" id="bs21"]
 size = Vector3(4, 1.2, 2.5)
+
+[sub_resource type="BoxShape3D" id="bs_camwall_a"]
+size = Vector3(0.4, 5, 14)
+
+[sub_resource type="BoxShape3D" id="bs_camwall_b"]
+size = Vector3(7.6, 5, 0.4)
+
+[sub_resource type="BoxShape3D" id="bs_camceil"]
+size = Vector3(28, 0.4, 14)
 
 [node name="Room06Study" type="Node3D"]
 
@@ -312,7 +321,7 @@ shape = SubResource("bs7")
 mesh = SubResource("bm7")
 
 [node name="WallBack0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 5, -7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 6.5, -7)
 collision_layer = 5
 collision_mask = 0
 
@@ -323,7 +332,7 @@ shape = SubResource("bs8")
 mesh = SubResource("bm8")
 
 [node name="WallFront0" type="StaticBody3D" parent="Build" groups=["cutaway"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 5, 7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 6.5, 7)
 collision_layer = 5
 collision_mask = 0
 
@@ -334,7 +343,7 @@ shape = SubResource("bs9")
 mesh = SubResource("bm9")
 
 [node name="WallLeft0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 6.5, 0)
 collision_layer = 5
 collision_mask = 0
 
@@ -345,7 +354,7 @@ shape = SubResource("bs10")
 mesh = SubResource("bm10")
 
 [node name="WallRight0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 18, 5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 18, 6.5, 0)
 collision_layer = 5
 collision_mask = 0
 
@@ -434,7 +443,7 @@ shape = SubResource("bs17")
 mesh = SubResource("bm17")
 
 [node name="BarsWall0" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 5, -6.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 6.5, -6.5)
 collision_layer = 5
 collision_mask = 0
 
@@ -445,7 +454,7 @@ shape = SubResource("bs18")
 mesh = SubResource("bm18")
 
 [node name="BarsWall1" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 7, -3.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 8.5, -3.5)
 collision_layer = 5
 collision_mask = 0
 
@@ -456,7 +465,7 @@ shape = SubResource("bs19")
 mesh = SubResource("bm19")
 
 [node name="BarsWall2" type="StaticBody3D" parent="Build"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 5, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 6.5, -0.5)
 collision_layer = 5
 collision_mask = 0
 
@@ -539,3 +548,31 @@ fov = 60
 cull_mask = 1048573
 
 [node name="Decor" parent="." instance=ExtResource("8_decor")]
+
+; the ceiling for the split-screen cameras (layer value 4: walls and cameras, no players): the camera
+; stops under it instead of rising into the dark above the room
+[node name="CameraCeiling" type="StaticBody3D" parent="Build"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 13.2, 0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Build/CameraCeiling"]
+shape = SubResource("bs_camceil")
+
+; camera-only: the partitions' stone tops (decor PartitionTop / SplitTop, 8..10 m) up to the ceiling, so the camera
+; does not pass over the 8 m partition bodies into the stone
+[node name="CameraWallA" type="StaticBody3D" parent="Build"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.5, 0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Build/CameraWallA"]
+shape = SubResource("bs_camwall_a")
+
+[node name="CameraWallB" type="StaticBody3D" parent="Build"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 10.5, 0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Build/CameraWallB"]
+shape = SubResource("bs_camwall_b")
