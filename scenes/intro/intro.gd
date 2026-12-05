@@ -205,8 +205,8 @@ func _room_scene() -> void:
 	if _done: return
 	# Lira in the cage
 	_face(_lira, _lira.position + Vector3(-0.6, 0, 1))
-	_shot(_lira.position + Vector3(-0.3, 0.42, 2.0), _lira.position + Vector3(0, 0.35, 0),
-			_lira.position + Vector3(-0.2, 0.42, 1.6), 5.0)
+	_shot(_lira.position + Vector3(-0.25, 0.5, 1.75), _lira.position + Vector3(0, 0.35, 0),
+			_lira.position + Vector3(-0.18, 0.48, 1.55), 5.0)
 	await _say("I_04_LIRA", 0.15)
 	if _done: return
 	# both of them; the giant turns to the cage and walks a step closer
@@ -236,11 +236,11 @@ func _room_scene() -> void:
 	await _say("I_08_KAYA", 0.15)
 	if _done: return
 	_face(_lira, _lira.position + Vector3(1, 0, -0.3))
-	_shot(_lira.position + Vector3(-0.3, 0.42, 2.0), _lira.position + Vector3(0, 0.35, 0),
-			_lira.position + Vector3(-0.25, 0.42, 1.7), 3.0)
+	_shot(_lira.position + Vector3(-0.22, 0.5, 1.7), _lira.position + Vector3(0, 0.35, 0),
+			_lira.position + Vector3(-0.18, 0.48, 1.55), 3.0)
 	await _say("I_09_LIRA", 0.15)
 	if _done: return
-	_shot(mid + Vector3(0, 11, 14), mid + Vector3(0, 1, 0), mid + Vector3(0, 9, 12), 6.0)
+	_shot(mid + Vector3(0, 8.8, 15), mid + Vector3(0, 1, 0), mid + Vector3(0, 7.4, 12.5), 6.0)   # stays under the ceiling (y 10)
 	_dim_lamps(0.25, 4.0)
 	await _say("I_10_MAVREN", 0.0)
 	if _done: return
