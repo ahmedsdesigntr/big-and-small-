@@ -23,6 +23,10 @@ const SPOTS := {
 }
 ## rooms where Kaya has to lift and throw Lira (his prompt next to her)
 const LIFT_LIRA := [1, 6]
+## rooms where Lira rides on Kaya's shoulder (her prompt next to him)
+const SHOULDER := [5, 6]
+## a lever this high above the floor needs Lira on Kaya's shoulder
+const SHOULDER_HEIGHT := 4.5
 const GLYPH := {"jump": "cross", "action": "circle", "use": "square", "gesture": "triangle",
 		"back": "r1", "attack": "l2", "lock": "r3", "move": "stick"}
 
@@ -56,7 +60,16 @@ func _scan() -> void:
 					_add(n, "Lira", func() -> String: return "use" if _spirit_used else "action",
 							func() -> String: return "g_pull_book" if _spirit_used else "g_spirit_sight",
 							func() -> bool: return not n.pulled)
-				elif n.global_position.y - _floor_y() > 1.5:
+				elif room_index in SHOULDER and _height_over_ground(n) > SHOULDER_HEIGHT:
+					# out of her reach even flapping: from Kaya's shoulder
+					_add(n, "Lira", func() -> String: return "use" if _riding() else "gesture",
+							func() -> String: return "g_pull" if _riding() else "g_shoulder_lever",
+							func() -> bool: return not n.pulled, 8.0)
+					var m := Marker.new()   # where Kaya carries her: under the lever
+					add_child(m)
+					m.global_position = Vector3(n.global_position.x, _floor_y(), n.global_position.z) + n.global_basis.z * 1.5
+					_spots.append([m, "Kaya", false, null, n])
+				elif _height_over_ground(n) > 1.5:
 					# up on a wall: Lira jumps and flaps to reach it
 					_add(n, n.who, "use", "g_pull_high", func() -> bool: return not n.pulled)
 				else:
@@ -84,6 +97,10 @@ func _scan() -> void:
 				_doors[n] = n.is_open
 			"fragile.gd":
 				_pit_tile(n)
+	if room_index in SHOULDER:
+		var kaya_n := _room.get_node_or_null("Kaya")
+		if kaya_n:
+			_add(kaya_n, "Lira", "gesture", "g_climb_shoulder", func() -> bool: return not _riding() and kaya_n.rider == null and not kaya_n.held)
 	if room_index in LIFT_LIRA:
 		var lira := _room.get_node_or_null("Lira")
 		if lira:
@@ -132,9 +149,14 @@ func _process(_delta: float) -> void:
 		if sp[2]:
 			continue
 		var waiting: bool = sp[3] != null and is_instance_valid(sp[3]) and not sp[3].pulled
-		sp[0].visible = not waiting
-		if waiting:
+		var done: bool = sp.size() > 4 and is_instance_valid(sp[4]) and sp[4].pulled
+		if done:
+			sp[2] = true
+			sp[0].visible = false
 			continue
+		sp[0].visible = not waiting
+		if waiting or sp.size() > 4:
+			continue   # (a spot with a lever stays until the lever is pulled, not until someone stands on it)
 		for p in get_tree().get_nodes_in_group("player"):
 			if p.name == sp[1] and absf(p.global_position.y - sp[0].global_position.y) < 1.5 					and Vector2(p.global_position.x - sp[0].global_position.x, p.global_position.z - sp[0].global_position.z).length() < 9.0:
 				sp[2] = true
@@ -189,14 +211,22 @@ func _reach(p: Node3D, e: Dictionary) -> float:
 	var at: Vector3 = e.node.global_position
 	var flat := Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length()
 	var up := absf(at.y - p.global_position.y)
-	if flat > (NEAR_KAYA if kaya else NEAR_LIRA) or up > (6.0 if kaya else 4.5):   # Lira jumps and flaps up to 4.5 m
+	var max_up: float = e.up if e.up > 0.0 else (6.0 if kaya else 4.5)   # Lira jumps and flaps up to 4.5 m
+	if flat > (NEAR_KAYA if kaya else NEAR_LIRA) or up > max_up:
 		return INF
 	return flat
 
 
 ## button and text: a String, or a Callable that gives one (when it depends on what happened).
-func _add(node: Node, who: String, button: Variant, text: Variant, active: Callable) -> void:
-	_entries.append({"node": node, "who": who, "button": button, "text": text, "active": active})
+## reach_up: how far above or below the player it may be (default: Kaya 6 m, Lira 4.5 m).
+func _add(node: Node, who: String, button: Variant, text: Variant, active: Callable, reach_up := 0.0) -> void:
+	_entries.append({"node": node, "who": who, "button": button, "text": text, "active": active, "up": reach_up})
+
+
+## Lira rides on Kaya's shoulder (or in his hands).
+func _riding() -> bool:
+	var lira := _room.get_node_or_null("Lira")
+	return lira != null and lira.carrier != null
 
 
 func _val(v: Variant) -> String:
@@ -236,6 +266,14 @@ func _on_shaft(n: Node3D) -> bool:
 
 func _floor_y() -> float:
 	return _room.global_position.y
+
+
+## How high a part is over whatever is under it (a ledge counts: a lever on a ledge is not high).
+func _height_over_ground(n: Node3D) -> float:
+	var from := n.global_position + Vector3.UP * 0.1
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 30.0, 1)
+	var hit := n.get_world_3d().direct_space_state.intersect_ray(q)
+	return n.global_position.y - (hit.position.y if not hit.is_empty() else _floor_y())
 
 
 func _held(n: Node) -> bool:

@@ -284,6 +284,27 @@ func _room_5(r: Node3D) -> void:
 
 
 func _room_6(r: Node3D) -> void:
+	var guide6: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var kaya6 = r.get_node("Kaya")
+	var lira6 = r.get_node("Lira")
+	var k6: Vector3 = kaya6.global_position
+	var l6: Vector3 = lira6.global_position
+	var t6 := root.get_node("Settings")
+	kaya6.global_position = Vector3(-3.0, 0.1, -0.8)
+	lira6.global_position = Vector3(-3.0, 0.1, 1.2)
+	await _frames(10)
+	_check("6: next to Kaya, Lira is told to climb onto his shoulder", guide6._prompts[lira6]._label.text.ends_with(String(t6.t("g_climb_shoulder"))))
+	_check("6: a gold ring under the high lever for Kaya", guide6._spots.size() == 1 and guide6._spots[0][0].visible)
+	lira6._on_button("gesture")
+	await _frames(10)
+	kaya6.global_position = Vector3(-1.8, 0.1, -0.8)
+	await _frames(10)
+	_check("6: on his shoulder under the high lever: 'Pull'", lira6.carrier == kaya6 and guide6._prompts[lira6]._label.text.ends_with(String(t6.t("g_pull"))))
+	lira6._on_button("gesture")
+	await _frames(10)
+	kaya6.global_position = k6
+	lira6.global_position = l6
+	await _frames(10)
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	lira.global_position = Vector3(-0.5, 4.0, -0.8)   # as high as she gets alone (jump + 2 flaps)
