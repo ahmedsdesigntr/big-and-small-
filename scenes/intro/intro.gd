@@ -107,6 +107,7 @@ func _ready() -> void:
 	_build_audio()
 	_build_ui()
 	_cam = Camera3D.new()
+	_cam.set_cull_mask_value(2, false)   # like the rooms' own cameras: layer 2 is the front wall only the players' cameras see
 	_cam.fov = 50
 	add_child(_cam)
 	_run()

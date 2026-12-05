@@ -33,7 +33,8 @@ const ROOM_END_SOUNDS := [
 	["gesture_fistbump", "room_complete_warm"], ["gesture_highfive", "room_complete_joy"],
 	["gesture_highfive", "room_complete_joy"],
 ]
-const ENDING_LINES := ["ending_1", "ending_2", "ending_3", "ending_4", "ending_5", "ending_credits"]
+const ENDING_LINES := ["ending_1", "ending_2", "ending_3"]   ## how peace came; then the scene (ENDING_SCENE)
+const ENDING_SCENE := preload("res://scenes/story/ending.gd")   ## five years later: the hut, the town, the sky
 const ENDING_LINE_TIME := 4.5
 const CARD_TIME := 6.0
 const EQUIP_HUD := preload("res://ui/equip_hud.gd")
@@ -233,9 +234,9 @@ func player_died(player: Node3D) -> void:
 		restart_room(Settings.t("fell"))
 
 
-## The ending: the Demon is gone. Lines on a dark screen, the ending music, then the main menu.
-## Any of Cross / Options / Enter / Esc skips to the next line.
-# shortcut: text only; Person 5's ending drawings go behind these lines.
+## The ending: the Demon is gone. Lines on a dark screen, the ending music; then the ending scene ("Beş yıl
+## sonra…": Kaya, Lira and their son at home, the town, the storyteller's last words); the credits; the main menu.
+## Any of Cross / Options / Enter / Esc skips to the next line (in the scene: skips the scene).
 func play_ending() -> void:
 	_ending = true
 	Sound.loops_off()
@@ -271,6 +272,24 @@ func play_ending() -> void:
 		while left > 0.0 and not _skip_line:
 			await get_tree().process_frame
 			left -= get_process_delta_time()
+	layer.visible = false              # the scene has its own screen
+	var scene: Node = ENDING_SCENE.new()
+	add_child(scene)
+	_skip_line = false
+	while is_instance_valid(scene) and not scene.is_queued_for_deletion():
+		if _skip_line:
+			scene.end()
+			break
+		await get_tree().process_frame
+	_skip_line = false
+	layer.visible = true
+	line.text = Settings.t("ending_credits")
+	line.modulate.a = 0.0
+	create_tween().tween_property(line, "modulate:a", 1.0, 0.8)
+	var shown := ENDING_LINE_TIME
+	while shown > 0.0 and not _skip_line:
+		await get_tree().process_frame
+		shown -= get_process_delta_time()
 	await polish.end_screen()   # the run in numbers: time, falls, pages, the choice
 	layer.queue_free()
 	_ending = false
@@ -313,7 +332,7 @@ func piece_for(number: int) -> int:
 ## scrolls 5-6 (the legendary weapons) and pages found again show the paper card.
 func page_found(number: int, text: String) -> void:
 	Sound.play("clue_pickup")
-	if number <= 4 and number not in pages:
+	if (number <= 4 or number == 5) and number not in pages:   # scroll 5 has its own short scene too
 		pages.append(number)
 		_play_page_story(number, text)
 		return
@@ -333,7 +352,7 @@ func page_found(number: int, text: String) -> void:
 " + String(Settings.t("close_hint")), PAGE_CARD_TIME, true)
 
 
-## Pages 1-4: the story cinematic (scenes/story) with the game paused under it; then the parchment piece
+## Pages 1-4 and scroll 5: the story cinematic (scenes/story) with the game paused under it; then the parchment piece
 ## flies in and the page's text stays small under the parchment. Page 4 ends with the choice of route.
 func _play_page_story(number: int, text: String) -> void:
 	get_tree().paused = true
@@ -367,7 +386,14 @@ func _play_page_story(number: int, text: String) -> void:
 		banter.room = room
 		room.add_child(banter)
 	parchment.add_piece(piece_for(number))
-	_set_note((Settings.t("page") % number) + "\n" + text)
+	var note: String = (Settings.t("page") % number if number <= 4 else Settings.t("scroll")) + "\n" + text
+	if number == 5:   # the steel gloves (the scene puts them on; a skipped scene still gives them)
+		var kaya: Node = room.get_node("Kaya")
+		if kaya.get("ability") != "punch":
+			kaya.learn("punch")
+		note += "\n\n" + Settings.t("learned_punch")
+		show_card(Settings.t("learned_punch"), 6.0)
+	_set_note(note)
 
 
 ## After page 4: two doors rise in the greenhouse garden (scenes/story/story_doors.gd). The red one leads

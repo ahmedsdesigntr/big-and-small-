@@ -90,6 +90,7 @@ func rise(scene: bool) -> void:
 	lira.global_position = Vector3(17.2, 5.4, -1.6)          # over his shoulder, between him and the red door
 	lira.rotation = Vector3(0, -PI / 2, 0)
 	_cam = Camera3D.new()
+	_cam.set_cull_mask_value(2, false)   # like the rooms' own cameras: layer 2 is the front wall only the players' cameras see
 	room.add_child(_cam)
 	_cam.current = true
 	_cam.fov = 60.0
