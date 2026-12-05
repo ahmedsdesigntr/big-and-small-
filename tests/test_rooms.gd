@@ -249,6 +249,10 @@ func _finish(r: Node3D, page_spot: Vector3, exit_spot: Vector3) -> void:
 	lira.global_position = page_spot
 	await _frames(3)
 	lira._on_button("use")
+	await _frames(2)
+	if main.cinematic:   # pages 1-4 play their story cinematic (test_story.gd); end it here
+		main.cinematic.end("weapons")
+		await _frames(3)
 	kaya.global_position = exit_spot + Vector3(-1.2, 0.1, 0)
 	lira.global_position = exit_spot + Vector3(1.2, 0.1, 0)
 	await _frames(10)

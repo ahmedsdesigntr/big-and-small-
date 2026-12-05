@@ -274,8 +274,8 @@ mesh = SubResource("bm12")
 [node name="Page" parent="." instance=ExtResource("4_page")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.5, 0.05, 0)
 number = 5
-text = "Bir devin savaş kitabından yırtılmış bir sayfa.
-“İblis'in zayıf noktası: yere her inişinde sersemler, göğsündeki kor açığa çıkar. O an vurun. Devlerin büyüsü yumruğa taşın gücünü verir.”"
+text = "Dev Kralı'nın mührüyle kapalı gizli bir parşömen; içinde eski Dev Kralı'nın çelik eldivenleri.
+“İblis'in zayıf noktası: yere her inişinde sersemler, göğsündeki kor açığa çıkar. O an vurun. Kralın eldivenleri yumruğa çeliğin gücünü verir.”"
 
 [node name="Exit" parent="." instance=ExtResource("5_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.5, 0, 0)

@@ -30,7 +30,7 @@ const FLAPS := 2               ## extra wing beats per jump
 const FLAP_HEIGHT := 1.0        ## metres each flap adds
 const GLIDE_FALL := 1.5         ## m/s: the fastest she falls while gliding
 const SHOULDER_RANGE := 3.0     ## metres from Kaya's centre to climb onto his shoulder
-const BOLT_COOLDOWN := 0.8      ## Light Spell (page 6): seconds between casts
+const BOLT_COOLDOWN := 0.8      ## Light Wand (secret scroll 6): seconds between casts
 
 var spirit: CharacterBody3D
 var flaps_left := FLAPS
@@ -115,7 +115,7 @@ func _loop_sounds() -> void:
 		Sound.loop_off("vent")
 
 
-## Light Spell, the fairies' magic from page 6: a bolt of light straight ahead, hurts the Demon
+## Light Wand (the Fairy Queen's wand, secret scroll 6): a bolt of light straight ahead, hurts the Demon
 ## from afar and breaks crystals.
 func use_ability() -> void:
 	if ability != "bolt":

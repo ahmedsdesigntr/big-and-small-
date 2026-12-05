@@ -476,7 +476,7 @@ mesh = SubResource("bm15")
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 8.05, -7.2)
 number = 3
 text = "Eski resmin arkasında: yere düşmüş iki taçlı figür ve aralarında boynuzlu bir gölge.
-“O gece Dev Kralı'nı da Peri Kraliçesi'ni de öldüren el ne dev ne periydi. Her ırk diğerini suçladı; gölge güldü.”"
+“Bir gece Dev Kralı ve Peri Kraliçesi ölü bulundu. Onları öldüren el ne dev ne periydi. Ama her ırk diğerini suçladı ve savaş başladı. İki tarafın arasında kalan Büyücüler, hiçbiri kalmayana dek avlandı. Ve gölge güldü.”"
 
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.5, 8, -6)

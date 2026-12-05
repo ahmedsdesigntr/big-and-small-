@@ -5,8 +5,8 @@ extends AnimatableBody3D
 ##             SHIELD_WARN seconds.
 ##   FURY:     the shield is down. He leaps onto a player; the shadow warns FURY_WARN seconds before.
 ##             After landing he is dazed for DAZE_TIME. He has FURY_HP: Kaya's ground pound next to
-##             him while dazed takes POUND_DAMAGE. With the optional pages: Stone Fist (page 5,
-##             Kaya, close) and Light Spell (page 6, Lira, from afar) hurt him too, and page 5's
+##             him while dazed takes POUND_DAMAGE. With the optional secret scrolls: Steel Gloves (scroll 5,
+##             Kaya, close) and Light Wand (scroll 6, Lira, from afar) hurt him too, and page 5's
 ##             weak point keeps him dazed longer. At 0 he staggers to the chandelier and kneels.
 ##   TOGETHER: the chandelier crashes down and cages him. Kaya braces it up (Circle), Lira runs
 ##             under it to the Demon, and both press Triangle within STRIKE_WINDOW: the final strike.

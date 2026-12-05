@@ -50,6 +50,8 @@ var _ending := false
 var _huds: CanvasLayer
 var _boss_bar: ProgressBar
 var _skip_line := false
+var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
+var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
 
 
 func _ready() -> void:
@@ -82,6 +84,7 @@ func play_intro() -> void:
 ## From the menus: a new game from this room.
 func start_game(index: int) -> void:
 	pages.clear()
+	story_choice = ""
 	piece_order.shuffle()                      # the pieces come in a random order, not room by room
 	parchment.reset()
 	parchment.visible = true
@@ -227,6 +230,8 @@ func restart_room(message := "") -> void:
 
 
 func toggle_pause() -> void:
+	if cinematic:
+		return   # a story cinematic holds the game paused; it ends by itself or is skipped
 	if get_tree().paused:
 		resume()
 	elif room:
@@ -248,13 +253,20 @@ func piece_for(number: int) -> int:
 	return piece_order[(number - 1) % piece_order.size()]
 
 
+## A page or secret scroll was taken. Pages 1-4 (the story) play their cinematic the first time;
+## scrolls 5-6 (the legendary weapons) and pages found again show the paper card.
 func page_found(number: int, text: String) -> void:
+	Sound.play("clue_pickup")
+	if number <= 4 and number not in pages:
+		pages.append(number)
+		_play_page_story(number, text)
+		return
 	if number not in pages:
 		pages.append(number)
 		parchment.add_piece(piece_for(number))
-	Sound.play("clue_pickup")
 	Sound.play("clue_card_open", -4.0)
-	var card: String = (Settings.t("page") % number) + "\n" + text
+	var title: String = Settings.t("page") % number if number <= 4 else Settings.t("scroll")
+	var card: String = title + "\n" + text
 	if number == 5 or number == 6:
 		var who := "Kaya" if number == 5 else "Lira"
 		room.get_node(who).learn("punch" if number == 5 else "bolt")
@@ -264,6 +276,31 @@ func page_found(number: int, text: String) -> void:
 	_update_note()
 	show_card(card + "
 " + String(Settings.t("close_hint")), PAGE_CARD_TIME, true)
+
+
+## Pages 1-4: the story cinematic (scenes/story) with the game paused under it; then the parchment piece
+## flies in and the page's text stays small under the parchment. Page 4 ends with the choice of route.
+func _play_page_story(number: int, text: String) -> void:
+	get_tree().paused = true
+	Sound.loops_off()
+	Sound.music("")
+	_card.visible = false
+	_card_left = 0.0
+	cinematic = preload("res://scenes/story/page_cinematic.gd").new()
+	cinematic.number = number
+	add_child(cinematic)
+	var picked: String = await cinematic.finished
+	cinematic = null
+	if not room:
+		return
+	get_tree().paused = false
+	Sound.music(ROOM_MUSIC[room_index])
+	parchment.add_piece(piece_for(number))
+	_note_text = (Settings.t("page") % number) + "\n" + text
+	_update_note()
+	if number == 4:
+		story_choice = picked if picked != "" else "weapons"
+		show_card(Settings.t("chose_" + story_choice))
 
 
 func show_card(text: String, time := CARD_TIME, paper := false) -> void:
@@ -292,6 +329,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cinematic:
+		return   # the cinematic reads its own buttons
 	if _ending:
 		var skip: bool = (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]) \
 				or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_SPACE, KEY_ESCAPE])
@@ -330,8 +369,11 @@ func _on_room_done() -> void:
 		Sound.play(s)
 	var done_room := room
 	await get_tree().create_timer(NEXT_ROOM_DELAY, false).timeout  # waits while paused
-	if room == done_room and room_index + 1 < ROOMS.size():  # not if someone jumped rooms meanwhile
-		load_room(room_index + 1)
+	var next := room_index + 1
+	if room_index == 3 and story_choice == "fight":
+		next = 6   # page 4's choice: straight to the ballroom, without the legendary weapons
+	if room == done_room and next < ROOMS.size():  # not if someone jumped rooms meanwhile
+		load_room(next)
 
 
 func _apply_camera() -> void:

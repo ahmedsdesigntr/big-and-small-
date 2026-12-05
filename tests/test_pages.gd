@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless check of the pages and the powers they teach:
 ##   pages 1-4 are required to leave a room, pages 5-6 are optional;
-##   page 5 teaches Kaya the Stone Fist (close), page 6 teaches Lira the Light Spell (from afar);
+##   secret scroll 5 gives Kaya the Steel Gloves (close), scroll 6 gives Lira the Light Wand (from afar);
 ##   the slot on the right of each half, equip / unequip, L2; damage on the Demon.
 ##   <godot console exe> --headless --path . --script res://tests/test_pages.gd
 
@@ -36,10 +36,10 @@ func _initialize() -> void:
 	_check("the empty slot says which page teaches it", huds[0]._power.text == "Boş" and "5" in huds[0]._state.text)
 	await _take_page(lira)
 	await _frames(3)
-	_check("page 5: Kaya learns the Stone Fist", kaya.ability == "punch" and kaya.equipped)
-	_check("the card says so", "Taş Yumruk" in main.card_text())
+	_check("scroll 5: Kaya gets the Steel Gloves", kaya.ability == "punch" and kaya.equipped)
+	_check("the card says so", "Çelik Eldivenler" in main.card_text())
 	await _frames(2)
-	_check("the slot shows it", huds[0]._power.text == "Taş Yumruk")
+	_check("the slot shows it", huds[0]._power.text == "Çelik Eldivenler")
 	main.load_room(5)
 	await _frames(20)
 	kaya = main.room.get_node("Kaya")
@@ -49,7 +49,7 @@ func _initialize() -> void:
 	await _frames(2)
 	await _take_page(lira)
 	await _frames(3)
-	_check("page 6: Lira learns the Light Spell", lira.ability == "bolt")
+	_check("scroll 6: Lira gets the Light Wand", lira.ability == "bolt")
 
 	# Controller: D-pad right equips / unequips, L2 uses it.
 	await _pad_button(JOY_BUTTON_DPAD_RIGHT, 1)
@@ -73,7 +73,7 @@ func _initialize() -> void:
 	await _frames(5)
 	kaya._on_button("attack")
 	await _frames(3)
-	_check("the shield stops the Stone Fist", demon.phase == demon.Phase.SHIELD)
+	_check("the shield stops the Steel Gloves", demon.phase == demon.Phase.SHIELD)
 	for c in ["CrystalFloor", "CrystalHigh", "CrystalBars"]:
 		room.get_node(c).smash()
 	await _frames(3)
@@ -82,7 +82,7 @@ func _initialize() -> void:
 	await _frames(40)
 	kaya._on_button("attack")
 	await _frames(3)
-	_check("the Stone Fist hurts the Demon", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
+	_check("the Steel Gloves hurts the Demon", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
 	hp_before = demon.hp
 	kaya.global_position = Vector3(-10, 0.2, 7)
 	lira.global_position = demon.global_position + Vector3(0, 0.2, 9)
@@ -90,7 +90,7 @@ func _initialize() -> void:
 	await _frames(2)
 	lira._on_button("attack")
 	await _frames(40)
-	_check("the Light Spell hurts him from afar", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
+	_check("the Light Wand hurts him from afar", demon.hp < hp_before or demon.phase != demon.Phase.FURY)
 	_check("the boss bar shows his health", main._boss_bar.visible and int(main._boss_bar.value) == demon.hp)
 	_check("page 5's weak point keeps him dazed longer", demon._knows_page(5) and demon.DAZE_TIME_WEAK_POINT > demon.DAZE_TIME)
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
