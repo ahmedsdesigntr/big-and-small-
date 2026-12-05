@@ -276,6 +276,8 @@ func _merge_and_reveal() -> void:
 	for s in _slots:
 		j.tween_property(s, "modulate:a", 0.0, 0.7)
 	await j.finished
+	var was_paused := get_tree().paused
+	get_tree().paused = true   # the game waits while the secret is read (the boss room never starts under it)
 	var big := _big_rect()
 	_dim.color.a = 0.0
 	_title.text = String(Settings.t("seal_title"))
@@ -313,6 +315,7 @@ func _merge_and_reveal() -> void:
 	back.tween_property(_plate, "modulate:a", 1.0, 0.6)
 	back.tween_property(_count, "modulate:a", 1.0, 0.6)
 	await back.finished
+	get_tree().paused = was_paused
 	_layout()
 	var pulse := create_tween().set_loops()           # the finished parchment keeps a faint golden breath
 	pulse.tween_property(_full, "modulate", Color(1.25, 1.12, 0.9), 1.6).set_trans(Tween.TRANS_SINE)
