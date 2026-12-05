@@ -161,8 +161,8 @@ func _update_countdown() -> void:
 	(_ring.material_override as StandardMaterial3D).albedo_color = Color(tint.r, tint.g, tint.b, 0.55 + 0.3 * urgency * blink)
 
 
-## Lira's spirit time as a timeline with a finish line (ui/spirit_timeline.gd), at the top of her half
-## of the screen: it opens when the spirit leaves, a marker runs to the finish, and it closes after.
+## Lira's spirit time as her wing (ui/spirit_timeline.gd), at the top of her half of the screen:
+## it opens when the spirit leaves, one feather falls each second, and it closes after.
 func _build_timer_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 3

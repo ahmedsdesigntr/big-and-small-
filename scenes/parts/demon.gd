@@ -11,7 +11,10 @@ extends AnimatableBody3D
 ##   TOGETHER: the chandelier crashes down and cages him. Kaya braces it up (Circle), Lira runs
 ##             under it to the Demon, and both press Triangle within STRIKE_WINDOW: the final strike.
 ## A player hit by a slam dies; only the current phase starts over (main.gd calls restart_phase()).
-# shortcut: a block with horns until Person 3's Demon model (about 7 m) replaces the Body meshes.
+## The model is the Wraith King (scenes/parts/wraith_king.glb), 20 m tall (five Kayas). Its animations: channel (idle, he feeds
+## the shield), attack (shockwave), stab (landing from a leap).
+
+const SWORD_SCALE := 0.45     ## his sword is shrunk to this size (bone "sword_JNT")
 
 signal defeated
 signal hp_changed(hp: int, max_hp: int)
@@ -47,13 +50,22 @@ var _gen := 0                 ## bumped on every phase start: older attack loops
 var _next_target := 0
 var _strike := {}             ## player -> time of their Triangle press in the TOGETHER phase
 var _shadow: MeshInstance3D
-var _glow: StandardMaterial3D
+var _glow: StandardMaterial3D   ## white overlay on every mesh: its alpha is the hit flash
+var _anim: AnimationPlayer
 
 
 func _ready() -> void:
 	add_to_group("boss")
 	_home = global_position
-	_glow = $Body.material_override
+	_clean_model()
+	_glow = StandardMaterial3D.new()
+	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow.albedo_color = Color(1, 1, 1, 0)
+	for m in _meshes():
+		m.material_overlay = _glow
+	_anim = $Body.find_child("AnimationPlayer", true, false)
+	_play("channel", 1.0)
 	_shadow = _make_shadow()
 	add_child(_shadow)
 	if not shield.is_empty():
@@ -178,9 +190,11 @@ func _attack_loop(gen: int) -> void:
 
 ## Shield phase: a shockwave rolls out at a player's spot after a growing shadow.
 func _shockwave_at(spot: Vector3, warn: float, gen: int) -> void:
+	_face(spot)
 	await _warn(spot, warn, gen)
 	if gen != _gen:
 		return
+	_swing("attack")
 	Sound.play("mavren_slam")
 	_ring(spot)
 	_hit_players(spot)
@@ -188,6 +202,7 @@ func _shockwave_at(spot: Vector3, warn: float, gen: int) -> void:
 
 ## Fury phase: he jumps up and lands on the spot the shadow showed.
 func _leap_onto(spot: Vector3, gen: int) -> void:
+	_face(spot)
 	Sound.play("mavren_shadow_warning")
 	_shadow_at(spot, FURY_WARN)
 	await _wait(FURY_WARN - LEAP_TIME)
@@ -203,6 +218,7 @@ func _leap_onto(spot: Vector3, gen: int) -> void:
 	if gen != _gen:
 		return
 	_shadow.visible = false
+	_swing("stab")
 	Sound.play("mavren_slam")
 	_ring(spot)
 	_hit_players(spot)
@@ -230,6 +246,8 @@ func _stagger_and_kneel(gen: int) -> void:
 		return
 	Sound.play("mavren_stunned")
 	$Body.scale = Vector3(1, 0.7, 1)   # on one knee
+	if _anim:
+		_anim.speed_scale = 0.1
 	cage.drop()
 	_hint("boss_together")
 
@@ -247,7 +265,7 @@ func _final_strike() -> void:
 ## Fades the body and its horns together (0 = solid, 1 = gone).
 func _fade(to: float, time: float) -> void:
 	var t := create_tween().set_parallel(true)
-	for m in [$Body] + $Body.find_children("*", "GeometryInstance3D"):
+	for m in _meshes():
 		t.tween_property(m, "transparency", to, time)
 	await t.finished
 
@@ -307,11 +325,69 @@ func _ring(spot: Vector3) -> void:
 
 
 func _flash(color: Color) -> void:
-	_glow.emission_enabled = true
-	_glow.emission = color
-	_glow.emission_energy_multiplier = 3.0
+	_glow.albedo_color = Color(color.r, color.g, color.b, 0.55)
 	var t := create_tween()
-	t.tween_property(_glow, "emission_energy_multiplier", 0.4, 0.6)
+	t.tween_property(_glow, "albedo_color:a", 0.0, 0.6)
+
+
+## The model's materials glow white and it carries a second "alt" skin on top of the first: switch both off,
+## and shrink the sword.
+func _clean_model() -> void:
+	for m in $Body.find_children("*", "MeshInstance3D"):
+		var mi := m as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i)
+			if mat is BaseMaterial3D:
+				if String(mat.resource_name).contains("alt"):
+					mi.visible = false
+				mat.emission_enabled = false
+	var sk: Skeleton3D = $Body.find_child("Skeleton3D", true, false)
+	if sk and sk.find_bone("sword_JNT") >= 0:
+		var shrink := SwordShrink.new()
+		shrink.bone = sk.find_bone("sword_JNT")
+		shrink.factor = SWORD_SCALE
+		sk.add_child(shrink)
+
+
+## Runs after the animation each frame and keeps the sword bone small.
+class SwordShrink extends SkeletonModifier3D:
+	var bone := -1
+	var factor := 1.0
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var sk := get_skeleton()
+		if sk and bone >= 0:
+			sk.set_bone_pose_scale(bone, Vector3.ONE * factor)
+
+
+func _meshes() -> Array:
+	return $Body.find_children("*", "GeometryInstance3D")
+
+
+## The animation names are long (wk_arc_sk_attack_versus ...): find one by a short key.
+func _play(key: String, speed: float) -> void:
+	if _anim == null:
+		return
+	var wanted := {"channel": "channel_versus", "attack": "wk_sk_attack_versus", "stab": "attack3_stab"}[key] as String
+	for a in _anim.get_animation_list():
+		if String(a).ends_with(wanted):
+			_anim.play(a, 0.15, speed)
+			return
+
+
+## One swing, then back to the channel loop.
+func _swing(key: String) -> void:
+	_play(key, 1.0)
+	await _wait(1.1)
+	if phase == Phase.SHIELD or phase == Phase.FURY:
+		_play("channel", 1.0)
+
+
+## Turns him toward a spot (the model faces +Z).
+func _face(spot: Vector3) -> void:
+	var d := spot - global_position
+	if Vector2(d.x, d.z).length() > 0.5:
+		create_tween().tween_property($Body, "rotation:y", atan2(d.x, d.z), 0.3)
 
 
 func _hint(key: String) -> void:

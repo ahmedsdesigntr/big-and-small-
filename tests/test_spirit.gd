@@ -39,6 +39,16 @@ func _initialize() -> void:
 		await physics_frame
 	_check("spirit returns by itself after 4 s", not lira.frozen)
 
+	var wing = load("res://ui/spirit_timeline.gd").new()
+	root.add_child(wing)
+	wing.run(1.0, 5.0)
+	_check("wing opens with 5 feathers", wing.is_open() and wing.feather_count() == 5 and wing.feathers_left() == 5)
+	wing.run(0.5, 2.5)
+	_check("a feather falls each second (3 left at 2.5 s)", wing.feathers_left() == 3)
+	wing.run(0.1, 0.5)
+	_check("last feather at 0.5 s", wing.feathers_left() == 1 and wing.feather_count() == 5)
+	wing.stop()
+	_check("wing closes when the spirit is back", not wing.is_open())
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 
