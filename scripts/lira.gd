@@ -141,6 +141,9 @@ func _cast(kind: String) -> void:
 	play_attack("cast")
 	var forward := -global_basis.z
 	forward.y = 0.0
+	var from := global_position + Vector3.UP * 0.4
+	if lock_on and lock_target_node() != null:
+		forward = lock_point() - from   # locked on: the light flies to his heart (or chest), up too
 	var bolt: Node3D = preload("res://scenes/parts/fairy_bolt.gd").new()
 	bolt.caster = self
 	bolt.kind = kind

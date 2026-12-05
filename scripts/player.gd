@@ -34,14 +34,15 @@ const BUTTONS := {
 	JOY_BUTTON_BACK: "die",
 	JOY_BUTTON_DPAD_RIGHT: "equip",
 	JOY_BUTTON_RIGHT_SHOULDER: "back",
+	JOY_BUTTON_RIGHT_STICK: "lock",   ## R3: lock the camera onto the Demon (boss fight)
 }
 const KEYS := [
 	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S,
 		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F, "gesture": KEY_R,
-		"crouch": KEY_C, "run": KEY_SHIFT, "die": KEY_K, "attack": KEY_G, "equip": KEY_T},
+		"crouch": KEY_C, "run": KEY_SHIFT, "die": KEY_K, "attack": KEY_G, "equip": KEY_T, "lock": KEY_V},
 	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN,
 		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH, "gesture": KEY_M,
-		"crouch": KEY_N, "run": KEY_B, "die": KEY_O, "attack": KEY_P, "equip": KEY_U},
+		"crouch": KEY_N, "run": KEY_B, "die": KEY_O, "attack": KEY_P, "equip": KEY_U, "lock": KEY_I},
 ]
 
 ## While frozen the body ignores the stick and jump (Lira's body while her spirit is out).
@@ -59,6 +60,7 @@ const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive",
 const GESTURE_HOP := 1.2             ## metres Lira hops for the high five
 var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
 var _push_left := 0.0               ## seconds the push pose stays after the last shove
+var lock_on := false                ## R3: the camera follows the Demon, attacks aim at him
 ## Health, only in the boss fight (demon.gd calls set_health()): 0 = none, one hit kills, as everywhere else.
 var hp := 0
 var max_hp := 0
@@ -106,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.device == device and event.pressed:
 		button = BUTTONS.get(event.button_index, "")
 	elif event is InputEventKey and event.pressed and not event.echo and device < KEYS.size():
-		for name: String in ["jump", "action", "back", "use", "gesture", "die", "attack", "equip"]:
+		for name: String in ["jump", "action", "back", "use", "gesture", "die", "attack", "equip", "lock"]:
 			if event.physical_keycode == KEYS[device][name]:
 				button = name
 	if button != "":
@@ -124,11 +126,15 @@ func _on_button(button: String) -> void:
 	elif button == "gesture" and not frozen:
 		get_tree().call_group("exit", "gesture", self)
 		get_tree().call_group("boss", "gesture", self)
+	elif button == "lock":
+		lock_on = not lock_on and lock_target_node() != null
+		Sound.play("ui_click", -8.0)
 	elif button == "die":
 		die()
 	elif button == "equip":
 		toggle_equip()
 	elif button == "attack" and not frozen and not dead and _attack_wait <= 0.0:
+		_face_lock()
 		if ability != "" and equipped:
 			use_ability()      # the page power: the strong attack
 		else:
@@ -232,6 +238,33 @@ func learn(what: String) -> void:
 	ability = what
 	equipped = true
 	_make_weapon()
+
+
+## The Demon while the fight is on (lock-on works only then), else null.
+func lock_target_node() -> Node3D:
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.has_method("fighting") and b.fighting():
+			return b
+	return null
+
+
+## Where a locked-on camera and attacks aim: the Demon's open heart, or his chest.
+func lock_point() -> Vector3:
+	var b := lock_target_node()
+	if b == null:
+		lock_on = false
+		return global_position
+	return b.lock_point()
+
+
+## Locked on: turn to face the Demon before an attack.
+func _face_lock() -> void:
+	if not lock_on or lock_target_node() == null:
+		return
+	var to := lock_point() - global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		rotation.y = atan2(-to.x, -to.z)
 
 
 ## The boss fight gives each player hearts (demon.gd); 0 takes them away again.

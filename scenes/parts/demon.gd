@@ -173,6 +173,13 @@ func heart_point() -> Vector3:
 	return _home + _fwd * HEART_FORWARD + Vector3.UP * height
 
 
+## Where a locked-on camera looks (player.gd R3): the heart while it is open, else his chest.
+func lock_point() -> Vector3:
+	if _heart and _heart.visible:
+		return heart_point()
+	return _home + Vector3.UP * HEART_HEIGHT * 0.9
+
+
 func at_heart(p: Node3D, extra := 0.0) -> bool:
 	return p != null and p.global_position.distance_to(heart_point()) <= HEART_REACH + extra
 

@@ -39,6 +39,7 @@ Oyun içinde:
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
 | Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Çelik Eldivenler) | L2 / P: ışık kıvılcımı (Işık Asası) |
 | Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
+| Kral'a kilitlen (yalnız İblis savaşında; kamera ona döner, saldırılar ona gider) | R3 / V | R3 / I |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
@@ -120,6 +121,8 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 
    Işık Kalkanı: Lira kıvılcımını Kaya'ya atar, 8 saniye Kaya bir darbeye dayanır ve yumrukları +1 vurur.
 3. **Son darbe:** Kalbi kırılan Kral diz çöker. Lira Kaya'nın omzuna çıkar (Üçgen), Kaya kalbin önüne yürür, ikisi birlikte **Üçgen**.
+
+**Tuş ipuçları:** Savaşta her oyuncunun ekranında, kalplerin üstünde, o an ne yapabileceği tuş simgeleriyle yazar (kalkan, kılıç, son darbe aşamasına göre değişir).
 
 **Kalpler:** Savaşta Kaya'nın 6, Lira'nın 4 kalbi var (her oyuncunun ekranının sol altında). Şok dalgası ve kılıcın indiği yer 2, bıçağın altında kalmak 3 kalp götürür; vurulan geri fırlar ve bir an yanıp söner. Kalpler bitince o aşama baştan başlar, kalpler dolar.
 
