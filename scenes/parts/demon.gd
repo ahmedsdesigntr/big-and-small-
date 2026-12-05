@@ -21,19 +21,19 @@ signal hp_changed(hp: int, max_hp: int)
 
 enum Phase { SHIELD, FURY, TOGETHER, DONE }
 
-const SLAM_RADIUS := 3.2      ## metres around the shadow's centre that a slam hits
+const SLAM_RADIUS := 2.6      ## metres around the shadow's centre that a slam hits (Kaya walks out in 0.9 s)
 const HIT_HEIGHT := 1.8       ## a player higher than this above the floor (gliding, thrown) is safe
-const SHIELD_WARN := 1.5      ## seconds of shadow before a shockwave in the shield phase
-const SHIELD_PAUSE := 3.5     ## seconds between shockwaves in the shield phase
-const FURY_WARN := 1.0        ## seconds of shadow before he lands in the fury phase
-const FURY_PAUSE := 1.0       ## seconds between a daze and the next leap
+const SHIELD_WARN := 2.2      ## seconds of shadow before a shockwave in the shield phase
+const SHIELD_PAUSE := 4.5     ## seconds between shockwaves in the shield phase
+const FURY_WARN := 2.0        ## seconds of shadow before he lands: Kaya (3 m/s) needs ~0.9 s + reaction
+const FURY_PAUSE := 2.0       ## seconds between a daze and the next leap
 const LEAP_TIME := 0.6        ## seconds he is in the air
 const LEAP_HEIGHT := 7.0
-const DAZE_TIME := 2.2        ## seconds he stays open after landing
+const DAZE_TIME := 3.0        ## seconds he stays open after landing
 const POUND_REACH := 5.5      ## Kaya's ground pound this close while he is dazed hits him
 const FURY_HP := 6
 const POUND_DAMAGE := 2       ## without the optional pages: three pounds
-const DAZE_TIME_WEAK_POINT := 3.5   ## page 5 tells where he is weak: he stays dazed longer
+const DAZE_TIME_WEAK_POINT := 4.5   ## page 5 tells where he is weak: he stays dazed longer
 const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
 const STRIKE_REACH_LIRA := 3.2
 const STRIKE_REACH_KAYA := 7.0
