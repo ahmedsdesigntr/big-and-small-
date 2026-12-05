@@ -48,6 +48,8 @@ const DAMAGE := {"jab": [0, 1], "jab3": [1, 2], "spark": [0, 2], "punch": [2, 3]
 const LIGHT_BONUS := 1        ## Kaya's punches while Lira's light shield glows on him
 const COMET_DAMAGE := 3       ## Lira thrown at the heart by Kaya
 const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
+const SECRET_RANGE := 11.0    ## the Kings' secret: giant and fairy this close together crack his armour
+const SECRET_BONUS := 1       ## and every hit on him does this much more
 const FINAL_REACH := 7.0      ## Kaya (with Lira on his shoulder) this close to the kneeling heart
 
 @export var shield: NodePath
@@ -63,7 +65,8 @@ var _sword: Node3D            ## demon_sword.gd while it is stuck
 var _heart: Node3D            ## the glowing heart, shown while it is open
 var _strike := {}             ## player -> time of their Triangle press in the TOGETHER phase
 var _shadow: MeshInstance3D
-var _glow: StandardMaterial3D   ## white overlay on every mesh: its alpha is the hit flash
+var _glow: ShaderMaterial    ## overlay on every mesh (fx/armour_cracks): the hit flash and the secret's cracks
+var _cracks := 0.0            ## 0..1: how far the Kings' secret has cracked his armour right now
 var _anim: AnimationPlayer
 
 
@@ -71,10 +74,8 @@ func _ready() -> void:
 	add_to_group("boss")
 	_home = global_position
 	_clean_model()
-	_glow = StandardMaterial3D.new()
-	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_glow.albedo_color = Color(1, 1, 1, 0)
+	_glow = ShaderMaterial.new()
+	_glow.shader = preload("res://scenes/parts/fx/armour_cracks.gdshader")
 	for m in _meshes():
 		m.material_overlay = _glow
 	_anim = $Body.find_child("AnimationPlayer", true, false)
@@ -137,7 +138,9 @@ func struck(by: Node3D, kind: String) -> void:
 	if amount <= 0:
 		Sound.play("crystal_shield_hit", -16.0)   # he shrugs it off: his heart is closed
 		return
-	damage(amount)
+	if at_heart(by):
+		_heart.hit()
+	damage(amount + _secret_bonus())
 
 
 ## Kaya threw Lira and she flies into the open heart: a big hit.
@@ -148,7 +151,8 @@ func comet(p: Node3D) -> void:
 	p.velocity = Vector3(0, 6, 0)   # she bounces off
 	Input.start_joy_vibration(p.device, 0.8, 0.8, 0.3)
 	Sound.play("mavren_slam", -4.0)
-	damage(COMET_DAMAGE)
+	_heart.hit()
+	damage(COMET_DAMAGE + _secret_bonus())
 
 
 ## Where his heart is now (lower while he kneels).
@@ -178,7 +182,7 @@ func gesture(player: Node3D) -> void:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	_strike[player] = now
-	player.play_gesture()
+	player.play_attack("heavy" if player.can_push_heavy else "cast")   # the final strike: his fist, her wand
 	for other in _strike:
 		if other != player and now - _strike[other] <= STRIKE_WINDOW:
 			_final_strike()
@@ -214,7 +218,7 @@ func _begin(next: Phase) -> void:
 		Phase.FURY:
 			hp = FURY_HP
 			hp_changed.emit(hp, FURY_HP)
-			_hint("boss_fury")
+			_hint("boss_fury_secret" if knows_secret() else "boss_fury")
 			_attack_loop(_gen)
 		Phase.TOGETHER:
 			_stagger_and_kneel(_gen)
@@ -404,9 +408,10 @@ func _ring(spot: Vector3) -> void:
 
 
 func _flash(color: Color) -> void:
-	_glow.albedo_color = Color(color.r, color.g, color.b, 0.55)
+	_glow.set_shader_parameter("flash_color", color)
+	_glow.set_shader_parameter("flash", 1.0)
 	var t := create_tween()
-	t.tween_property(_glow, "albedo_color:a", 0.0, 0.6)
+	t.tween_method(func(v: float) -> void: _glow.set_shader_parameter("flash", v), 1.0, 0.0, 0.6)
 
 
 ## The model's materials glow white and it carries a second "alt" skin on top of the first: switch both off,
@@ -473,6 +478,32 @@ func _hint(key: String) -> void:
 	get_tree().call_group("hud", "show_card", Settings.t(key))
 
 
+## The Kings' secret (the whole parchment, all 6 pieces): "when giant and fairy stand together, the
+## Demon's armour cracks". While both stand within SECRET_RANGE in the fury phase his armour glows with
+## cracks (fx/armour_cracks) and every hit does SECRET_BONUS more.
+func knows_secret() -> bool:
+	var game := get_tree().get_first_node_in_group("hud")
+	return game != null and game.pages.size() >= 6
+
+
+func secret_active() -> bool:
+	if phase != Phase.FURY or not knows_secret():
+		return false
+	var alive := _players().filter(func(p): return not p.dead)
+	return alive.size() == 2 and _flat(alive[0].global_position, alive[1].global_position) <= SECRET_RANGE
+
+
+func _secret_bonus() -> int:
+	return SECRET_BONUS if secret_active() else 0
+
+
+func _process(delta: float) -> void:
+	var want := 1.0 if secret_active() else 0.0
+	if not is_equal_approx(_cracks, want):
+		_cracks = move_toward(_cracks, want, delta * 1.5)
+		_glow.set_shader_parameter("cracks", _cracks)
+
+
 ## Whether the players found this page on the way (main.gd keeps the list).
 func _knows_page(number: int) -> bool:
 	var game := get_tree().get_first_node_in_group("hud")
@@ -491,24 +522,9 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
 
 
-# shortcut: a glowing red ball with a light; Murat's heart effect can replace it.
+## The glowing heart (demon_heart.gd): it beats, flares when hit.
 func _make_heart() -> Node3D:
-	var heart := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.8
-	ball.height = 1.6
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1, 0.2, 0.15)
-	mat.emission_enabled = true
-	mat.emission = Color(1, 0.15, 0.1)
-	mat.emission_energy_multiplier = 4.0
-	ball.material = mat
-	heart.mesh = ball
-	var light := OmniLight3D.new()
-	light.light_color = Color(1, 0.3, 0.2)
-	light.omni_range = 8.0
-	heart.add_child(light)
-	heart.top_level = true
+	var heart: Node3D = preload("res://scenes/parts/demon_heart.gd").new()
 	heart.visible = false
 	return heart
 

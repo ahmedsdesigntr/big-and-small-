@@ -11,21 +11,71 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="9_lira"]
 [ext_resource type="Script" path="res://scenes/parts/pit.gd" id="s1"]
 
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/herringbone_parquet/herringbone_parquet_diff_1k.jpg" id="t_herringbone_parquet_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/herringbone_parquet/herringbone_parquet_nor_gl_1k.jpg" id="t_herringbone_parquet_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/herringbone_parquet/herringbone_parquet_rough_1k.jpg" id="t_herringbone_parquet_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_diff_1k.jpg" id="t_decrepit_wallpaper_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_nor_gl_1k.jpg" id="t_decrepit_wallpaper_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/decrepit_wallpaper/decrepit_wallpaper_rough_1k.jpg" id="t_decrepit_wallpaper_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_paneled_wood/dark_paneled_wood_diff_1k.jpg" id="t_dark_paneled_wood_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_paneled_wood/dark_paneled_wood_nor_gl_1k.jpg" id="t_dark_paneled_wood_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_paneled_wood/dark_paneled_wood_rough_1k.jpg" id="t_dark_paneled_wood_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_diff_1k.jpg" id="t_castle_wall_varriation_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_nor_gl_1k.jpg" id="t_castle_wall_varriation_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_rough_1k.jpg" id="t_castle_wall_varriation_rough"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_06_decor.tscn" id="8_decor"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.06, 0.04, 0.06, 1)
+background_color = Color(0.02, 0.018, 0.03, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.45, 0.55, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.42, 0.4, 0.55, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 4
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.6
+ssil_enabled = true
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.012
+volumetric_fog_albedo = Color(0.7, 0.72, 0.85, 1)
+volumetric_fog_length = 40.0
 
 [sub_resource type="StandardMaterial3D" id="floor"]
-albedo_color = Color(0.35, 0.22, 0.2, 1)
+albedo_color = Color(0.62, 0.5, 0.42, 1)
+albedo_texture = ExtResource("t_herringbone_parquet_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_herringbone_parquet_nor_gl")
+roughness = 0.75
+roughness_texture = ExtResource("t_herringbone_parquet_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.3, 0.3, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="wall"]
-albedo_color = Color(0.5, 0.38, 0.4, 1)
+albedo_color = Color(0.62, 0.55, 0.68, 1)
+albedo_texture = ExtResource("t_decrepit_wallpaper_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_decrepit_wallpaper_nor_gl")
+roughness = 0.95
+roughness_texture = ExtResource("t_decrepit_wallpaper_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.3, 0.3, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.3, 0.18, 0.1, 1)
+albedo_color = Color(0.55, 0.42, 0.36, 1)
+albedo_texture = ExtResource("t_dark_paneled_wood_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dark_paneled_wood_nor_gl")
+roughness = 0.65
+roughness_texture = ExtResource("t_dark_paneled_wood_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.5, 0.5, 0.5)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
@@ -45,7 +95,15 @@ size = Vector3(3, 1, 7)
 size = Vector3(3, 1, 7)
 
 [sub_resource type="StandardMaterial3D" id="pitfloor"]
-albedo_color = Color(0.15, 0.12, 0.1, 1)
+albedo_color = Color(0.18, 0.15, 0.22, 1)
+albedo_texture = ExtResource("t_castle_wall_varriation_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_castle_wall_varriation_nor_gl")
+roughness = 0.95
+roughness_texture = ExtResource("t_castle_wall_varriation_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.45, 0.45, 0.45)
 
 [sub_resource type="BoxMesh" id="bm4"]
 material = SubResource("pitfloor")
@@ -447,26 +505,27 @@ message = "Çak bir beşlik! Balo salonunun kapısı açıldı."
 [node name="Candle" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 3, -4.5)
 light_color = Color(1, 0.7, 0.4, 1)
-light_energy = 2.0
+light_energy = 1.4
 omni_range = 10
 shadow_enabled = true
 
 [node name="Start" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 6, 0)
 light_color = Color(1, 0.75, 0.55, 1)
-light_energy = 1.5
+light_energy = 1.1
 omni_range = 14
 shadow_enabled = true
 
 [node name="Path" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 5, -3.5)
 light_color = Color(0.9, 0.7, 0.9, 1)
-light_energy = 1.0
+light_energy = 0.8
 omni_range = 8
 shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("8_kaya")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -6, 0, 2)
+collision_mask = 11
 
 [node name="Lira" parent="." instance=ExtResource("9_lira")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -3, 0, 4)
@@ -474,3 +533,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -3, 0, 4)
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.6757, 0.7372, -0, -0.7372, 0.6757, 4, 18, 16.5)
 fov = 60
+cull_mask = 1048573
+
+[node name="Decor" parent="." instance=ExtResource("8_decor")]

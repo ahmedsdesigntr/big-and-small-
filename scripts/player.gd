@@ -55,6 +55,8 @@ var equipped := true
 var _attack_wait := 0.0
 var _l2_held := false
 var _swing: Node                    ## scenes/characters/arm_swing.gd on the model's skeleton
+const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive", "highfive"]   ## per room
+const GESTURE_HOP := 1.2             ## metres Lira hops for the high five
 var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
@@ -79,6 +81,7 @@ func _ready() -> void:
 	if sk:
 		_swing = preload("res://scenes/characters/arm_swing.gd").new()
 		sk.add_child(_swing)
+		_swing.struck.connect(_on_struck)
 	if ability != "":
 		_make_weapon()
 
@@ -122,10 +125,47 @@ func _on_button(button: String) -> void:
 			basic_attack()     # everyone can fight, pages or not
 
 
-## The exit gesture (nod / fist bump / high five).
-# shortcut: plays the press_button clip until Person 3's gesture animations exist.
+## The exit gesture, warmer room by room (main.gd ROOM_END_SOUNDS has the matching sounds): a cold nod
+## in rooms 1-2, a fist bump in rooms 3-5, a high five in rooms 6-7. Both turn to face each other;
+## for the high five Kaya bends down and Lira hops up to his hand (scenes/characters/arm_swing.gd).
 func play_gesture() -> void:
-	play_press()
+	var kind: String = GESTURES[clampi(_room_number(), 0, GESTURES.size() - 1)]
+	var partner := _partner()
+	if partner == null or kind == "nod":
+		if _swing:
+			_swing.swing("nod")
+		return
+	var to := partner.global_position - global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		create_tween().tween_property(self, "rotation:y", rotation.y + wrapf(atan2(-to.x, -to.z) - rotation.y, -PI, PI), 0.15)
+	if kind == "highfive" and not can_push_heavy and is_on_floor():
+		velocity.y = sqrt(2.0 * GRAVITY * GESTURE_HOP)   # little Lira hops up to meet his hand
+	var their_height: float = partner._height()
+	var reach_up := their_height * (0.75 if kind == "highfive" else 0.45)
+	if kind == "highfive" and can_push_heavy:
+		reach_up = their_height + GESTURE_HOP   # down to where Lira's hand will be at the top of her hop
+	if _swing:
+		_swing.swing(kind, "R", partner.global_position + Vector3.UP * reach_up)
+
+
+func _partner() -> Node3D:
+	for p in get_tree().get_nodes_in_group("player"):
+		if p != self and not p.dead:
+			return p
+	return null
+
+
+## Which room this is (0 = the first), from the game (main.gd); 0 without one (tests, test rooms).
+func _room_number() -> int:
+	var game := get_tree().get_first_node_in_group("hud")
+	return int(game.get("room_index")) if game and game.get("room_index") != null else 0
+
+
+## This player's height in metres (the collision capsule).
+func _height() -> float:
+	var shape: CollisionShape3D = get_node_or_null("Collision")
+	return shape.shape.height if shape and shape.shape is CapsuleShape3D else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -195,6 +235,34 @@ func _make_weapon() -> void:
 	var height: float = shape.shape.height if shape and shape.shape is CapsuleShape3D else 1.0
 	_weapon = preload("res://scenes/parts/hand_weapon.gd").make(ability, sk, _swing, height)
 	add_child(_weapon)
+
+
+## The strike moment of an attack animation: the weapon flares, the effects go off at the fist or the
+## wand's crystal (scenes/parts/attack_fx.gd).
+func _on_struck(kind: String, side: String) -> void:
+	if not is_inside_tree():
+		return
+	var height := _height()
+	var forward := -global_basis.z
+	if kind == "nod":
+		return
+	if kind == "fistbump" or kind == "highfive":
+		if can_push_heavy:   # one burst at the touch is enough: Kaya's side makes it
+			var touch: Vector3 = _swing._at   # where his hand met hers
+			var joy := Color(1.0, 0.82, 0.4) if kind == "highfive" else Color(1.0, 0.7, 0.45)
+			AttackFx.cast_burst(get_parent(), touch, Vector3.UP, joy, height * (0.5 if kind == "highfive" else 0.35))
+		return
+	var armed: bool = _weapon != null and _weapon.visible
+	var at: Vector3 = _weapon.tip(side) if armed else global_position + Vector3.UP * height * 0.55 + forward * height * 0.35
+	if armed:
+		_weapon.flare()
+	var color := Color(1.0, 0.62, 0.22) if armed else Color(0.95, 0.88, 0.75)
+	if kind == "cast":
+		color = Color(0.55, 0.92, 1.0)
+		AttackFx.cast_burst(get_parent(), at, forward, color, height)
+		AttackFx.magic_circle(get_parent(), global_position, color, height * (1.6 if armed else 1.1))
+	else:
+		AttackFx.impact(get_parent(), at, forward, color, height, kind == "heavy")
 
 
 ## The attack animation (scenes/characters/arm_swing.gd): "punch" / "heavy" (Kaya), "cast" (Lira).

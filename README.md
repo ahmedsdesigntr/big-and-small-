@@ -119,6 +119,10 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
    Işık Kalkanı: Lira kıvılcımını Kaya'ya atar, 8 saniye Kaya bir darbeye dayanır ve yumrukları +1 vurur.
 3. **Son darbe:** Kalbi kırılan Kral diz çöker. Lira Kaya'nın omzuna çıkar (Üçgen), Kaya kalbin önüne yürür, ikisi birlikte **Üçgen**.
 
+**Kralların Sırrı:** Altı parşömen parçasının hepsi (4 sayfa + 2 gizli parşömen) toplandıysa, öfke evresinde Kaya ve Lira birbirine 11 m'den yakın durdukça Kral'ın zırhı parlayan çatlaklarla yarılır ve her vuruş +1 hasar verir.
+
+**Çıkış hareketleri** (iki oyuncu çıkışta Üçgen'e basınca) dostluk büyüdükçe ısınır: 1–2. odada soğuk bir baş sallama, 3–5. odada yumruk tokuşturma, 6–7. odada çak bir beşlik (Kaya eğilir, Lira zıplar).
+
 ## Ses ve müzik
 
 Bütün sesler `scripts/sound.gd` (otomatik yüklenen `Sound`) üzerinden çalar: `Sound.play("lever_pull")`, sürekli sesler için `Sound.loop_on(...)` / `loop_off(...)`, müzik için `Sound.music("villa")`.

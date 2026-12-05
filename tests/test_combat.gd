@@ -8,6 +8,7 @@ var _failed := 0
 var demon
 var kaya
 var lira
+var main
 
 
 func _initialize() -> void:
@@ -16,7 +17,7 @@ func _initialize() -> void:
 	settings.persist = false
 	settings.swapped = false
 	settings.split_screen = true
-	var main = load("res://scenes/main.tscn").instantiate()
+	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(5)
 	main.load_room(6)
@@ -81,6 +82,23 @@ func _initialize() -> void:
 	demon.struck(lira, "bolt")
 	_check("with the sword out, even the Light Spell bounces off", demon.hp == full - 8)
 
+	# the Kings' secret: with all 6 parchment pieces, standing together cracks his armour (+1 a hit)
+	var game = main
+	game.pages.assign([1, 2, 3, 4, 5, 6])
+	demon.dazed = true
+	kaya.global_position = demon._home + Vector3(-3, 0.2, 14)
+	lira.global_position = demon._home + Vector3(3, 0.2, 14)
+	await _frames(2)
+	demon.hp = demon.FURY_HP   # room for both hits below
+	var hp_now: int = demon.hp
+	demon.struck(kaya, "jab3")
+	_check("the Kings' secret: side by side, his armour cracks (+1)", demon.secret_active() and demon.hp == hp_now - 2)
+	lira.global_position = demon._home + Vector3(30, 0.2, 14)
+	await _frames(2)
+	hp_now = demon.hp
+	demon.struck(kaya, "jab3")
+	_check("apart, no bonus", not demon.secret_active() and demon.hp == hp_now - 1)
+	game.pages.assign([1, 2, 3, 4])
 	demon.dazed = true
 	demon.damage(demon.hp)
 	await _frames(40)
