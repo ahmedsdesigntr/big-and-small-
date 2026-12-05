@@ -64,6 +64,8 @@ func _room_1(r: Node3D) -> void:
 
 func _room_2(r: Node3D) -> void:
 	var lira = r.get_node("Lira")
+	var kaya_start: Vector3 = r.get_node("Kaya").global_position
+	_check("2: Lira starts on Kaya's side of the partition, away from him", lira.global_position.x < 6.0 			and Vector2(lira.global_position.x - kaya_start.x, lira.global_position.z - kaya_start.z).length() > 4.0)
 	var kaya = r.get_node("Kaya")
 	var door = r.get_node("HiddenDoor")
 	_check("2: the right book and the right floor tiles have hidden runes",
