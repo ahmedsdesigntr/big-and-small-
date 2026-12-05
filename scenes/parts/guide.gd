@@ -1,16 +1,13 @@
 extends Node3D
 ## Player guidance in every room (main.gd adds one to each room it loads). Nothing in the room files
 ## changes: it finds the room's parts by their scripts when the room starts.
-##   prompts   when a player comes near something they can act on, its button and a word float over
-##             it (□ Pull, ◯ Hold the gate, R1 Break it...), on that player's screen only (Kaya's prompts
-##             are on render layer 11, Lira's on 12; camera_rig.gd hides the other player's layer)
+##   prompts   when a player comes near something they can act on, a card with its button and a word
+##             points at it (□ Pull, ◯ Hold the gate, R1 Break it...), drawn on that player's own screen
 ##   targets   where something has to go (the wardrobe's stone, the crate's plate): a gold ring turning on
 ##             the floor with an arrow bobbing over it, until it is pressed
 ##   doors     a door or gate that opens gets a column of light for a few seconds: go this way
 ## Which part gets which prompt is in _scan(); room-specific targets in TARGETS.
 
-const KAYA_LAYER := 1 << 10        ## render layer 11
-const LIRA_LAYER := 1 << 11        ## render layer 12
 const NEAR_KAYA := 5.5              ## metres from Kaya to a part for its prompt
 const NEAR_LIRA := 3.5
 ## room index -> heavy plates that need something put on them
@@ -134,11 +131,31 @@ func _scan() -> void:
 			m.global_position = plate.global_position
 			_markers[plate] = m
 	for p in get_tree().get_nodes_in_group("player"):
-		var pr := Prompt.new()
-		pr.layer = KAYA_LAYER if p.can_push_heavy else LIRA_LAYER
-		pr.player = p
-		add_child(pr)
-		_prompts[p] = pr
+		_make_prompt(p)
+
+
+## This player's prompt card lives on their own screen: a CanvasLayer in the viewport of their camera
+## (main.gd gives each player a SubViewport in split screen), so the other player never sees it.
+func _make_prompt(p: Node) -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()   # one shared screen
+	for rig in get_tree().root.find_children("*Camera*", "", true, false):
+		if rig.get("target") == p and rig.get("camera") and not rig.is_queued_for_deletion():
+			cam = rig.camera   # split screen: this player's own view
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	cam.get_viewport().add_child(layer)
+	tree_exiting.connect(layer.queue_free)
+	var pr := Prompt.new()
+	var main := get_parent()   # main.gd (has the parchment): the card keeps clear of it
+	while main and main.get("parchment") == null:
+		main = main.get_parent()
+	pr.main = main
+	pr.split = Settings.split_screen
+	pr.player = p
+	pr.camera = cam
+	pr.accent = Color("#e8b04a") if p.can_push_heavy else Color("#7fe6f7")
+	layer.add_child(pr)
+	_prompts[p] = pr
 
 
 func _process(_delta: float) -> void:
@@ -171,6 +188,11 @@ func _process(_delta: float) -> void:
 	for p in _prompts:
 		if not is_instance_valid(p):
 			continue
+		var old = _prompts[p]
+		if not is_instance_valid(old) or not is_instance_valid(old.camera) or old.camera.is_queued_for_deletion() 				or old.split != Settings.split_screen or (old.split and old.camera.get_parent().get("target") != p):
+			if is_instance_valid(old):
+				old.get_parent().queue_free()
+			_make_prompt(p)   # the screens were rebuilt (split screen on/off)
 		var pr0: Prompt = _prompts[p]
 		if p.get("bracing") != null and not p.dead:
 			# holding a gate (or the Demon's sword) up: he can't move; say how to let go
@@ -342,67 +364,159 @@ func _beam(door: Node3D) -> void:
 
 # ------------------------------------------------------------------------------------------------
 
-## One player's prompt: the button picture and a word over the part, seen only by that player's camera.
-class Prompt extends Node3D:
-	var layer := 1
+## One player's prompt card, on their own screen, pointing at the part: a dark rounded card framed in the
+## player's colour (amber Kaya, cyan Lira) with the button (PlayStation glyph, or a key cap on the keyboard)
+## and the word, a little pointer under it down to the part. It pops in, floats gently, the button pulses;
+## it stays inside the screen and hides when the part is behind the camera.
+class Prompt extends Control:
 	var player: Node
-	var _glyph: Sprite3D
-	var _label: Label3D
+	var main: Node
+	var split := false   ## made for split screen (two views) or one shared screen
+	var camera: Camera3D
+	var accent := Color.WHITE
+	var _panel: PanelContainer
+	var _glyph: TextureRect
+	var _key: Label
+	var _label: Label
 	var _for: Node
 	var _text := ""
 	var _shown := false
+	var _at := Vector3.ZERO
+	var _box: StyleBoxFlat
 
 	func _ready() -> void:
-		top_level = true
-		_glyph = Sprite3D.new()
-		_glyph.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_glyph.no_depth_test = true
-		_glyph.fixed_size = true
-		_glyph.pixel_size = 0.0011
-		_glyph.render_priority = 10
-		_glyph.layers = layer
-		_glyph.shaded = false
-		add_child(_glyph)
-		_label = Label3D.new()
-		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_label.no_depth_test = true
-		_label.fixed_size = true
-		_label.pixel_size = 0.0011
-		_label.font_size = 40
-		_label.outline_size = 12
-		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label.render_priority = 11
-		_label.outline_render_priority = 10
-		_label.layers = layer
-		_label.modulate = Color("#fff3d6")
-		add_child(_label)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
+		_panel = PanelContainer.new()
+		_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_box = StyleBoxFlat.new()
+		_box.bg_color = Color(0.06, 0.045, 0.11, 0.9)
+		_box.border_color = accent
+		_box.set_border_width_all(2)
+		_box.set_corner_radius_all(14)
+		_box.content_margin_left = 10
+		_box.content_margin_right = 16
+		_box.content_margin_top = 6
+		_box.content_margin_bottom = 6
+		_box.shadow_color = Color(accent, 0.35)
+		_box.shadow_size = 8
+		_panel.add_theme_stylebox_override("panel", _box)
+		add_child(_panel)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_panel.add_child(row)
+		_glyph = TextureRect.new()
+		_glyph.custom_minimum_size = Vector2(38, 38)
+		_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_glyph.pivot_offset = Vector2(19, 19)
+		row.add_child(_glyph)
+		_key = Label.new()   # a key cap for the keyboard
+		var cap := StyleBoxFlat.new()
+		cap.bg_color = Color(0.93, 0.9, 0.98)
+		cap.set_corner_radius_all(7)
+		cap.content_margin_left = 9
+		cap.content_margin_right = 9
+		cap.content_margin_top = 1
+		cap.content_margin_bottom = 3
+		cap.shadow_color = Color(0, 0, 0, 0.5)
+		cap.shadow_offset = Vector2(0, 3)
+		cap.shadow_size = 1
+		_key.add_theme_stylebox_override("normal", cap)
+		_key.add_theme_color_override("font_color", Color(0.1, 0.08, 0.16))
+		_key.add_theme_font_size_override("font_size", 20)
+		_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(_key)
+		_label = Label.new()
+		_label.add_theme_font_size_override("font_size", 22)
+		_label.add_theme_color_override("font_color", Color("#fff3d6"))
+		_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+		_label.add_theme_constant_override("outline_size", 3)
+		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(_label)
 
 	func show_prompt(node: Node, at: Vector3, glyph: String, key: String, text: String) -> void:
-		global_position = at + Vector3.UP * 0.12 * sin(Time.get_ticks_msec() * 0.004)
+		_at = at
 		if node == _for and _shown and text == _text:
 			return
 		_text = text
 		_for = node
 		_shown = true
 		visible = true
-		# the button above, the word centred under it
-		if key == "" and glyph != "":
+		var pad := key == "" and glyph != ""
+		_glyph.visible = pad
+		_key.visible = not pad and key != ""
+		if pad:
 			_glyph.texture = load("res://ui/icons/glyph_%s.png" % glyph)
-			_glyph.visible = true
-			_glyph.offset = Vector2(0, 62)
-			_label.text = text
-		else:
-			_glyph.visible = false
-			_label.text = ("[%s]  " % key if key != "" else "") + text
-		scale = Vector3.ONE * 0.6
-		create_tween().tween_property(self, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_key.text = key
+		_label.text = text
+		_panel.reset_size()
+		modulate.a = 0.0
+		_panel.scale = Vector2.ONE * 0.75
+		var t := create_tween().set_parallel(true)
+		t.tween_property(self, "modulate:a", 1.0, 0.15)
+		t.tween_property(_panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func hide_prompt() -> void:
 		if _shown:
 			_shown = false
 			_for = null
 			visible = false
+
+	func _process(_delta: float) -> void:
+		if not _shown or camera == null or not is_instance_valid(camera):
+			return
+		if camera.is_position_behind(_at):
+			_panel.visible = false
+			return
+		_panel.visible = true
+		var view := get_viewport().get_visible_rect().size
+		var spot := camera.unproject_position(_at)
+		var t := Time.get_ticks_msec() * 0.001
+		var sz := _panel.size
+		_panel.pivot_offset = Vector2(sz.x * 0.5, sz.y)
+		var pos := spot - Vector2(sz.x * 0.5, sz.y + 18.0 + 4.0 * sin(t * 2.4))
+		pos.x = clampf(pos.x, 12.0, view.x - sz.x - 12.0)
+		pos.y = clampf(pos.y, 12.0, view.y - sz.y - 40.0)
+		var keep := _keep_out()
+		if keep.has_area() and Rect2(pos, sz).grow(6.0).intersects(keep):
+			if keep.end.x + 10.0 + sz.x <= view.x - 12.0:
+				pos.x = keep.end.x + 10.0
+			else:
+				pos.y = keep.end.y + 10.0
+		_panel.position = pos
+		_tip = Vector2(clampf(spot.x, pos.x + 16.0, pos.x + sz.x - 16.0), pos.y + sz.y)
+		var beat := 1.0 + 0.08 * maxf(sin(t * 5.0), 0.0)
+		_glyph.scale = Vector2.ONE * beat
+		queue_redraw()
+
+	var _tip := Vector2.ZERO
+
+	## The small parchment and the last page's note (top left of the whole window), in this viewport's pixels.
+	func _keep_out() -> Rect2:
+		if main == null or not is_instance_valid(main.parchment) or not main.parchment.visible:
+			return Rect2()
+		var r: Rect2 = main.parchment._hud_rect()
+		var note: Label = main._note
+		if note and note.visible and note.text != "":
+			r = r.merge(note.get_global_rect())
+		var vp := get_viewport()
+		var box := vp.get_parent() as SubViewportContainer
+		if box:
+			var k := Vector2(vp.get_visible_rect().size) / box.size
+			r = Rect2((r.position - box.global_position) * k, r.size * k)
+		return r
+
+	## The little pointer under the card, toward the part.
+	func _draw() -> void:
+		if not _shown or not _panel.visible:
+			return
+		var a := _tip + Vector2(-9, -1)
+		var b := _tip + Vector2(9, -1)
+		var c := _tip + Vector2(0, 12)
+		draw_colored_polygon(PackedVector2Array([a, b, c]), Color(0.06, 0.045, 0.11, 0.9))
+		draw_polyline(PackedVector2Array([a, c, b]), accent, 2.0, true)
 
 
 ## Where something has to go: a gold ring turning on the floor, an arrow bobbing over it, a warm light.

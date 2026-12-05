@@ -73,8 +73,6 @@ func _ready() -> void:
 	camera.fov = float(target.get("camera_fov")) if target.get("camera_fov") != null else 70.0
 	camera.near = 0.05
 	add_child(camera)
-	# the other player's prompts are not for this screen (guide.gd: Kaya's on layer 11, Lira's on 12)
-	camera.set_cull_mask_value(12 if target.can_push_heavy else 11, false)
 	yaw = _roomiest_yaw()
 	global_position = target.camera_focus()
 	_dist = target.camera_distance

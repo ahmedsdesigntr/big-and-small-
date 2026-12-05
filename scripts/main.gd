@@ -36,6 +36,9 @@ const ROOM_END_SOUNDS := [
 const ENDING_LINES := ["ending_1", "ending_2", "ending_3", "ending_4", "ending_5", "ending_credits"]
 const ENDING_LINE_TIME := 4.5
 const CARD_TIME := 6.0
+const EQUIP_HUD := preload("res://ui/equip_hud.gd")
+const NOTE_TIME := 20.0        ## seconds the last page's note stays under the small parchment
+const NOTE_CHARS := 110        ## the note shows this much of the page's text
 const PAGE_CARD_TIME := 10.0  ## a found page stays this long at the bottom, then its text stays small at the top left
 const NEXT_ROOM_DELAY := 3.0
 const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
@@ -55,6 +58,8 @@ var parchment: Control
 var piece_order: Array[int] = [0, 1, 2, 3, 4, 5]   ## page number - 1 -> which parchment piece it gives (shuffled each game)
 var _note: Label               ## the last page found, small, under the parchment
 var _note_text := ""
+var _note_left := 0.0
+var _paper := false   ## the card is a page (tall paper): the weapon slots hide behind it meanwhile
 var _ending := false
 var _huds: CanvasLayer
 var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar)
@@ -323,8 +328,7 @@ func page_found(number: int, text: String) -> void:
 		room.get_node(who).learn("punch" if number == 5 else "bolt")
 		card += "\n\n" + Settings.t("learned_punch" if number == 5 else "learned_bolt")
 		Sound.play("game_start", -6.0)
-	_note_text = card
-	_update_note()
+	_set_note(card)
 	show_card(card + "
 " + String(Settings.t("close_hint")), PAGE_CARD_TIME, true)
 
@@ -363,8 +367,7 @@ func _play_page_story(number: int, text: String) -> void:
 		banter.room = room
 		room.add_child(banter)
 	parchment.add_piece(piece_for(number))
-	_note_text = (Settings.t("page") % number) + "\n" + text
-	_update_note()
+	_set_note((Settings.t("page") % number) + "\n" + text)
 
 
 ## After page 4: two doors rise in the greenhouse garden (scenes/story/story_doors.gd). The red one leads
@@ -437,9 +440,15 @@ func card_text() -> String:
 
 
 func _process(delta: float) -> void:
+	_keep_clear()
 	if _card_left > 0.0:
 		_card_left -= delta
 		_card.visible = _card_left > 0.0
+	if _note_left > 0.0:
+		_note_left -= delta
+		if _note_left <= 0.0:
+			_note_text = ""
+			_update_note()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -535,7 +544,7 @@ func _make_equip_huds() -> void:
 	add_child(_huds)
 	var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]   # player 1 first (left)
 	for i in order.size():
-		var hud := preload("res://ui/equip_hud.gd").new()
+		var hud := EQUIP_HUD.new()
 		hud.player = room.get_node(order[i])
 		_huds.add_child(hud)
 		var right := (0.5 if i == 0 else 1.0) if Settings.split_screen else 1.0
@@ -648,18 +657,21 @@ func _make_parchment() -> void:
 
 ## A found page is shown big on a paper-coloured card; other messages stay plain white text.
 func _style_card(paper: bool) -> void:
+	_paper = paper
 	if paper:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.93, 0.86, 0.68, 0.96)
 		sb.border_color = Color(0.45, 0.3, 0.14)
 		sb.set_border_width_all(4)
 		sb.set_corner_radius_all(10)
-		sb.set_content_margin_all(26)
+		sb.set_content_margin_all(18)
+		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_size = 10
 		_card.add_theme_stylebox_override("normal", sb)
-		_card.add_theme_font_size_override("font_size", 26)
+		_card.add_theme_font_size_override("font_size", 21)
 		_card.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05))
 		_card.add_theme_constant_override("outline_size", 0)
-		_card.custom_minimum_size.x = 1000
+		_card.custom_minimum_size.x = 880   # narrow and low: clear of the weapon slots and the middle of the views
 	else:
 		_card.remove_theme_stylebox_override("normal")
 		_card.add_theme_font_size_override("font_size", 30)
@@ -668,7 +680,32 @@ func _style_card(paper: bool) -> void:
 		_card.custom_minimum_size.x = 1400
 
 
+## Nothing covers anything: the weapon slots step aside while a page card is read, and the boss heart
+## fades while a parchment piece flies in over the top middle.
+func _keep_clear() -> void:
+	if _huds:
+		var reading := _card.visible and _paper
+		for c in _huds.get_children():
+			if c.get_script() == EQUIP_HUD:
+				c.visible = not reading
+	if _boss_bar.visible:
+		_boss_bar.modulate.a = move_toward(_boss_bar.modulate.a, 0.12 if parchment._busy else 1.0, 0.08)
+
+
 ## The last page's text stays small under the parchment (top left) so it can be read again.
+## The last page under the small parchment: its title and the start of its text, for NOTE_TIME seconds
+## (the whole text was on the big card; a long note covered the left of the screen).
+func _set_note(full: String) -> void:
+	var lines := full.split("\n", false)
+	var title: String = lines[0] if lines.size() > 0 else ""
+	var rest := " ".join(lines.slice(1)).strip_edges()
+	if rest.length() > NOTE_CHARS:
+		rest = rest.substr(0, NOTE_CHARS).rstrip(" ,;:") + "…"
+	_note_text = title + ("\n" + rest if rest != "" else "")
+	_note_left = NOTE_TIME
+	_update_note()
+
+
 func _update_note() -> void:
 	if not _note:
 		return
