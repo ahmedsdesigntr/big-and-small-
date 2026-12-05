@@ -8,6 +8,8 @@ extends Node3D
 ## When a wall squeezes it close, the camera rises and looks down over the player instead of sitting
 ## on their back; if it still ends up very close, the player's own model turns see-through.
 ## With the stick left alone for a moment while walking, it eases back behind the player.
+## Looking up: the camera stays at its height and only the lens tilts up (ORBIT_UP_MAX), so little Lira
+## can look up at levers and Kaya instead of the camera hitting the floor and tipping down.
 ## No flicker at corners and furniture edges:
 ##   - how much to tilt is measured along the player's own chosen angle, never along the tilted one,
 ##     so tilting can't change its own reason to tilt (that loop made the camera shake);
@@ -18,7 +20,9 @@ extends Node3D
 
 const TURN_SPEED := 2.6              ## radians per second at full stick
 const PITCH_MIN := -1.15             ## looking down
-const PITCH_MAX := 0.2               ## looking slightly up
+const PITCH_MAX := 0.9               ## looking up (about 50 degrees)
+const ORBIT_UP_MAX := 0.05           ## the camera never swings lower than this; looking further up tilts
+                                     ## the lens in place (orbiting down took Lira's camera into the floor)
 const PITCH_DEFAULT := -0.42
 const PITCH_SQUEEZED := -1.3         ## how far it tips down when a wall pushes it in (almost overhead)
 const FOLLOW := 10.0                 ## how quickly the rig catches up with the player
@@ -81,9 +85,10 @@ func _process(delta: float) -> void:
 
 	var full := float(target.camera_distance)
 	# 1. How squeezed is the player's own chosen angle? That decides the tilt (no feedback from the tilt).
-	var squeeze := 1.0 - _free(pitch, full) / full
+	var orbit := minf(pitch, ORBIT_UP_MAX)   # where the camera sits; the rest of a look up is the lens
+	var squeeze := 1.0 - _free(orbit, full) / full
 	_tilt = move_toward(_tilt, squeeze, TILT_SPEED * delta)
-	var shown_pitch := lerpf(pitch, minf(pitch, PITCH_SQUEEZED), _tilt)
+	var shown_pitch := lerpf(orbit, minf(orbit, PITCH_SQUEEZED), _tilt)
 	# 2. How far can the camera sit along the angle it actually shows? Dead zone both ways.
 	var free := _free(shown_pitch, full)
 	if free < _dist - IN_SLACK:
@@ -93,6 +98,7 @@ func _process(delta: float) -> void:
 	_dist = minf(_dist, free)   # never inside a wall, whatever the smoothing says
 	rotation = Vector3(shown_pitch, yaw, 0.0)
 	camera.position = Vector3(0, 0, _dist)
+	camera.rotation.x = pitch - orbit
 	target.view_yaw = yaw
 	_fade(target, _dist < full * FADE_RATIO)
 

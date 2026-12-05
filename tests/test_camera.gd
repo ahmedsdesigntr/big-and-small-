@@ -28,6 +28,7 @@ func _initialize() -> void:
 	await _frames(80)
 	_check_camera("Kaya against the bedroom's front wall", main.find_child("KayaCamera", true, false))
 	await _no_flicker()
+	await _looks_up()
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 
@@ -62,6 +63,21 @@ func _no_flicker() -> void:
 		for k in r[3]:
 			_key(k, false)
 	_check("no camera shake along walls, furniture and corners (%d jumps in 2400 frames)" % jumps, jumps <= 4)
+
+
+## Both players can look up with the right stick, Lira too (her camera used to hit the floor and tip down).
+func _looks_up() -> void:
+	for room in [0, 5]:
+		main.load_room(room)
+		await _frames(30)
+		for who in ["Kaya", "Lira"]:
+			var rig = main.find_child(who + "Camera", true, false)
+			rig.pitch = rig.PITCH_MAX
+			await _frames(90)
+			var up: float = (-rig.camera.global_basis.z).y
+			_check("room %d, %s looks up (view %.2f up)" % [room + 1, who, up], up > 0.5)
+			_check("room %d, %s's camera stays above the floor" % [room + 1, who], rig.camera.global_position.y > rig.target.global_position.y + 0.1)
+			rig.pitch = rig.PITCH_DEFAULT
 
 
 func _key(k: Key, down: bool) -> void:
