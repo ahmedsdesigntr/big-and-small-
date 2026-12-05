@@ -10,21 +10,68 @@
 [ext_resource type="PackedScene" path="res://scenes/characters/lira_nox.tscn" id="8_lira"]
 [ext_resource type="Script" path="res://scenes/parts/door.gd" id="s1"]
 
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/cobblestone_floor_04/cobblestone_floor_04_diff_1k.jpg" id="t_cobblestone_floor_04_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/cobblestone_floor_04/cobblestone_floor_04_nor_gl_1k.jpg" id="t_cobblestone_floor_04_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/cobblestone_floor_04/cobblestone_floor_04_rough_1k.jpg" id="t_cobblestone_floor_04_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_diff_1k.jpg" id="t_castle_wall_varriation_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_nor_gl_1k.jpg" id="t_castle_wall_varriation_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/castle_wall_varriation/castle_wall_varriation_rough_1k.jpg" id="t_castle_wall_varriation_rough"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_diff_1k.jpg" id="t_dark_wooden_planks_diff"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.jpg" id="t_dark_wooden_planks_nor_gl"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_rough_1k.jpg" id="t_dark_wooden_planks_rough"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/room_03_decor.tscn" id="9_decor"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.35, 0.45, 0.6, 1)
+background_color = Color(0.015, 0.02, 0.03, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.7, 0.7, 0.75, 1)
-ambient_light_energy = 0.9
+ambient_light_color = Color(0.32, 0.38, 0.5, 1)
+ambient_light_energy = 0.85
+tonemap_mode = 2
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.03
+fog_enabled = true
+fog_light_color = Color(0.06, 0.075, 0.1, 1)
+fog_density = 0.018
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 0.85
 
 [sub_resource type="StandardMaterial3D" id="floor"]
-albedo_color = Color(0.6, 0.57, 0.5, 1)
+albedo_color = Color(0.5, 0.5, 0.55, 1)
+albedo_texture = ExtResource("t_cobblestone_floor_04_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_cobblestone_floor_04_nor_gl")
+roughness = 0.45
+roughness_texture = ExtResource("t_cobblestone_floor_04_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+metallic_specular = 0.7
 
 [sub_resource type="StandardMaterial3D" id="wall"]
-albedo_color = Color(0.75, 0.7, 0.62, 1)
+albedo_color = Color(0.55, 0.55, 0.6, 1)
+albedo_texture = ExtResource("t_castle_wall_varriation_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_castle_wall_varriation_nor_gl")
+roughness = 0.75
+roughness_texture = ExtResource("t_castle_wall_varriation_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.22, 0.22, 0.22)
 
 [sub_resource type="StandardMaterial3D" id="stone"]
-albedo_color = Color(0.55, 0.5, 0.45, 1)
+albedo_color = Color(0.78, 0.78, 0.82, 1)
+albedo_texture = ExtResource("t_castle_wall_varriation_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_castle_wall_varriation_nor_gl")
+roughness = 0.8
+roughness_texture = ExtResource("t_castle_wall_varriation_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.4, 0.4, 0.4)
 
 [sub_resource type="BoxMesh" id="bm1"]
 material = SubResource("floor")
@@ -83,7 +130,15 @@ size = Vector3(5, 0.5, 5.122)
 size = Vector3(5, 0.5, 5.122)
 
 [sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.36, 0.22, 0.13, 1)
+albedo_color = Color(0.75, 0.6, 0.5, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dark_wooden_planks_nor_gl")
+roughness = 0.9
+roughness_texture = ExtResource("t_dark_wooden_planks_rough")
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.45, 0.45, 0.45)
 
 [sub_resource type="BoxMesh" id="bm9"]
 material = SubResource("wood")
@@ -121,8 +176,10 @@ size = Vector3(4.8, 0.4, 3)
 size = Vector3(4.8, 0.4, 3)
 
 [sub_resource type="StandardMaterial3D" id="glass"]
-albedo_color = Color(0.6, 0.8, 1, 0.5)
-transparency = 1
+albedo_color = Color(1, 0.72, 0.4, 1)
+emission_enabled = true
+emission = Color(1, 0.6, 0.28, 1)
+emission_energy_multiplier = 1.6
 
 [sub_resource type="BoxMesh" id="bm14"]
 material = SubResource("glass")
@@ -134,6 +191,97 @@ albedo_color = Color(0.6, 0.45, 0.25, 1)
 [sub_resource type="BoxMesh" id="bm15"]
 material = SubResource("painting")
 size = Vector3(6, 3.5, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="crate_planks"]
+albedo_color = Color(0.85, 0.62, 0.45, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+normal_enabled = true
+normal_texture = ExtResource("t_dark_wooden_planks_nor_gl")
+roughness_texture = ExtResource("t_dark_wooden_planks_rough")
+uv1_triplanar = true
+uv1_scale = Vector3(0.9, 0.9, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="crate_frame"]
+albedo_color = Color(0.5, 0.33, 0.22, 1)
+albedo_texture = ExtResource("t_dark_wooden_planks_diff")
+roughness = 0.9
+uv1_triplanar = true
+uv1_scale = Vector3(1.5, 1.5, 1.5)
+
+[sub_resource type="BoxMesh" id="crate_core"]
+material = SubResource("crate_planks")
+size = Vector3(1.32, 1.32, 1.32)
+
+[sub_resource type="BoxMesh" id="crate_post"]
+material = SubResource("crate_frame")
+size = Vector3(0.16, 1.4, 0.16)
+
+[sub_resource type="BoxMesh" id="crate_rail"]
+material = SubResource("crate_frame")
+size = Vector3(1.4, 0.16, 0.16)
+
+[sub_resource type="BoxMesh" id="crate_brace"]
+material = SubResource("crate_frame")
+size = Vector3(1.6, 0.14, 0.05)
+
+[sub_resource type="BoxShape3D" id="crate_s"]
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="BoxMesh" id="brick0"]
+material = SubResource("stone")
+size = Vector3(0.53, 0.25, 0.37)
+
+[sub_resource type="BoxMesh" id="brick1"]
+material = SubResource("stone")
+size = Vector3(0.66, 0.26, 0.31)
+
+[sub_resource type="BoxMesh" id="brick2"]
+material = SubResource("stone")
+size = Vector3(0.45, 0.28, 0.35)
+
+[sub_resource type="BoxMesh" id="brick3"]
+material = SubResource("stone")
+size = Vector3(0.53, 0.3, 0.39)
+
+[sub_resource type="BoxMesh" id="brick4"]
+material = SubResource("stone")
+size = Vector3(0.74, 0.24, 0.43)
+
+[sub_resource type="BoxMesh" id="brick5"]
+material = SubResource("stone")
+size = Vector3(0.5, 0.26, 0.47)
+
+[sub_resource type="BoxMesh" id="brick6"]
+material = SubResource("stone")
+size = Vector3(0.63, 0.27, 0.43)
+
+[sub_resource type="BoxMesh" id="brick7"]
+material = SubResource("stone")
+size = Vector3(0.47, 0.27, 0.42)
+
+[sub_resource type="BoxMesh" id="brick8"]
+material = SubResource("stone")
+size = Vector3(0.56, 0.18, 0.47)
+
+[sub_resource type="BoxMesh" id="brick9"]
+material = SubResource("stone")
+size = Vector3(0.62, 0.27, 0.48)
+
+[sub_resource type="BoxMesh" id="brick10"]
+material = SubResource("stone")
+size = Vector3(0.7, 0.29, 0.38)
+
+[sub_resource type="BoxMesh" id="brick11"]
+material = SubResource("stone")
+size = Vector3(0.73, 0.23, 0.49)
+
+[sub_resource type="BoxMesh" id="brick12"]
+material = SubResource("stone")
+size = Vector3(0.76, 0.19, 0.33)
+
+[sub_resource type="BoxMesh" id="brick13"]
+material = SubResource("stone")
+size = Vector3(0.53, 0.3, 0.39)
 
 [node name="Room03Courtyard" type="Node3D"]
 
@@ -320,6 +468,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 11, -1.5)
 who = "Lira"
 
 [node name="Painting" type="MeshInstance3D" parent="Build"]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 5, 11.75, -7.8)
 mesh = SubResource("bm15")
 
@@ -336,23 +485,262 @@ message = "İlk yumruk tokuşturma! Oda 3 tamam."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)
-light_color = Color(1, 0.95, 0.85, 1)
-light_energy = 1.0
+light_color = Color(0.55, 0.65, 0.88, 1)
+light_energy = 0.7
 shadow_enabled = true
 
 [node name="Warm" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4, 2)
 light_color = Color(1, 0.6, 0.3, 1)
-light_energy = 1.0
+light_energy = 0.6
 omni_range = 12
 shadow_enabled = false
 
 [node name="Kaya" parent="." instance=ExtResource("7_kaya")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 4)
+collision_mask = 11
 
 [node name="Lira" parent="." instance=ExtResource("8_lira")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1, 0, 4)
+collision_mask = 9
 
 [node name="RoomCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, -0, 0, 0, 0.7507, 0.6606, -0, -0.6606, 0.7507, 0, 20.5, 17.75)
 fov = 60
+cull_mask = 1048573
+
+[node name="BodyMesh" parent="ShaftCrateA"]
+visible = false
+
+[node name="BodyShape" parent="ShaftCrateA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("crate_s")
+
+; a smaller, built wooden crate instead of the plain 2 m box
+[node name="Look" type="Node3D" parent="ShaftCrateA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Core" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+mesh = SubResource("crate_core")
+
+[node name="Post0" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post1" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post2" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post3" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="RailX0" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ0" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX1" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ1" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX2" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ2" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX3" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ3" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="BraceF" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, 0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceB" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, -0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceL" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, -0.68, 0, 0)
+mesh = SubResource("crate_brace")
+
+[node name="BraceR" type="MeshInstance3D" parent="ShaftCrateA/Look"]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, 0.68, 0, 0)
+mesh = SubResource("crate_brace")
+
+[node name="BodyMesh" parent="ShaftCrateB"]
+visible = false
+
+[node name="BodyShape" parent="ShaftCrateB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("crate_s")
+
+; a smaller, built wooden crate instead of the plain 2 m box
+[node name="Look" type="Node3D" parent="ShaftCrateB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Core" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+mesh = SubResource("crate_core")
+
+[node name="Post0" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post1" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post2" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post3" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="RailX0" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ0" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX1" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ1" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX2" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ2" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX3" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ3" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="BraceF" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, 0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceB" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, -0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceL" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, -0.68, 0, 0)
+mesh = SubResource("crate_brace")
+
+[node name="BraceR" type="MeshInstance3D" parent="ShaftCrateB/Look"]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, 0.68, 0, 0)
+mesh = SubResource("crate_brace")
+
+[node name="BodyMesh" parent="ShaftRubble"]
+visible = false
+
+; a heap of broken bricks instead of the plain block
+[node name="Heap" type="Node3D" parent="ShaftRubble"]
+
+[node name="Brick0" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(-0.3766, 0.1092, 0.9199, 0, 0.9930, -0.1179, -0.9264, -0.0444, -0.3740, 0.558, 0.12, -0.211)
+mesh = SubResource("brick0")
+
+[node name="Brick1" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(-0.6843, 0.1494, 0.7137, 0, 0.9788, -0.2049, -0.7292, -0.1402, -0.6698, -0.021, 0.12, 0.005)
+mesh = SubResource("brick1")
+
+[node name="Brick2" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(-0.9842, 0.0129, 0.1765, 0, 0.9974, -0.0727, -0.1770, -0.0716, -0.9816, 0.512, 0.12, 0.441)
+mesh = SubResource("brick2")
+
+[node name="Brick3" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(0.0970, -0.1229, 0.9877, 0, 0.9923, 0.1235, -0.9953, -0.0120, 0.0963, -0.365, 0.12, -0.183)
+mesh = SubResource("brick3")
+
+[node name="Brick4" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(0.9992, -0.0057, 0.0408, 0, 0.9904, 0.1380, -0.0412, -0.1379, 0.9896, 0.181, 0.12, -0.105)
+mesh = SubResource("brick4")
+
+[node name="Brick5" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(-0.7412, -0.1112, 0.6621, 0, 0.9862, 0.1656, -0.6713, 0.1227, -0.7309, 0.385, 0.12, 0.458)
+mesh = SubResource("brick5")
+
+[node name="Brick6" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(-0.3607, -0.1692, 0.9172, 0, 0.9834, 0.1814, -0.9327, 0.0654, -0.3547, 0.001, 0.12, -0.001)
+mesh = SubResource("brick6")
+
+[node name="Brick7" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(0.7912, -0.0848, 0.6057, 0, 0.9903, 0.1386, -0.6116, -0.1097, 0.7836, 0.342, 0.36, -0.353)
+mesh = SubResource("brick7")
+
+[node name="Brick8" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(0.6146, 0.1764, 0.7688, 0, 0.9747, -0.2236, -0.7888, 0.1374, 0.5991, -0.118, 0.36, -0.242)
+mesh = SubResource("brick8")
+
+[node name="Brick9" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(0.8001, 0.1283, 0.5860, 0, 0.9769, -0.2138, -0.5999, 0.1711, 0.7816, 0.338, 0.36, -0.072)
+mesh = SubResource("brick9")
+
+[node name="Brick10" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(-0.9448, -0.0322, 0.3261, 0, 0.9952, 0.0982, -0.3277, 0.0928, -0.9402, 0.091, 0.36, 0.156)
+mesh = SubResource("brick10")
+
+[node name="Brick11" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(0.8971, -0.0932, 0.4320, 0, 0.9775, 0.2109, -0.4419, -0.1892, 0.8769, -0.12, 0.36, -0.091)
+mesh = SubResource("brick11")
+
+[node name="Brick12" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(0.9999, 0.0009, 0.0106, 0, 0.9962, -0.0868, -0.0106, 0.0868, 0.9962, -0.031, 0.6, 0.079)
+mesh = SubResource("brick12")
+
+[node name="Brick13" type="MeshInstance3D" parent="ShaftRubble/Heap"]
+transform = Transform3D(-0.8418, -0.0051, 0.5397, 0, 1.0000, 0.0094, -0.5398, 0.0079, -0.8418, -0.078, 0.6, 0.009)
+mesh = SubResource("brick13")
+
+[node name="GrateMesh" parent="Shaft0"]
+visible = false
+
+[node name="GrateMesh" parent="Shaft1"]
+visible = false
+
+[node name="GrateMesh" parent="Shaft2"]
+visible = false
+
+[node name="Decor" parent="." instance=ExtResource("9_decor")]
+
+[editable path="ShaftCrateA"]
+[editable path="ShaftCrateB"]
+[editable path="ShaftRubble"]
+[editable path="Shaft0"]
+[editable path="Shaft1"]
+[editable path="Shaft2"]
