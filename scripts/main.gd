@@ -30,6 +30,7 @@ const ROOM_END_SOUNDS := [
 const ENDING_LINES := ["ending_1", "ending_2", "ending_3", "ending_4", "ending_5", "ending_credits"]
 const ENDING_LINE_TIME := 4.5
 const CARD_TIME := 6.0
+const PAGE_CARD_TIME := 10.0  ## a found page stays this long at the bottom, then its text stays small at the top left
 const NEXT_ROOM_DELAY := 3.0
 
 @export var debug_keys := true
@@ -41,6 +42,10 @@ var menu: Control
 var _screens: CanvasLayer
 var _card: Label
 var _card_left := 0.0
+var parchment: Control
+var piece_order: Array[int] = [0, 1, 2, 3, 4, 5]   ## page number - 1 -> which parchment piece it gives (shuffled each game)
+var _note: Label               ## the last page found, small, under the parchment
+var _note_text := ""
 var _ending := false
 var _huds: CanvasLayer
 var _boss_bar: ProgressBar
@@ -50,7 +55,8 @@ var _skip_line := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps listening for Options while the game is paused
 	add_to_group("hud")
-	_make_card()
+	_make_parchment()
+	_make_card()                  # after the parchment: the text card is drawn over the flying piece
 	var layer := CanvasLayer.new()
 	layer.layer = 3
 	add_child(layer)
@@ -76,6 +82,11 @@ func play_intro() -> void:
 ## From the menus: a new game from this room.
 func start_game(index: int) -> void:
 	pages.clear()
+	piece_order.shuffle()                      # the pieces come in a random order, not room by room
+	parchment.reset()
+	parchment.visible = true
+	_note_text = ""
+	_update_note()
 	load_room(index)
 	Sound.play("game_start")
 	show_controllers()
@@ -93,6 +104,8 @@ func to_main_menu() -> void:
 		remove_child(room)
 		room = null
 	_clear_screens()
+	parchment.visible = false
+	_update_note()
 	get_tree().paused = false
 	_card.visible = false
 	_card_left = 0.0
@@ -233,6 +246,7 @@ func set_split_screen(on: bool) -> void:
 func page_found(number: int, text: String) -> void:
 	if number not in pages:
 		pages.append(number)
+		parchment.add_piece(piece_order[(number - 1) % piece_order.size()])
 	Sound.play("clue_pickup")
 	Sound.play("clue_card_open", -4.0)
 	var card: String = (Settings.t("page") % number) + "\n" + text
@@ -241,13 +255,16 @@ func page_found(number: int, text: String) -> void:
 		room.get_node(who).learn("punch" if number == 5 else "bolt")
 		card += "\n\n" + Settings.t("learned_punch" if number == 5 else "learned_bolt")
 		Sound.play("game_start", -6.0)
-	show_card(card)
+	_note_text = card
+	_update_note()
+	show_card(card, PAGE_CARD_TIME, true)
 
 
-func show_card(text: String) -> void:
+func show_card(text: String, time := CARD_TIME, paper := false) -> void:
+	_style_card(paper)
 	_card.text = text
 	_card.visible = true
-	_card_left = CARD_TIME
+	_card_left = time
 
 
 func card_text() -> String:
@@ -411,3 +428,64 @@ func _make_card() -> void:
 	_card.add_theme_constant_override("outline_size", 10)
 	_card.visible = false
 	top.add_child(_card)
+	_note = Label.new()
+	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.add_theme_color_override("font_color", Color(0.97, 0.93, 0.85))
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.06, 0.045, 0.035, 0.75)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(8)
+	_note.add_theme_stylebox_override("normal", box)
+	_note.visible = false
+	top.add_child(_note)
+	get_viewport().size_changed.connect(_update_note)
+
+
+# ---------------------------------------------------------------- the parchment, page card and last-page note
+func _make_parchment() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	add_child(layer)
+	parchment = preload("res://ui/parchment.gd").new()
+	parchment.visible = false
+	layer.add_child(parchment)
+
+
+## A found page is shown big on a paper-coloured card; other messages stay plain white text.
+func _style_card(paper: bool) -> void:
+	if paper:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.93, 0.86, 0.68, 0.96)
+		sb.border_color = Color(0.45, 0.3, 0.14)
+		sb.set_border_width_all(4)
+		sb.set_corner_radius_all(10)
+		sb.set_content_margin_all(26)
+		_card.add_theme_stylebox_override("normal", sb)
+		_card.add_theme_font_size_override("font_size", 40)
+		_card.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05))
+		_card.add_theme_constant_override("outline_size", 0)
+		_card.custom_minimum_size.x = 1500
+	else:
+		_card.remove_theme_stylebox_override("normal")
+		_card.add_theme_font_size_override("font_size", 30)
+		_card.remove_theme_color_override("font_color")
+		_card.add_theme_constant_override("outline_size", 10)
+		_card.custom_minimum_size.x = 1400
+
+
+## The last page's text stays small under the parchment (top left) so it can be read again.
+func _update_note() -> void:
+	if not _note:
+		return
+	_note.visible = _note_text != "" and parchment != null and parchment.visible
+	if not _note.visible:
+		return
+	var r: Rect2 = parchment.note_rect()
+	var s := clampf(get_viewport().get_visible_rect().size.y / 1080.0, 0.55, 1.8)
+	_note.add_theme_font_size_override("font_size", int(17 * s))
+	_note.custom_minimum_size = Vector2(r.size.x, 0.0)
+	_note.size = Vector2(r.size.x, 0.0)      # the width first, so the wrapped height is right
+	_note.text = _note_text
+	_note.position = r.position
+	_note.size = Vector2(r.size.x, 0.0)

@@ -267,7 +267,7 @@ func _default_settings(settings: Node) -> void:
 	settings.persist = false
 	settings.language = "tr"
 	settings.swapped = false
-	settings.split_screen = true
+	settings.split_screen = false   # fixed room camera: the keys walk in fixed directions
 
 
 func _frames(n: int) -> void:

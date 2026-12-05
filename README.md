@@ -147,6 +147,7 @@ Henüz bağlanmayanlar: İblis sesleri (`mavren_*`, `chandelier_fall`, `final_bl
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_menu.gd` (menüler ve ayarlar)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_boss.gd` (İblis savaşı baştan sona)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_pages.gd` (kağıtlar, güçler, yuva, kuşanma)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_camera.gd` (bölünmüş ekran kameraları: her odada karakterini görüyor mu, duvara sıkışıyor mu)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_sound.gd` (sesler: her ses adının dosyası var mı, olaylar doğru sesi çalıyor mu)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
 
@@ -168,4 +169,4 @@ Bir oda = bir sahne dosyası (`room_01.tscn`, `room_02.tscn`...), böylece iki k
 ## Ölçek
 
 1 Godot birimi = 1 metre. Kaya 5 m, Lira 0,5 m, İblis yaklaşık 7 m. Kaya'nın kapıları 6 m, tüneller 0,8 m, parmaklık aralığı 0,15 m, omuz kolları yaklaşık 6 m, fırlatma hedefleri 7–8 m.
-Her odada sabit bir `RoomCamera` var (Tab ile). Odaların ön duvarları `cutaway` grubunda: her zaman gizli ve kameralar içinden geçebilir, böylece oyuncunun arkasındaki kamera odaya dışarıdan bakabilir. Ardışık bölümler yan yana dizilir, böylece sabit kameradan hiçbir yer duvar arkasında kalmaz.
+Her odada sabit bir `RoomCamera` var (Tab ile). Bölünmüş ekran kamerası (`scripts/camera_rig.gd`) her zaman odanın içinde kalır: duvar, tavan, eşya ve ön duvar onu durdurur; parmaklık ve kafesler (`camera_pass` grubu) durdurmaz. Duvar sıkıştırınca kamera yukarı kalkıp tepeden bakar, oda açılınca oyuncunun arkasında en çok boşluk olan yönü seçer, sağ çubuğa dokunulmadan yürünürse yavaşça arkaya döner. Ardışık bölümler yan yana dizilir, böylece sabit kameradan hiçbir yer duvar arkasında kalmaz.

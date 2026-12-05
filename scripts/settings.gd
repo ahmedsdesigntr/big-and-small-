@@ -9,6 +9,9 @@ const PATH := "user://settings.cfg"
 const LANGUAGES := ["tr", "en"]
 const TEXTS := {
 	"tr": {
+		"seal_title": "KRALLARIN SIRRI",
+		"seal_full": "Parşömen birleşti!
+Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırhı çatlar.",
 		"title": "Dev ve Peri",
 		"spirit_time": "RUH",
 		"start": "Başla",
@@ -44,6 +47,8 @@ const TEXTS := {
 		"slot_equipped": "Kuşanıldı",
 		"slot_unequipped": "Çıkarıldı",
 		"slot_hint": "L2: kullan · Sağ yön: kuşan/çıkar",
+		"use": "Kullan",
+		"equip_toggle": "Kuşan / Çıkar",
 		"learned_punch": "Devlerin büyüsünü öğrendiniz! Kaya artık Taş Yumruk atabilir (L2, yakın dövüş). İblis'in zayıf noktasını da biliyorsunuz: daha uzun sersem kalacak.",
 		"learned_bolt": "Perilerin büyüsünü öğrendiniz! Lira artık Işık Büyüsü atabilir (L2, uzak dövüş). İblis'i en kolay bu ışık yıkar.",
 		"ending_1": "Bir ışık parlaması…",
@@ -70,6 +75,9 @@ const TEXTS := {
 		"pad": "kol %d: %s",
 	},
 	"en": {
+		"seal_title": "THE KINGS' SECRET",
+		"seal_full": "The parchment is whole!
+The Kings' secret is out: when giant and fairy stand together, the Demon's armour cracks.",
 		"title": "Giant & Fairy",
 		"spirit_time": "SPIRIT",
 		"start": "Start",
@@ -105,6 +113,8 @@ const TEXTS := {
 		"slot_equipped": "Equipped",
 		"slot_unequipped": "Unequipped",
 		"slot_hint": "L2: use · D-pad right: equip/unequip",
+		"use": "Use",
+		"equip_toggle": "Equip / Unequip",
 		"learned_punch": "You learned the giants' magic! Kaya can throw a Stone Fist (L2, close combat). You also know the Demon's weak point: he stays dazed longer.",
 		"learned_bolt": "You learned the fairies' magic! Lira can cast a Light Spell (L2, from afar). This light brings the Demon down most easily.",
 		"ending_1": "A flash of light…",
