@@ -25,7 +25,61 @@ func _init() -> void:
 	_save("amb_greenhouse_loop", _loop(43, 14.0, _amb_greenhouse))
 	_save("amb_dungeon_loop", _loop(47, 14.0, _amb_dungeon))
 	_save("amb_boss_loop", _loop(53, 14.0, _amb_boss))
+	for i in 3:
+		var v := "abc"[i]
+		_save("surf_stone_" + v, _step_hard(61 + i, 0.06, 0.0))
+		_save("surf_marble_" + v, _step_hard(71 + i, 0.05, 0.35))
+		_save("surf_grass_" + v, _step_grass(81 + i))
 	quit()
+
+
+# ---------------------------------------------------------------- footsteps by floor (layered over each step)
+
+## A shoe on stone: a hard short click and a little grit. `ring` > 0: a polished floor in a big hall
+## (the ballroom's marble) rings on with a short echo.
+func _step_hard(seed: int, click: float, ring: float) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var n := int(RATE * (0.25 + ring * 1.5))
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var prev := 0.0
+	var body := _Resonator.new(rng.randf_range(1600.0, 2300.0), 0.96)
+	for i in n:
+		var t := float(i) / RATE
+		var w := rng.randf_range(-1.0, 1.0)
+		var hp := w - prev
+		prev = w
+		var hit := hp * exp(-t / click * 6.0) * 0.8
+		var grit := hp * 0.12 * exp(-t * 30.0) * (1.0 if rng.randf() < 0.3 else 0.0)
+		out[i] = hit + grit + body.tick(hit) * 3.0
+	if ring > 0.0:   # the hall answers: two quieter, softer repeats
+		for rep in [[0.11, 0.35], [0.23, 0.15]]:
+			var d := int(RATE * rep[0])
+			for i in range(n - 1, d - 1, -1):
+				out[i] += out[i - d] * rep[1] * ring * 2.0
+	return _finish(out, 1.2, 0.9)
+
+
+## A foot in grass and soft earth: a rustle of leaves and a dull soft thud.
+func _step_grass(seed: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var n := int(RATE * 0.35)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var prev := 0.0
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var w := rng.randf_range(-1.0, 1.0)
+		var hp := w - prev
+		prev = w
+		lp += 0.05 * (w - lp)
+		var crackle := 1.0 if rng.randf() < 0.25 else 0.25   # leaves: uneven, crackly
+		var rustle := hp * crackle * 0.4 * sin(PI * minf(t / 0.22, 1.0)) * exp(-t * 6.0)
+		out[i] = rustle + lp * 1.2 * exp(-t * 25.0)
+	return _finish(out, 1.3, 0.85)
 
 
 # ---------------------------------------------------------------- hurt and death

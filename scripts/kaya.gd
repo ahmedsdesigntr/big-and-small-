@@ -390,6 +390,8 @@ func throw_held() -> void:
 	thing.launch(v)
 	Input.start_joy_vibration(device, 0.5, 0.8, 0.2)
 	Sound.play("throw")
+	if thing.is_in_group("player"):
+		get_tree().call_group("polish", "quip", "throw_lira")   # scripts/polish.gd: Lira has words about it
 
 
 ## The fixed arc: toward the stick, or where Kaya faces when the stick is still.
@@ -443,6 +445,8 @@ func _pound_now() -> int:
 	get_tree().call_group("boss", "pounded", global_position)
 	Input.start_joy_vibration(device, 0.9, 1.0, 0.3)
 	Sound.play("ground_slam")
+	get_tree().call_group("polish", "hit_stop", 0.06)   # scripts/polish.gd: the pound lands
+	_giant_step(GIANT_LAND_POWER)                       # the ground shakes, dust flies
 	return count
 
 

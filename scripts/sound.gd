@@ -11,6 +11,7 @@ const VARIATIONS := {
 	"step_kaya": ["a", "b", "c"], "step_lira": ["a", "b", "c"], "land_crate": ["a", "b", "c"],
 	"jump_kaya": ["a", "b"], "jump_lira": ["a", "b"], "wing_flap": ["a", "b"], "lift": ["a", "b"],
 	"throw": ["a", "b"], "giant_stomp": ["a", "b", "c"], "floor_creak": ["a", "b"],
+	"surf_stone": ["a", "b", "c"], "surf_marble": ["a", "b", "c"], "surf_grass": ["a", "b", "c"],
 }
 ## Which track plays where. The team can swap files here.
 const MUSIC := {
@@ -28,6 +29,7 @@ const FALLOFF_DB := 28.0
 const VOICES := 16             ## effects that can sound at the same time
 
 var played: Array[String] = []   ## names played so far (tests read it)
+var surface := ""                ## the room's floor ("stone", "grass", "marble"; "" = wood): footsteps add "surf_" + it
 var current_music := ""
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0

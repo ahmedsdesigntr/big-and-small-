@@ -17,6 +17,12 @@ const CREAM := Color("#f4e9d2")
 const MUTED := Color("#cfc3dd")
 const FADE_TIME := 0.18
 const FOCUS_GROW := 1.04
+## The title screen's background: the story's ink drawings drift and cross-fade slowly behind the logo.
+const TITLE_ART := ["res://scenes/intro/art/ink_battle.png", "res://scenes/story/art/ink_family.png",
+		"res://scenes/intro/art/ink_elders.png", "res://scenes/story/art/ink_demon.png",
+		"res://scenes/intro/art/ink_peoples.png", "res://scenes/story/art/ink_mages.png"]
+const ART_TIME := 7.0          ## seconds each drawing stays
+const ART_GLOW := Color(3.2, 2.7, 4.2, 0.6)   ## brightens the brown ink into a soft glow on the night
 
 var main: Node                 ## set by main.gd
 var screen := ""               ## "main", "pause", "settings", "characters", "levels"
@@ -32,6 +38,9 @@ var _bg: TextureRect
 var _shade: ColorRect
 var _sparkles: CPUParticles2D
 var _time := 0.0
+var _art: Array[TextureRect] = []
+var _art_index := 0
+var _art_left := 0.0
 var _fade: Tween
 var _opening := false          ## true while a screen is being built: its first focus makes no sound
 
@@ -46,6 +55,18 @@ func _ready() -> void:
 	_bg.stretch_mode = TextureRect.STRETCH_SCALE
 	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_bg)
+	var glow := CanvasItemMaterial.new()
+	glow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for i in 2:
+		var art := TextureRect.new()
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.material = glow
+		art.modulate = Color(ART_GLOW, 0.0)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(art)
+		_art.append(art)
 	_shade = ColorRect.new()
 	_shade.color = Color(0.03, 0.02, 0.06, 0.72)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -106,6 +127,8 @@ func open(which: String) -> void:
 	_logo.visible = which == "main"
 	_title.visible = which != "main"
 	_bg.visible = not in_game          # in the game the paused room shows behind a dark shade
+	for art in _art:
+		art.visible = not in_game
 	_shade.visible = in_game
 	_sparkles.emitting = not Settings.reduce_motion
 	_sparkles.visible = not Settings.reduce_motion and not in_game
@@ -114,6 +137,8 @@ func open(which: String) -> void:
 	match which:
 		"main":
 			_back = ""
+			if main.PROGRESS.has_save():   # scripts/progress.gd: the room the players reached last time
+				_button("", func() -> void: main.continue_game()).text = main.polish.t("continue")
 			_button("start", func() -> void: main.play_intro())
 			_button("levels", func() -> void: open("levels"))
 			_button("characters", func() -> void: open("characters"))
@@ -137,6 +162,9 @@ func open(which: String) -> void:
 			_button("split_on" if Settings.split_screen else "split_off",
 					_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
 			_button("motion_off" if Settings.reduce_motion else "motion_on", _then_refresh(Settings.toggle_motion))
+			var p: Node = main.polish   # scripts/polish.gd: fullscreen (also F11) and graphics quality
+			_button("", _then_refresh(p.toggle_fullscreen)).text = p.t("fullscreen_on" if p.fullscreen else "fullscreen_off")
+			_button("", _then_refresh(p.toggle_quality)).text = p.t("quality_" + p.quality)
 			_button("back", back)
 		"characters":
 			_back = "pause" if in_game else "main"
@@ -184,11 +212,30 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not visible or not _logo.visible:
 		return
+	_art_left -= delta
+	if _art_left <= 0.0:
+		_next_art()
 	if Settings.reduce_motion:
 		_logo.position.y = 0.0
 		return
 	_time += delta
 	_logo.position.y = sin(_time * TAU / 4.0) * 6.0   # slow float, one cycle every 4 s
+
+
+## The next ink drawing fades in over the last one and drifts slowly closer (still with reduce_motion).
+func _next_art() -> void:
+	_art_left = ART_TIME
+	var incoming := _art[_art_index % 2]
+	var outgoing := _art[(_art_index + 1) % 2]
+	incoming.texture = load(TITLE_ART[_art_index % TITLE_ART.size()])
+	_art_index += 1
+	incoming.pivot_offset = incoming.size / 2.0
+	incoming.scale = Vector2.ONE
+	var t := create_tween().set_parallel()
+	t.tween_property(incoming, "modulate:a", ART_GLOW.a, 2.0)
+	t.tween_property(outgoing, "modulate:a", 0.0, 2.0)
+	if not Settings.reduce_motion:
+		t.tween_property(incoming, "scale", Vector2(1.1, 1.1), ART_TIME + 2.0)
 
 
 ## Runs `action`, then rebuilds this screen (texts may have changed) keeping the same item focused.

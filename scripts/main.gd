@@ -61,11 +61,16 @@ var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar
 var _skip_line := false
 var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
 var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
+var polish: Node                ## scripts/polish.gd: fades, hit-stop, hurt flash, lines, end screen, graphics
+const PROGRESS := preload("res://scripts/progress.gd")   ## the saved game (Continue)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps listening for Options while the game is paused
 	add_to_group("hud")
+	polish = preload("res://scripts/polish.gd").new()
+	polish.main = self
+	add_child(polish)
 	_make_parchment()
 	_make_card()                  # after the parchment: the text card is drawn over the flying piece
 	var layer := CanvasLayer.new()
@@ -99,7 +104,29 @@ func start_game(index: int) -> void:
 	parchment.visible = true
 	_note_text = ""
 	_update_note()
+	polish.new_run()
 	load_room(index)
+	Sound.play("game_start")
+	show_controllers()
+
+
+## Main menu "Continue": the saved room, with the pages, parchment pieces and choice found so far.
+func continue_game() -> void:
+	parchment.reset()
+	parchment.visible = true
+	var at := PROGRESS.load_into(self)
+	if at < 0:
+		start_game(0)
+		return
+	for number in pages:   # the pieces already found sit in their places, no fly-in
+		var piece := piece_for(number)
+		parchment.found.append(piece)
+		parchment._slots[piece].self_modulate = Color.WHITE
+	parchment._layout()
+	_note_text = ""
+	_update_note()
+	polish.new_run()
+	load_room(at)
 	Sound.play("game_start")
 	show_controllers()
 
@@ -162,6 +189,7 @@ func load_room(index: int) -> void:
 	room.add_child(preload("res://scenes/parts/guide.gd").new())   # prompts over parts, targets, door lights
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
+	polish.room_loaded()   # fade in, graphics quality, save the game
 
 
 ## The room's quiet background loop (ROOM_AMBIENCE).
@@ -190,6 +218,7 @@ func apply_players() -> void:
 func player_died(player: Node3D) -> void:
 	if not player.dead or not room:
 		return   # already revived by the other player's death
+	polish.player_died()
 	var demon := room.get_node_or_null("Demon")
 	if demon and demon.fighting():
 		demon.restart_phase()
@@ -237,8 +266,10 @@ func play_ending() -> void:
 		while left > 0.0 and not _skip_line:
 			await get_tree().process_frame
 			left -= get_process_delta_time()
+	await polish.end_screen()   # the run in numbers: time, falls, pages, the choice
 	layer.queue_free()
 	_ending = false
+	PROGRESS.clear()            # the story is over: Continue goes away
 	to_main_menu()
 
 
@@ -450,8 +481,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_room_done() -> void:
 	for s in ROOM_END_SOUNDS[room_index]:
 		Sound.play(s)
+	polish.quip("room_done")
 	var done_room := room
-	await get_tree().create_timer(NEXT_ROOM_DELAY, false).timeout  # waits while paused
+	await get_tree().create_timer(NEXT_ROOM_DELAY - polish.FADE_OUT, false).timeout  # waits while paused
+	if room == done_room and room_index + 1 < ROOMS.size():
+		polish.fade_out()   # black for the last moment, the next room fades in
+	await get_tree().create_timer(polish.FADE_OUT, false).timeout
 	var next := room_index + 1
 	if room_index == 3 and story_choice == "fight":
 		next = 6   # page 4's choice: straight to the ballroom, without the legendary weapons

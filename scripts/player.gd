@@ -20,7 +20,9 @@ const FALL_LIMIT := -10.0           ## below this height the character respawns
 const TURN_SPEED := 12.0            ## how fast the body turns to face where it walks
 const RUN_FACTOR := 1.6             ## speed while running (R2 / L3)
 const CROUCH_FACTOR := 0.4          ## speed while crouching (L1)
-const GIANT_LAND_POWER := 2.2       ## Kaya landing from a jump shakes this much harder than a step
+const COYOTE_TIME := 0.12          ## seconds after walking off an edge when jump still works
+const JUMP_BUFFER := 0.15          ## seconds a jump press waits for the feet to touch the ground
+const GIANT_LAND_POWER := 2.2      ## Kaya landing from a jump shakes this much harder than a step
 const GIANT_CREAK_CHANCE := 0.3     ## share of Kaya's steps that also make the floorboards creak
 const DEATH_TIME := 1.2             ## shortest wait before the room restarts after a death
 const DEATH_HOLD := 0.5             ## extra seconds on the last frame of the death animation
@@ -81,6 +83,8 @@ var carrier: Node3D = null
 var launched := false
 var _spawn: Vector3
 var _jump_queued := false
+var _coyote := 0.0                  ## seconds left to jump after leaving the ground
+var _buffer := 0.0                  ## seconds a jump press is still waiting to happen
 var _step_walked := 0.0
 var _was_in_air := false
 var footfalls := false            ## Kaya: the walk clip's footfalls (kaya_anim.gd footstep) make the steps, not distance
@@ -208,13 +212,22 @@ func _physics_process(delta: float) -> void:
 		velocity.x = dir.x * pace
 		velocity.z = dir.z * pace
 
+	# Forgiving jumps: a press just before landing still jumps when the feet touch (JUMP_BUFFER), and a
+	# press just after walking off an edge still jumps (COYOTE_TIME).
 	if is_on_floor():
-		if _jump_queued:
-			velocity.y = sqrt(2.0 * GRAVITY * jump_height)
-			Sound.play("jump_" + voice())
+		_coyote = COYOTE_TIME
 	else:
+		_coyote -= delta
 		velocity.y -= GRAVITY * delta
+	if _jump_queued:
+		_buffer = JUMP_BUFFER
 	_jump_queued = false
+	if _buffer > 0.0 and _coyote > 0.0:
+		velocity.y = sqrt(2.0 * GRAVITY * jump_height)
+		Sound.play("jump_" + voice())
+		_buffer = 0.0
+		_coyote = 0.0
+	_buffer = maxf(_buffer - delta, 0.0)
 
 	_fall_speed = maxf(_fall_speed, -velocity.y) if not is_on_floor() else _fall_speed
 	move_and_slide()
@@ -294,6 +307,9 @@ func hurt(amount: int, from: Vector3) -> void:
 		return
 	_hurt_left = HURT_GRACE
 	Sound.play("hurt_" + voice())
+	get_tree().call_group("polish", "hit_stop", 0.07)       # scripts/polish.gd: the hit lands
+	get_tree().call_group("polish", "hurt_flash", self)     # red edges on this player's half
+	get_tree().call_group("polish", "quip", voice() + "_hurt")
 	if has_method("stop_bracing") and get("bracing") != null:
 		call("stop_bracing")   # a hit knocks Kaya's hands off the gate / the sword
 	var away := global_position - from
@@ -481,6 +497,8 @@ func _sounds(delta: float) -> void:
 		if _step_walked >= step_length and not footfalls:
 			_step_walked = 0.0
 			Sound.play("step_" + voice(), -4.0)
+			if Sound.surface != "":   # stone, grass or marble under the feet (scripts/polish.gd SURFACES)
+				Sound.play("surf_" + Sound.surface, -3.0 if can_push_heavy else -7.0)
 			if can_push_heavy:
 				# knee-walking is soft, running hits hardest
 				_giant_step(clampf(pace / speed, 0.35, 1.4) * (0.45 if crouching() else 1.0))

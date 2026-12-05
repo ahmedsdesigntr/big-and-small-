@@ -202,7 +202,18 @@ Henüz bağlanmayanlar: İblis sesleri (`mavren_*`, `chandelier_fall`, `final_bl
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_story.gd` (sayfa sinematikleri, atlama, 4. sayfadaki seçim ve yol)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_camera.gd` (bölünmüş ekran kameraları: her odada karakterini görüyor mu, duvara sıkışıyor mu)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_sound.gd` (sesler: her ses adının dosyası var mı, olaylar doğru sesi çalıyor mu)
-Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_polish.gd` (geçişler, grafik ayarı, vuruş donması, kırmızı kenar, repliklar, affedici zıplama, zemin sesleri, F9, kayıt / Devam et, bitiş ekranı)
+Her kontrol için PASS/FAIL yazar.
+
+## Sunum (yarışma, 10 dakika)
+
+- **Oyunu .exe olarak:** Godot'ta *Project → Export → Windows Desktop → Export Project* (ayar `export_presets.cfg`'de hazır,
+  çıktı `../BigAndSmall-build/BigAndSmall.exe`). Tek dosya, kurulum yok.
+- **F9:** bu oda bitti sayılır, sonraki odaya geçilir (sunumda takılırsanız). **1–7:** o odaya atla. **F11:** tam ekran.
+- **Esc / Options:** her sinematiği atlar. Ana menüdeki **Devam et**, kalınan odadan sürdürür.
+- Zayıf bilgisayarda: Ayarlar → **Grafik: Düşük** (hacimsel sis ve AO kapanır, 3D daha düşük çözünürlükte).
+- Kod: `scripts/polish.gd` (geçişler, vuruş donması, kırmızı kenar, Kaya ve Lira'nın oyun içi replikleri, bitiş ekranı,
+  grafik ayarı, F9 / F11), `scripts/progress.gd` (kayıt). Karakterler, parçalar ya da odalar değişince çalıştırın.
 
 ## Kim neye dokunur (Git çakışmasını önler)
 
