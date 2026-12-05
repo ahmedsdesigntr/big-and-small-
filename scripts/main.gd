@@ -185,6 +185,7 @@ func load_room(index: int) -> void:
 		demon.defeated.connect(play_ending)
 		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
+	room.add_child(preload("res://scenes/parts/guide.gd").new())   # prompts over parts, targets, door lights
 	if room_index > 0:
 		Settings.save_progress(room_index, pages, story_choice)
 	if room_index == 3 and 4 in pages:

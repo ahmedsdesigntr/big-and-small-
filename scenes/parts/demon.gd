@@ -56,7 +56,8 @@ const HELD_TIME := 8.0        ## the longest Kaya can hold it down
 const HELD_TIME_WEAK_POINT := 11.0   ## scroll 5 tells where he is weak: Kaya holds it longer
 const FURY_HP := 10
 ## L2 attacks while the sword is stuck: [damage anywhere on him, damage at his heart]. Otherwise nothing.
-const DAMAGE := {"jab": [0, 1], "jab3": [1, 2], "spark": [0, 2], "punch": [2, 3], "bolt": [2, 3]}
+const DAMAGE := {"jab": [0, 1], "jab3": [1, 2], "spark": [0, 2], "punch": [2, 3], "bolt": [2, 3],
+		"clap": [3, 4], "clap_power": [4, 6]}   ## Kaya's charged clap wave (kaya.gd clap_attack)
 const LIGHT_BONUS := 1        ## Kaya's punches while Lira's light shield glows on him
 const COMET_DAMAGE := 3       ## Lira thrown at the heart by Kaya
 const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
@@ -145,7 +146,7 @@ func struck(by: Node3D, kind: String) -> void:
 	var amount := 0
 	if dazed:
 		amount = DAMAGE[kind][1 if at_heart(by) else 0]
-		if kind in ["jab", "jab3", "punch"] and by != null and float(by.get("light_time")) > 0.0:
+		if kind in ["jab", "jab3", "punch", "clap", "clap_power"] and by != null and float(by.get("light_time")) > 0.0:
 			amount += LIGHT_BONUS
 	if amount <= 0:
 		Sound.play("crystal_shield_hit", -16.0)   # he shrugs it off: his heart is closed

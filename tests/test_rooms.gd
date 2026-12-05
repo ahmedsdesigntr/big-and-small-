@@ -37,6 +37,16 @@ func _initialize() -> void:
 
 
 func _room_1(r: Node3D) -> void:
+	var guide: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var lira_near = r.get_node("Lira")
+	var keep: Vector3 = lira_near.global_position
+	lira_near.global_position = r.get_node("Lever").global_position + Vector3(0.3, 0.1, 0.6)
+	await _frames(5)
+	var prompt = guide._prompts[lira_near]
+	_check("1: the guide shows Lira 'Pull' at the lever, on her screen only", prompt.visible and prompt._label.text.ends_with(String(root.get_node("Settings").t("g_pull"))) 			and prompt._label.layers == guide.LIRA_LAYER)
+	_check("1: a gold target ring waits on the wardrobe's stone", guide._markers.size() == 1 and guide._markers.values()[0].visible)
+	lira_near.global_position = keep
+	await _frames(3)
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	var wardrobe: Node3D = r.get_node("Wardrobe")
@@ -63,6 +73,20 @@ func _room_1(r: Node3D) -> void:
 
 
 func _room_2(r: Node3D) -> void:
+	var guide2: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var lira2 = r.get_node("Lira")
+	var start2: Vector3 = lira2.global_position
+	lira2.global_position = Vector3(-3, 7.2, -6.3)   # on the balcony by the books
+	await _frames(5)
+	var t := root.get_node("Settings")
+	_check("2: at the books Lira is told to use her spirit's sight first", guide2._prompts[lira2]._label.text.ends_with(String(t.t("g_spirit_sight"))))
+	lira2.spirit_changed.emit(true)
+	lira2.spirit_changed.emit(false)
+	await _frames(3)
+	_check("2: after looking, 'pull the book with the rune'", guide2._prompts[lira2]._label.text.ends_with(String(t.t("g_pull_book"))))
+	_check("2: a gold ring waited on the balcony until she got there", guide2._spots.size() == 1 and guide2._spots[0][2])
+	lira2.global_position = start2
+	await _frames(3)
 	var lira = r.get_node("Lira")
 	var kaya_start: Vector3 = r.get_node("Kaya").global_position
 	_check("2: Lira starts on Kaya's side of the partition, away from him", lira.global_position.x < 6.0 			and Vector2(lira.global_position.x - kaya_start.x, lira.global_position.z - kaya_start.z).length() > 4.0)
@@ -99,6 +123,15 @@ func _room_2(r: Node3D) -> void:
 
 
 func _room_3(r: Node3D) -> void:
+	var guide3: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var kaya3 = r.get_node("Kaya")
+	var keep3: Vector3 = kaya3.global_position
+	kaya3.global_position = Vector3(5, 0.1, 3.4)   # by the crate on the third shaft
+	await _frames(5)
+	_check("3: by a crate on a shaft Kaya is told to lift it off", guide3._prompts[kaya3]._label.text.ends_with(String(root.get_node("Settings").t("g_lift_off_shaft"))))
+	_check("3: a ring on the window ledge for Lira; the landing's ring waits for the lever", guide3._spots.size() == 2 and guide3._spots[0][0].visible and not guide3._spots[1][0].visible)
+	kaya3.global_position = keep3
+	await _frames(3)
 	var shafts := [r.get_node("Shaft0"), r.get_node("Shaft1"), r.get_node("Shaft2")]
 	_check("3: all three shafts start blocked", shafts.all(func(s): return s.blocked))
 	r.get_node("ShaftCrateA").global_position = Vector3(-3, 0.1, 3)
@@ -122,6 +155,21 @@ func _room_3(r: Node3D) -> void:
 
 
 func _room_4(r: Node3D) -> void:
+	var guide4: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var lira4 = r.get_node("Lira")
+	var kaya4 = r.get_node("Kaya")
+	var keep_l: Vector3 = lira4.global_position
+	var keep_k: Vector3 = kaya4.global_position
+	lira4.global_position = Vector3(1.5, 0.2, 0)    # at the pit's edge
+	kaya4.global_position = Vector3(-1.5, 0.3, 3)   # on the near rune tiles
+	await _frames(5)
+	var st := root.get_node("Settings")
+	_check("4: at the pit Lira is told to look with her spirit's sight", guide4._prompts[lira4]._label.text.ends_with(String(st.t("g_spirit_tiles"))))
+	_check("4: and Kaya to step only on tiles with runes", guide4._prompts[kaya4]._label.text.ends_with(String(st.t("g_safe_tiles"))))
+	_check("4: a gold ring on the heavy plate", guide4._markers.size() == 1)
+	lira4.global_position = keep_l
+	kaya4.global_position = keep_k
+	await _frames(3)
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	lira.global_position = Vector3(4.5, 0.2, 0)
@@ -168,6 +216,28 @@ func _room_4(r: Node3D) -> void:
 
 
 func _room_5(r: Node3D) -> void:
+	var guide5: Node = r.find_children("*", "", false, false).filter(func(n): return n.get_script() == load("res://scenes/parts/guide.gd")).front()
+	var kaya5 = r.get_node("Kaya")
+	var lira5 = r.get_node("Lira")
+	var k5: Vector3 = kaya5.global_position
+	var l5: Vector3 = lira5.global_position
+	var gate1 = r.get_node("Gate1")
+	kaya5.global_position = gate1.global_position + Vector3(2.4, 0.1, 0)
+	lira5.global_position = gate1.global_position + Vector3(1.5, 0.1, 1.5)
+	await _frames(5)
+	var t5 := root.get_node("Settings")
+	_check("5: at the gate Kaya is told to lift and hold it", guide5._prompts[kaya5]._label.text.ends_with(String(t5.t("g_hold_gate"))))
+	kaya5._on_button("action")
+	await _frames(30)
+	_check("5: holding it, Kaya is told how to let go; Lira to go under", guide5._prompts[kaya5]._label.text.ends_with(String(t5.t("g_holding"))) 			and guide5._prompts[lira5]._label.text.ends_with(String(t5.t("g_under_gate"))))
+	kaya5._on_button("action")
+	lira5.send_spirit()
+	await _frames(5)
+	_check("5: with her spirit out Lira is told to jump to it or call it back", guide5._prompts[lira5]._label.text.ends_with(String(t5.t("g_spirit_out"))))
+	lira5.recall_spirit(true)
+	kaya5.global_position = k5
+	lira5.global_position = l5
+	await _frames(20)
 	var kaya = r.get_node("Kaya")
 	var lira = r.get_node("Lira")
 	var g1 = r.get_node("Gate1")
