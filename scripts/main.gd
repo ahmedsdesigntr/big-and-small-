@@ -32,6 +32,7 @@ const ENDING_LINE_TIME := 4.5
 const CARD_TIME := 6.0
 const PAGE_CARD_TIME := 10.0  ## a found page stays this long at the bottom, then its text stays small at the top left
 const NEXT_ROOM_DELAY := 3.0
+const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
 
 @export var debug_keys := true
 
@@ -286,14 +287,20 @@ func _play_page_story(number: int, text: String) -> void:
 	Sound.music("")
 	_card.visible = false
 	_card_left = 0.0
+	var reaction := number in PAGE_REACTION.SCENES
 	cinematic = preload("res://scenes/story/page_cinematic.gd").new()
 	cinematic.number = number
+	cinematic.hold_black = reaction
 	add_child(cinematic)
 	var picked: String = await cinematic.finished
 	cinematic = null
 	if not room:
 		return
 	get_tree().paused = false
+	if reaction:
+		await _play_page_reaction(number)
+		if not room:
+			return
 	Sound.music(ROOM_MUSIC[room_index])
 	parchment.add_piece(piece_for(number))
 	_note_text = (Settings.t("page") % number) + "\n" + text
@@ -301,6 +308,28 @@ func _play_page_story(number: int, text: String) -> void:
 	if number == 4:
 		story_choice = picked if picked != "" else "weapons"
 		show_card(Settings.t("chose_" + story_choice))
+
+
+## After a page's cinematic: Kaya and Lira react in the room (scenes/story/page_reaction.gd), seen through
+## its own camera; the split screens, slots and parchment hide meanwhile and come back after.
+func _play_page_reaction(number: int) -> void:
+	var r: Node = PAGE_REACTION.new()
+	r.number = number
+	r.room = room
+	r.paper_texture = load("res://ui/parchment/piece_%d.png" % piece_for(number))
+	for layer in [_screens, _huds]:
+		if layer:
+			layer.visible = false
+	parchment.visible = false
+	_update_note()
+	cinematic = r
+	add_child(r)
+	await r.finished
+	cinematic = null
+	if not room:
+		return
+	parchment.visible = true
+	apply_players()   # devices, cameras, split screens and slots back as they were
 
 
 func show_card(text: String, time := CARD_TIME, paper := false) -> void:

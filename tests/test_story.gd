@@ -27,8 +27,14 @@ func _initialize() -> void:
 	_check("page 1: the cinematic starts", main.cinematic != null and main.cinematic.number == 1)
 	_check("the game is paused under it", paused)
 	_check("the parchment piece waits for the end", main.parchment.found.is_empty())
-	var waited := await _until_done(60.0)
-	_check("page 1 ends by itself (%.1f s)" % waited, main.cinematic == null and waited < 45.0)
+	var waited := await _until_reaction(40.0)
+	_check("after the page: the room scene, Kaya and Lira react", main.cinematic != null and main.cinematic.get_script().resource_path.ends_with("page_reaction.gd"))
+	_check("the game runs under it, the players are frozen", not paused and not main.room.get_node("Kaya").is_physics_processing())
+	_check("the page is in Kaya's hand", main.room.get_node("Kaya").find_child("HeldPage", true, false) != null)
+	waited += await _until_done(20.0)
+	_check("page 1 and its room scene end by themselves (%.1f s)" % waited, main.cinematic == null and waited < 45.0)
+	_check("the players move again", main.room.get_node("Kaya").is_physics_processing() and main.room.get_node("Lira").is_physics_processing())
+	_check("the page left his hand", main.room.get_node("Kaya").find_child("HeldPage", true, false) == null)
 	_check("the game runs again", not paused)
 	await _frames(5)
 	_check("then the parchment piece comes", main.parchment.found.size() == 1 or main.parchment._busy)
@@ -80,8 +86,9 @@ func _initialize() -> void:
 	await _frames(20)
 	_check("a new game forgets the choice", main.story_choice == "")
 	await _take_page()
-	main.cinematic.end("weapons")
-	await _frames(3)
+	while main.cinematic:
+		main.cinematic.end("weapons")
+		await _frames(3)
 	_check("weapons is kept", main.story_choice == "weapons")
 	main._on_room_done()
 	await create_timer(main.NEXT_ROOM_DELAY + 0.5).timeout
@@ -102,6 +109,15 @@ func _take_page() -> void:
 	await _frames(3)
 	page.try_use(lira)
 	await _frames(2)
+
+
+## Waits (real time) until the page cinematic hands over to the room scene; returns how long it took.
+func _until_reaction(limit: float) -> float:
+	var t := 0.0
+	while main.cinematic != null and main.cinematic.get_script().resource_path.ends_with("page_cinematic.gd") and t < limit:
+		await create_timer(0.25).timeout
+		t += 0.25
+	return t
 
 
 ## Waits (real time) until the cinematic is over; returns how long it took.

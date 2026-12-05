@@ -114,6 +114,7 @@ void fragment() {
 """
 
 @export var number := 1
+@export var hold_black := false   ## true: ends on black (a room scene follows, scenes/story/page_reaction.gd)
 
 var choice := ""
 var _done := false
@@ -595,6 +596,8 @@ func _burn_away() -> void:
 	await get_tree().create_timer(1.8).timeout
 	_fade.color.a = 1.0
 	_rig.visible = false
+	if hold_black:
+		return
 	var out := create_tween()
 	out.tween_property(_fade, "color:a", 0.0, 0.5)
 	await out.finished

@@ -73,7 +73,7 @@ func _initialize() -> void:
 		lira.global_position = Vector3(-8, 0.1, 1.8)
 		await _frames(3)
 		lira._on_button("use"))
-	if main.cinematic:   # page 1's story cinematic (test_story.gd)
+	while main.cinematic:   # page 1's story cinematic and room scene (test_story.gd)
 		main.cinematic.end()
 		await _frames(3)
 	await _expect("pause", "pause_in", func() -> void: main.toggle_pause())
