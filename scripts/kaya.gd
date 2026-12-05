@@ -20,7 +20,7 @@ const ARC_MASK := 5           ## layers 1 + 3: what a thrown thing lands on
 const SHOULDER_HEIGHT := 5.0  ## Lira rides this high above his feet
 const SHOULDER_FORWARD := 0.8 ## and this far in front of his centre, so she reaches walls
 const BRACE_REACH := 2.6      ## metres from the gate's plane where he can grab it
-const PUNCH_REACH := 4.5      ## Stone Fist (page 5): how close the Demon's centre must be
+const PUNCH_REACH := 4.5      ## Steel Gloves (secret scroll 5): how close the Demon's centre must be
 const PUNCH_COOLDOWN := 0.6
 const JAB_COOLDOWN := 0.3     ## basic attack (L2, no page power): seconds between jabs
 const COMBO_GAP := 0.8        ## jabs closer than this chain into a combo; the third one hits harder
@@ -75,7 +75,7 @@ func _on_button(button: String) -> void:
 				ground_pound()
 		"gesture":
 			if bracing:
-				get_tree().call_group("boss", "gesture", self)   # the final strike while holding the chandelier
+				get_tree().call_group("boss", "gesture", self)   # a gate in a room, or the Demon's sword
 			else:
 				super(button)
 		_:
@@ -132,7 +132,7 @@ func lift_nearest() -> bool:
 	return true
 
 
-## Stone Fist, the giants' magic from page 5: a close punch that hurts the Demon and breaks crystals.
+## Steel Gloves (the old Giant King's, secret scroll 5): a close punch that hurts the Demon and breaks crystals.
 ## Basic attack: jab, jab, heavy jab. Hurts the Demon only while he is dazed (demon.gd struck()).
 func basic_attack() -> void:
 	if held or bracing:
@@ -141,9 +141,8 @@ func basic_attack() -> void:
 	combo = combo + 1 if now - _last_jab < COMBO_GAP and combo < 3 else 1
 	_last_jab = now
 	_attack_wait = JAB_COOLDOWN if combo < 3 else PUNCH_COOLDOWN
-	play_press()
+	play_attack("heavy" if combo == 3 else "punch", "L" if combo == 2 else "R")   # right, left, right
 	Sound.play("throw", -3.0 if combo == 3 else -9.0)
-	_punch_flash()
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):
 		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
 			b.struck(self, "jab3" if combo == 3 else "jab")
@@ -171,36 +170,14 @@ func use_ability() -> void:
 	if ability != "punch" or held or bracing:
 		return
 	_attack_wait = PUNCH_COOLDOWN
-	play_press()
+	play_attack("heavy")
 	Sound.play("throw", -2.0)
-	_punch_flash()
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):
 		if Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= PUNCH_REACH:
 			b.struck(self, "punch")
 	for c: Node3D in get_tree().get_nodes_in_group("crystal"):
 		if c.global_position.distance_to(global_position + _facing() * 1.5) < 2.5:
 			c.smash()
-
-
-# shortcut: a quick stone-coloured burst in front of him; Murat's punch effect replaces it.
-func _punch_flash() -> void:
-	var burst := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.6
-	ball.height = 1.2
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.85, 0.7, 0.45, 0.7)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = Color(1, 0.75, 0.35)
-	ball.material = mat
-	burst.mesh = ball
-	burst.top_level = true
-	add_child(burst)
-	burst.global_position = global_position + Vector3.UP * 2.8 + _facing() * 2.0
-	var t := burst.create_tween()
-	t.tween_property(burst, "scale", Vector3.ONE * 2.2, 0.18)
-	t.tween_callback(burst.queue_free)
 
 
 ## Lira climbs onto his shoulder.

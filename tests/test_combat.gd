@@ -1,9 +1,13 @@
 extends SceneTree
-## Headless check of the fighting in the Demon's fury phase (room 7): L2 basic attacks for both,
-## the jab combo, and the two solidarity moves (Lira's light shield on Kaya, Kaya throwing Lira).
+## Headless check of the fury phase against the 20 m Wraith King (room 7), played with the real stabs:
+## the sword sticks, Kaya holds it, Lira stands on the blade and hits the heart, the two solidarity moves
+## (light shield, throwing Lira at the heart), and the final strike from Kaya's shoulder.
 ##   <godot console exe> --headless --path . --script res://tests/test_combat.gd
 
 var _failed := 0
+var demon
+var kaya
+var lira
 
 
 func _initialize() -> void:
@@ -17,57 +21,107 @@ func _initialize() -> void:
 	await _frames(5)
 	main.load_room(6)
 	await _frames(20)
-	var demon = main.room.get_node("Demon")
-	var kaya = main.room.get_node("Kaya")
-	var lira = main.room.get_node("Lira")
+	demon = main.room.get_node("Demon")
+	kaya = main.room.get_node("Kaya")
+	lira = main.room.get_node("Lira")
 	demon._begin(demon.Phase.FURY)
 	var full: int = demon.FURY_HP
-	var at: Vector3 = demon.global_position
-	lira.global_position = at + Vector3(-10, 0.2, 0)
-	kaya.global_position = Vector3(at.x + 2.5, kaya.global_position.y, at.z)
+	_stand_back()
 
-	demon.dazed = false
-	_jab(kaya)
-	_check("a basic jab bounces off while he isn't dazed", demon.hp == full)
-	demon.dazed = true
-	kaya.combo = 0
-	for i in 3:
-		_jab(kaya)
-	_check("jab, jab, heavy jab on the dazed Demon: 1 + 1 + 2", demon.hp == full - 4)
+	demon.struck(lira, "spark")
+	_check("before the sword sticks, attacks bounce off", demon.hp == full)
+	_check("the sword comes down and sticks", await _until_stuck())
+	var sword = demon._sword
+	_check("the stuck sword is a blade from the floor up toward his heart", sword.top.y > 4.0 and sword.base.y < 0.5)
+	_check("his heart glows while the sword is stuck", demon._heart.visible)
+	await _seconds(demon.FREE_TIME + 0.6)
+	_check("nobody holds it: he pulls the sword out", not demon.dazed and not is_instance_valid(sword))
 
-	kaya.light_up()
-	kaya.combo = 0
-	_jab(kaya)
-	_check("Lira's light makes Kaya's punch hit harder (+1)", demon.hp == full - 6)
-	demon._hit_players(kaya.global_position)
-	_check("the light shield takes a Demon hit for Kaya", not kaya.dead and kaya.light_time == 0.0)
+	_stand_back()
+	_check("the next stab sticks too", await _until_stuck())
+	sword = demon._sword
+	var side: Vector3 = demon._fwd.cross(Vector3.UP).normalized()
+	kaya.global_position = sword.base + side * 2.6 + Vector3.UP * 0.2
+	await _frames(3)
+	kaya._on_button("action")
+	_check("Circle at the bottom: Kaya holds the sword", kaya.bracing == sword)
+	await _seconds(demon.FREE_TIME + 1.0)
+	_check("while Kaya holds it, it stays stuck", demon.dazed and is_instance_valid(sword))
 
-	# Lira shoots her spark at Kaya from the side away from the Demon
-	lira.global_position = kaya.global_position + Vector3(4, 0, 0)
-	lira.rotation.y = PI / 2.0   # facing -X, toward Kaya
+	lira.global_position = (sword.base + sword.top) * 0.5 + Vector3.UP * 0.6
+	await _frames(30)
+	_check("Lira stands on the blade, halfway up", lira.is_on_floor() and lira.global_position.y > 2.0)
+	lira.global_position = sword.top + Vector3.UP * 0.3
+	await _frames(10)
+	_check("at the top of the blade she is at his heart", demon.at_heart(lira))
+	var heart: Vector3 = demon.heart_point()
+	lira.look_at(Vector3(demon.global_position.x, lira.global_position.y, demon.global_position.z), Vector3.UP)
 	lira._attack_wait = 0.0
 	lira.basic_attack()
 	await _frames(20)
-	_check("Lira's spark on Kaya gives him the light shield", kaya.light_time > 0.0)
+	_check("her spark at the heart: 2", demon.hp == full - 2)
 
-	var before: int = demon.hp
-	demon.dazed = false
-	demon._leaping = false
-	lira.global_position = at + Vector3(1, 1.5, 0)
+	demon.struck(kaya, "jab3")
+	_check("Kaya's heavy jab on his legs while the sword is stuck: 1", demon.hp == full - 3)
+	kaya.light_up()
+	demon.struck(kaya, "jab3")
+	_check("with Lira's light shield Kaya's punch hits harder: 2", demon.hp == full - 5)
+	demon._hit_players(kaya.global_position)
+	_check("the light shield takes a slam for Kaya", not kaya.dead and kaya.light_time == 0.0)
+
+	lira.global_position = heart + Vector3(0, 0, 1.0)
 	lira.launched = true
 	demon.comet(lira)
-	_check("Kaya throws Lira into him: a big hit", demon.hp == before - demon.COMET_DAMAGE)
-	_check("and he is knocked down (dazed)", demon.dazed and not lira.launched)
+	_check("Kaya throws Lira at the heart: 3", demon.hp == full - 8 and not lira.launched)
 
-	demon.struck(lira, "spark")
-	_check("Lira's spark on the dazed Demon: the last hit starts the chandelier phase", demon.phase == demon.Phase.TOGETHER)
+	kaya._on_button("action")
+	_check("Circle again: Kaya lets go", kaya.bracing == null)
+	await _seconds(demon.FREE_TIME + 0.6)
+	_check("let go: he pulls it out", not demon.dazed and not is_instance_valid(sword))
+	demon.struck(lira, "bolt")
+	_check("with the sword out, even the Light Spell bounces off", demon.hp == full - 8)
+
+	demon.dazed = true
+	demon.damage(demon.hp)
+	await _frames(40)
+	_check("his heart broken: he kneels, heart open", demon.phase == demon.Phase.TOGETHER and demon._heart.visible)
+	var kneel: Vector3 = demon.heart_point()
+	kaya.global_position = Vector3(kneel.x, 0.2, kneel.z + 5.0)
+	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
+	await _frames(5)
+	_check("on the floor Lira can't strike yet", not demon.strike_ready(lira))
+	lira._on_button("gesture")
+	await _frames(5)
+	_check("Triangle next to Kaya: she climbs onto his shoulder", lira.carrier == kaya)
+	_check("from his shoulder, in front of the heart, both are ready", demon.strike_ready(lira) and demon.strike_ready(kaya))
+	lira._on_button("gesture")
+	await _frames(40)
+	_check("one Triangle alone isn't the final strike (and she stays up)", demon.phase == demon.Phase.TOGETHER and lira.carrier == kaya)
+	lira._on_button("gesture")
+	kaya._on_button("gesture")
+	await _frames(2)
+	_check("both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 
 
-func _jab(kaya) -> void:
-	kaya._attack_wait = 0.0
-	kaya.basic_attack()
+## Both well in front of him, beyond where the sword strikes (STAB_DIST), so no stab hits them.
+func _stand_back() -> void:
+	var home: Vector3 = demon._home
+	kaya.global_position = home + Vector3(-4, 0.2, 21)
+	lira.global_position = home + Vector3(4, 0.2, 21)
+
+
+func _until_stuck() -> bool:
+	for i in 600:
+		await physics_frame
+		if demon.dazed and is_instance_valid(demon._sword):
+			return true
+	return false
+
+
+func _seconds(s: float) -> void:
+	await create_timer(s).timeout
 
 
 func _frames(n: int) -> void:

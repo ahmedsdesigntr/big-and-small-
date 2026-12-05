@@ -30,7 +30,7 @@ const FLAPS := 2               ## extra wing beats per jump
 const FLAP_HEIGHT := 1.0        ## metres each flap adds
 const GLIDE_FALL := 1.5         ## m/s: the fastest she falls while gliding
 const SHOULDER_RANGE := 3.0     ## metres from Kaya's centre to climb onto his shoulder
-const BOLT_COOLDOWN := 0.8      ## Light Spell (page 6): seconds between casts
+const BOLT_COOLDOWN := 0.8      ## Light Wand (secret scroll 6): seconds between casts
 const SPARK_COOLDOWN := 0.6     ## basic attack (L2, no page power): a little light spark
 
 var spirit: CharacterBody3D
@@ -66,13 +66,13 @@ func _on_button(button: String) -> void:
 
 
 func _triangle() -> void:
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.strike_ready(self):   # the final strike: from Kaya's shoulder, so this comes first
+			b.gesture(self)
+			return
 	if carrier:
 		carrier.let_go(self)
 		return
-	for b in get_tree().get_nodes_in_group("boss"):
-		if b.strike_ready(self):
-			b.gesture(self)
-			return
 	for e in get_tree().get_nodes_in_group("exit"):
 		if e.ready_to_leave() and e.overlaps_body(self):
 			super._on_button("gesture")
@@ -118,7 +118,7 @@ func _loop_sounds() -> void:
 		Sound.loop_off("vent")
 
 
-## Light Spell, the fairies' magic from page 6: a bolt of light straight ahead, hurts the Demon
+## Light Wand (the Fairy Queen's, secret scroll 6): a bolt of light straight ahead, hurts the Demon
 ## from afar and breaks crystals.
 func use_ability() -> void:
 	if ability != "bolt":
@@ -138,7 +138,7 @@ func basic_attack() -> void:
 
 
 func _cast(kind: String) -> void:
-	play_press()
+	play_attack("cast")
 	var forward := -global_basis.z
 	forward.y = 0.0
 	var bolt: Node3D = preload("res://scenes/parts/fairy_bolt.gd").new()

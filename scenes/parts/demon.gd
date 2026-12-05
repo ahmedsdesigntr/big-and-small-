@@ -1,23 +1,24 @@
 extends AnimatableBody3D
-## The Demon, the final boss (room 7). Three phases, all built from existing pieces:
+## The Demon, the final boss (room 7), a 10 m Wraith King (two Kayas). Three phases:
 ##   SHIELD:   three crystals feed his shield (shield.gd). Meanwhile he sends shockwaves at the
 ##             players from where he stands: a shadow grows on the floor, the slam lands after
 ##             SHIELD_WARN seconds.
-##   FURY:     the shield is down. He leaps onto a player; the shadow warns FURY_WARN seconds before.
-##             After landing he is dazed for DAZE_TIME. He has FURY_HP. Both fight with L2: Kaya's
-##             jab combo and Lira's spark hurt him while dazed (DAMAGE); Kaya's ground pound next to
-##             him while dazed takes POUND_DAMAGE. The optional pages make L2 stronger: Stone Fist
-##             (page 5, Kaya, close) and Light Spell (page 6, Lira, from afar), and page 5's weak
-##             point keeps him dazed longer. Solidarity moves:
-##               - Kaya throws Lira into him (comet()): COMET_DAMAGE and he is knocked down, dazed.
+##   FURY:     the shield is down. He stays where he is and drives his sword into the floor toward a
+##             player (the shadow warns FURY_WARN seconds before). The sword sticks: a blade from the
+##             floor up to his heart, which glows (demon_sword.gd; `dazed` is true while it is stuck).
+##             If nobody holds it he pulls it out after FREE_TIME; Kaya holds it down at the bottom
+##             with Circle (up to HELD_TIME, longer with scroll 5's weak point). Lira runs up the blade and
+##             hits the heart with L2. He has FURY_HP; DAMAGE says what each attack does while the sword
+##             is stuck, at his heart or anywhere else (Kaya's punches on his legs, Lira's Light Wand
+##             from afar). Solidarity moves:
+##               - Kaya throws Lira at the heart (comet()): COMET_DAMAGE.
 ##               - Lira's spark on Kaya: a light shield takes one hit for him, and his punches
 ##                 deal LIGHT_BONUS more (kaya.gd light_up() / absorb_hit()).
-##             At 0 he staggers to the chandelier and kneels.
-##   TOGETHER: the chandelier crashes down and cages him. Kaya braces it up (Circle), Lira runs
-##             under it to the Demon, and both press Triangle within STRIKE_WINDOW: the final strike.
+##   TOGETHER: at 0 he kneels, his heart low and open. Lira climbs onto Kaya's shoulder (Triangle) and
+##             both press Triangle in front of the heart within STRIKE_WINDOW: the final strike.
 ## A player hit by a slam dies; only the current phase starts over (main.gd calls restart_phase()).
-## The model is the Wraith King (scenes/parts/wraith_king.glb), 20 m tall (five Kayas). Its animations: channel (idle, he feeds
-## the shield), attack (shockwave), stab (landing from a leap).
+## The model is the Wraith King (scenes/parts/wraith_king.glb). Its animations: channel (idle, he feeds
+## the shield), attack (shockwave), stab (the sword into the floor).
 
 const SWORD_SCALE := 0.45     ## his sword is shrunk to this size (bone "sword_JNT")
 
@@ -30,28 +31,26 @@ const SLAM_RADIUS := 3.2      ## metres around the shadow's centre that a slam h
 const HIT_HEIGHT := 1.8       ## a player higher than this above the floor (gliding, thrown) is safe
 const SHIELD_WARN := 1.5      ## seconds of shadow before a shockwave in the shield phase
 const SHIELD_PAUSE := 3.5     ## seconds between shockwaves in the shield phase
-const FURY_WARN := 1.0        ## seconds of shadow before he lands in the fury phase
-const FURY_PAUSE := 1.0       ## seconds between a daze and the next leap
-const LEAP_TIME := 0.6        ## seconds he is in the air
-const LEAP_HEIGHT := 7.0
-const DAZE_TIME := 2.2        ## seconds he stays open after landing
-const POUND_REACH := 5.5      ## Kaya's ground pound this close while he is dazed hits him
+const FURY_WARN := 1.4        ## seconds of shadow before the sword comes down
+const FURY_PAUSE := 2.0       ## seconds between pulling the sword out and the next stab
+const STAB_DIST := 10.0       ## metres in front of him that the sword strikes the floor
+const STAB_TURN := 0.8        ## radians he turns at most to aim at a player (he stays facing the room)
+const HEART_FORWARD := 0.9    ## his heart: this far in front of his centre
+const HEART_HEIGHT := 5.8     ## and this high, in his chest (the blade's top ends just under it)
+const HEART_HEIGHT_KNEEL := 4.1   ## kneeling: Lira on Kaya's shoulder reaches it
+const HEART_REACH := 3.0      ## a player this close to the heart hits the heart
+const FREE_TIME := 2.5        ## seconds before he pulls out a sword nobody holds
+const HELD_TIME := 8.0        ## the longest Kaya can hold it down
+const HELD_TIME_WEAK_POINT := 11.0   ## scroll 5 tells where he is weak: Kaya holds it longer
 const FURY_HP := 10
-const POUND_DAMAGE := 2
-## L2 attacks: [damage when he is not dazed, damage when dazed]. Basic attacks need him dazed.
-const DAMAGE := {"jab": [0, 1], "jab3": [0, 2], "spark": [0, 1], "punch": [1, 3], "bolt": [1, 2]}
+## L2 attacks while the sword is stuck: [damage anywhere on him, damage at his heart]. Otherwise nothing.
+const DAMAGE := {"jab": [0, 1], "jab3": [1, 2], "spark": [0, 2], "punch": [2, 3], "bolt": [2, 3]}
 const LIGHT_BONUS := 1        ## Kaya's punches while Lira's light shield glows on him
-const COMET_DAMAGE := 3       ## Lira thrown into him by Kaya
-const COMET_REACH := 3.5      ## metres from his centre that a thrown Lira hits him
-const COMET_HEIGHT := 20.0    ## anywhere up his body (the Wraith King is about 20 m tall)
-const DAZE_TIME_WEAK_POINT := 3.5   ## page 5 tells where he is weak: he stays dazed longer
+const COMET_DAMAGE := 3       ## Lira thrown at the heart by Kaya
 const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
-const STRIKE_REACH_LIRA := 3.2
-const STRIKE_REACH_KAYA := 7.0
+const FINAL_REACH := 7.0      ## Kaya (with Lira on his shoulder) this close to the kneeling heart
 
 @export var shield: NodePath
-@export var chandelier: NodePath
-@export var points: Array[NodePath] = []     ## where he waits between leaps
 
 var phase := Phase.SHIELD
 var hp := FURY_HP
@@ -59,7 +58,9 @@ var dazed := false
 var _home: Vector3
 var _gen := 0                 ## bumped on every phase start: older attack loops see it and stop
 var _next_target := 0
-var _leaping := false         ## in the air during a leap: a thrown Lira can't hit him
+var _fwd := Vector3(0, 0, 1)  ## the way he faces (and his sword points); the model faces +Z
+var _sword: Node3D            ## demon_sword.gd while it is stuck
+var _heart: Node3D            ## the glowing heart, shown while it is open
 var _strike := {}             ## player -> time of their Triangle press in the TOGETHER phase
 var _shadow: MeshInstance3D
 var _glow: StandardMaterial3D   ## white overlay on every mesh: its alpha is the hit flash
@@ -80,9 +81,25 @@ func _ready() -> void:
 	_play("channel", 1.0)
 	_shadow = _make_shadow()
 	add_child(_shadow)
+	_heart = _make_heart()
+	add_child(_heart)
 	if not shield.is_empty():
 		get_node(shield).down.connect(_start_fury)
 	_begin(Phase.SHIELD)
+	_center_model.call_deferred()
+
+
+## The model's body stands well in front of its own origin (its hips are offset in the clips): move the
+## model back so his spine is over this node, where the collision box, the shield and the heart are.
+func _center_model() -> void:
+	await get_tree().process_frame   # one animated frame, so the bones are posed
+	var sk: Skeleton3D = $Body.find_child("Skeleton3D", true, false)
+	var model: Node3D = $Body.get_node_or_null("Model")
+	if sk == null or model == null or sk.find_bone("spine_base") < 0:
+		return
+	var spine: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("spine_base")).origin
+	var off: Vector3 = $Body.global_basis.inverse() * (spine - $Body.global_position)
+	model.position -= Vector3(off.x, 0.0, off.z)
 
 
 ## True while the fight is on: a death restarts only the phase, not the whole room.
@@ -96,66 +113,52 @@ func restart_phase() -> void:
 		if p.has_method("stop_bracing"):
 			p.stop_bracing()
 		p._revive_here()
-	if phase == Phase.TOGETHER:
-		get_node(chandelier).reset()
-		_begin(Phase.TOGETHER)
-	else:
-		_begin(phase)
+	_begin(phase)
 
 
-## Kaya's ground pound (kaya.gd tells every node in the group "boss").
-func pounded(at: Vector3) -> void:
-	if phase != Phase.FURY or not dazed or _flat(at, global_position) > POUND_REACH:
-		return
-	dazed = false
-	damage(POUND_DAMAGE)
+## Kaya's ground pound (kaya.gd tells every node in the group "boss"): too small for a 10 m King.
+func pounded(_at: Vector3) -> void:
+	pass
 
 
-## An L2 attack (DAMAGE): Kaya's jabs or Stone Fist, Lira's spark or Light Spell. The shield stops all.
+## An L2 attack (DAMAGE): Kaya's jabs or Steel Gloves, Lira's spark or Light Wand. The shield stops all;
+## after that they only hurt while his sword is stuck, most at his heart.
 func struck(by: Node3D, kind: String) -> void:
 	if phase == Phase.SHIELD:
 		Sound.play("crystal_shield_hit", -10.0)   # bounces off the shield
 		return
 	if phase != Phase.FURY or not DAMAGE.has(kind):
 		return
-	var amount: int = DAMAGE[kind][1 if dazed else 0]
-	if kind in ["jab", "jab3", "punch"] and by != null and float(by.get("light_time")) > 0.0:
-		amount += LIGHT_BONUS
+	var amount := 0
+	if dazed:
+		amount = DAMAGE[kind][1 if at_heart(by) else 0]
+		if kind in ["jab", "jab3", "punch"] and by != null and float(by.get("light_time")) > 0.0:
+			amount += LIGHT_BONUS
 	if amount <= 0:
-		Sound.play("crystal_shield_hit", -16.0)   # he shrugs it off: wait until he is dazed
+		Sound.play("crystal_shield_hit", -16.0)   # he shrugs it off: his heart is closed
 		return
 	damage(amount)
 
 
-## Kaya threw Lira and she flies into him: a big hit, and he is knocked down (dazed).
+## Kaya threw Lira and she flies into the open heart: a big hit.
 func comet(p: Node3D) -> void:
-	if phase != Phase.FURY or _leaping or not p.launched:
-		return
-	if _flat(p.global_position, global_position) > COMET_REACH or p.global_position.y - _home.y > COMET_HEIGHT:
+	if phase != Phase.FURY or not dazed or not p.launched or not at_heart(p, 1.0):
 		return
 	p.launched = false
-	p.velocity = Vector3(0, 7, 0)   # she bounces off him
+	p.velocity = Vector3(0, 6, 0)   # she bounces off
 	Input.start_joy_vibration(p.device, 0.8, 0.8, 0.3)
 	Sound.play("mavren_slam", -4.0)
 	damage(COMET_DAMAGE)
-	if phase == Phase.FURY and not dazed:
-		_knocked_down()
 
 
-## The comet knocked him down mid-attack: the attack stops, he stays open, then fights on.
-func _knocked_down() -> void:
-	_gen += 1
-	var gen := _gen
-	_shadow.visible = false
-	dazed = true
-	_flash(Color(1, 0.85, 0.3))
-	await _wait(DAZE_TIME_WEAK_POINT if _knows_page(5) else DAZE_TIME)
-	if gen != _gen:
-		return
-	dazed = false
-	await _dash_away(gen)
-	if gen == _gen:
-		_attack_loop(gen)
+## Where his heart is now (lower while he kneels).
+func heart_point() -> Vector3:
+	var height := HEART_HEIGHT_KNEEL if phase == Phase.TOGETHER or phase == Phase.DONE else HEART_HEIGHT
+	return _home + _fwd * HEART_FORWARD + Vector3.UP * height
+
+
+func at_heart(p: Node3D, extra := 0.0) -> bool:
+	return p != null and p.global_position.distance_to(heart_point()) <= HEART_REACH + extra
 
 
 func damage(amount: int) -> void:
@@ -182,12 +185,14 @@ func gesture(player: Node3D) -> void:
 			return
 
 
-## Whether this player is close enough for the final strike right now.
+## Whether this player can strike now: Lira on Kaya's shoulder, Kaya close to the kneeling heart.
 func strike_ready(player: Node3D) -> bool:
-	if phase != Phase.TOGETHER:
+	if phase != Phase.TOGETHER or player.dead:
 		return false
-	var reach := STRIKE_REACH_KAYA if player.can_push_heavy else STRIKE_REACH_LIRA
-	return _flat(player.global_position, global_position) <= reach and not player.dead
+	var kaya: Node3D = player if player.can_push_heavy else player.carrier
+	if kaya == null or kaya.get("rider") == null:
+		return false
+	return _flat(kaya.global_position, heart_point()) <= FINAL_REACH
 
 
 func _begin(next: Phase) -> void:
@@ -196,6 +201,11 @@ func _begin(next: Phase) -> void:
 	dazed = false
 	_strike.clear()
 	_shadow.visible = false
+	_clear_sword()
+	_heart.visible = false
+	$Body.scale = Vector3.ONE
+	if _anim:
+		_anim.speed_scale = 1.0
 	match next:
 		Phase.SHIELD:
 			global_position = _home
@@ -225,15 +235,7 @@ func _attack_loop(gen: int) -> void:
 		if phase == Phase.SHIELD:
 			await _shockwave_at(target, SHIELD_WARN, gen)
 		else:
-			await _leap_onto(target, gen)
-			if gen != _gen:
-				return
-			dazed = true
-			_flash(Color(1, 0.85, 0.3))
-			await _wait(DAZE_TIME_WEAK_POINT if _knows_page(5) else DAZE_TIME)
-			dazed = false
-			if gen == _gen:
-				await _dash_away(gen)
+			await _stab_toward(target, gen)
 
 
 ## Shield phase: a shockwave rolls out at a player's spot after a growing shadow.
@@ -248,57 +250,81 @@ func _shockwave_at(spot: Vector3, warn: float, gen: int) -> void:
 	_hit_players(spot)
 
 
-## Fury phase: he jumps up and lands on the spot the shadow showed.
-func _leap_onto(spot: Vector3, gen: int) -> void:
+## Fury phase: the sword comes down in front of him, aimed at a player, and sticks.
+func _stab_toward(target: Vector3, gen: int) -> void:
+	var d := target - _home
+	var angle := clampf(atan2(d.x, d.z), -STAB_TURN, STAB_TURN)
+	_fwd = Vector3(sin(angle), 0, cos(angle))
+	var spot := _home + _fwd * STAB_DIST
 	_face(spot)
-	Sound.play("mavren_shadow_warning")
-	_shadow_at(spot, FURY_WARN)
-	await _wait(FURY_WARN - LEAP_TIME)
+	await _warn(spot, FURY_WARN, gen)
 	if gen != _gen:
 		return
-	var start := global_position
-	var t := create_tween()
-	t.tween_method(func(f: float) -> void:
-		var p := start.lerp(spot, f)
-		p.y = start.y + sin(f * PI) * LEAP_HEIGHT
-		global_position = p, 0.0, 1.0, LEAP_TIME)
-	_leaping = true
-	await t.finished
-	_leaping = false
-	if gen != _gen:
-		return
-	_shadow.visible = false
-	_swing("stab")
+	_play("stab", 1.0)
 	Sound.play("mavren_slam")
 	_ring(spot)
 	_hit_players(spot)
+	await _sword_stuck(spot, gen)
 
 
-func _dash_away(gen: int) -> void:
-	if points.is_empty():
+## The sword stays in the floor while Kaya holds it (up to HELD_TIME), FREE_TIME when nobody does.
+func _sword_stuck(spot: Vector3, gen: int) -> void:
+	_sword = preload("res://scenes/parts/demon_sword.gd").new()
+	get_parent().add_child(_sword)
+	_sword.setup(spot, heart_point() - Vector3.UP * 1.0)
+	dazed = true
+	_heart.global_position = heart_point()
+	_heart.visible = true
+	if _anim:
+		_anim.speed_scale = 0.05   # frozen with the sword in the floor
+	Sound.play("mavren_stunned")
+	var limit := HELD_TIME_WEAK_POINT if _knows_page(5) else HELD_TIME
+	var time := 0.0
+	var loose := 0.0
+	var step := 0.05
+	while gen == _gen and phase == Phase.FURY:
+		await _wait(step)
+		if not is_instance_valid(_sword):
+			return
+		time += step
+		loose = 0.0 if _sword.held else loose + step
+		if loose > FREE_TIME or time > limit:
+			break
+	if gen == _gen and phase == Phase.FURY:
+		dazed = false
+		_heart.visible = false
+		_clear_sword()
+		Sound.play("mavren_spirit_dash")
+		if _anim:
+			_anim.speed_scale = 1.0
+		_play("channel", 1.0)
+
+
+## Takes the sword away (and Kaya's hands off it).
+func _clear_sword() -> void:
+	if not is_instance_valid(_sword):
+		_sword = null
 		return
-	Sound.play("mavren_spirit_dash")
-	var to: Vector3 = get_node(points.pick_random()).global_position
-	await _fade(0.9, 0.15)
-	if gen == _gen:
-		global_position = to
-	_fade(0.0, 0.15)
+	for p in _players():
+		if p.get("bracing") == _sword:
+			p.stop_bracing()
+	_sword.queue_free()
+	_sword = null
 
 
-## Hit three times: he staggers under the chandelier, which crashes down and cages him.
+## His heart is broken: he kneels facing the room, the heart low and open for the final strike.
 func _stagger_and_kneel(gen: int) -> void:
-	var cage: Node3D = get_node(chandelier)
-	var under := Vector3(cage.global_position.x, _home.y, cage.global_position.z)
-	var t := create_tween()
-	t.tween_property(self, "global_position", under, 0.8)
-	await t.finished
+	_fwd = Vector3(0, 0, 1)
+	_face(_home + _fwd * STAB_DIST)
+	await _wait(0.4)
 	if gen != _gen:
 		return
 	Sound.play("mavren_stunned")
 	$Body.scale = Vector3(1, 0.7, 1)   # on one knee
 	if _anim:
 		_anim.speed_scale = 0.1
-	cage.drop()
+	_heart.global_position = heart_point()
+	_heart.visible = true
 	_hint("boss_together")
 
 
@@ -307,6 +333,7 @@ func _final_strike() -> void:
 	_gen += 1
 	Sound.play("final_blow")
 	_flash(Color(1, 1, 1))
+	_heart.visible = false
 	await _fade(1.0, 1.5)
 	collision_layer = 0
 	defeated.emit()
@@ -462,6 +489,28 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
+
+
+# shortcut: a glowing red ball with a light; Murat's heart effect can replace it.
+func _make_heart() -> Node3D:
+	var heart := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.8
+	ball.height = 1.6
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 0.2, 0.15)
+	mat.emission_enabled = true
+	mat.emission = Color(1, 0.15, 0.1)
+	mat.emission_energy_multiplier = 4.0
+	ball.material = mat
+	heart.mesh = ball
+	var light := OmniLight3D.new()
+	light.light_color = Color(1, 0.3, 0.2)
+	light.omni_range = 8.0
+	heart.add_child(light)
+	heart.top_level = true
+	heart.visible = false
+	return heart
 
 
 func _make_shadow() -> MeshInstance3D:

@@ -54,6 +54,8 @@ var ability := ""
 var equipped := true
 var _attack_wait := 0.0
 var _l2_held := false
+var _swing: Node                    ## scenes/characters/arm_swing.gd on the model's skeleton
+var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
 ## The camera's turn around the vertical axis; stick up walks away from the camera.
 var view_yaw := 0.0
 ## Set by Kaya while he holds this player over his head or carries her on his shoulder;
@@ -73,6 +75,18 @@ func _ready() -> void:
 	add_to_group("player")
 	if can_push_heavy:
 		add_to_group("heavy")  # presses heavy plates, breaks fragile floors
+	var sk: Skeleton3D = find_child("Skeleton3D", true, false)
+	if sk:
+		_swing = preload("res://scenes/characters/arm_swing.gd").new()
+		sk.add_child(_swing)
+		_swing.struck.connect(_on_struck)
+	if ability != "":
+		_make_weapon()
+
+
+func _process(_delta: float) -> void:
+	if _weapon:
+		_weapon.visible = equipped and not dead and visible
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -164,10 +178,51 @@ func respawn() -> void:
 	launched = false
 
 
-## A page taught this player a weapon / spell; it is equipped right away.
+## A page taught this player a weapon / spell; it is equipped right away and shows in their hand.
 func learn(what: String) -> void:
 	ability = what
 	equipped = true
+	_make_weapon()
+
+
+## The legendary weapon in the hands (scenes/parts/hand_weapon.gd): the Steel Gloves or the Light Wand.
+func _make_weapon() -> void:
+	if _weapon:
+		_weapon.queue_free()
+	var sk: Skeleton3D = find_child("Skeleton3D", true, false)
+	if sk == null or not is_inside_tree():
+		return
+	var shape: CollisionShape3D = get_node_or_null("Collision")
+	var height: float = shape.shape.height if shape and shape.shape is CapsuleShape3D else 1.0
+	_weapon = preload("res://scenes/parts/hand_weapon.gd").make(ability, sk, _swing, height)
+	add_child(_weapon)
+
+
+## The strike moment of an attack animation: the weapon flares, the effects go off at the fist or the
+## wand's crystal (scenes/parts/attack_fx.gd).
+func _on_struck(kind: String, side: String) -> void:
+	if not is_inside_tree():
+		return
+	var shape: CollisionShape3D = get_node_or_null("Collision")
+	var height: float = shape.shape.height if shape and shape.shape is CapsuleShape3D else 1.0
+	var forward := -global_basis.z
+	var armed: bool = _weapon != null and _weapon.visible
+	var at: Vector3 = _weapon.tip(side) if armed else global_position + Vector3.UP * height * 0.55 + forward * height * 0.35
+	if armed:
+		_weapon.flare()
+	var color := Color(1.0, 0.62, 0.22) if armed else Color(0.95, 0.88, 0.75)
+	if kind == "cast":
+		color = Color(0.55, 0.92, 1.0)
+		AttackFx.cast_burst(get_parent(), at, forward, color, height)
+		AttackFx.magic_circle(get_parent(), global_position, color, height * (1.6 if armed else 1.1))
+	else:
+		AttackFx.impact(get_parent(), at, forward, color, height, kind == "heavy")
+
+
+## The attack animation (scenes/characters/arm_swing.gd): "punch" / "heavy" (Kaya), "cast" (Lira).
+func play_attack(kind: String, side := "R") -> void:
+	if _swing:
+		_swing.swing(kind, side)
 
 
 func toggle_equip() -> void:

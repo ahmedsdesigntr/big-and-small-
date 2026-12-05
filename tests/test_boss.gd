@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless check of the Demon fight in room 7, played through with the real moves:
 ## shockwave hits restart only the phase, crystals drop the shield, Kaya's pounds on a dazed Demon,
-## the chandelier cage, Kaya bracing it, Lira under it, the joint strike, then the ending.
+## Kaya holding the stuck sword while Lira hits the heart, the final strike from his shoulder, the ending.
 ##   <godot console exe> --headless --path . --script res://tests/test_boss.gd
 
 var _failed := 0
@@ -46,46 +46,48 @@ func _initialize() -> void:
 	await _frames(5)
 	_check("three broken crystals start the fury phase", demon.phase == demon.Phase.FURY)
 
-	# Fury: dodge every shadow; when he lands dazed, Kaya's jab combo (L2), then a pound next to him.
-	for daze in 4:
+	# Fury: dodge every shadow; when his sword sticks, Kaya holds it down (Circle) and Lira, at the top
+	# of the blade, hits his heart with her spark (L2) until he pulls it out.
+	for round in 6:
 		if demon.phase != demon.Phase.FURY:
 			break
 		var ok := false
 		for i in 900:
 			await physics_frame
 			_dodge()
-			if demon.dazed:
+			if demon.dazed and is_instance_valid(demon._sword):
 				ok = true
 				break
 		if not ok:
 			break
-		kaya.global_position = demon.global_position + Vector3(4.2, 0.2, 0)
-		await _frames(4)
-		kaya.combo = 0
-		for jab in 3:
-			kaya._attack_wait = 0.0
-			kaya._on_button("attack")
-		kaya._on_button("back")   # the pound ends his daze, so it comes last
-		await _frames(4)
-	_check("pounds and jab combos on the dazed Demon (no one hit meanwhile)", demon.phase == demon.Phase.TOGETHER)
+		var sword = demon._sword
+		var side: Vector3 = demon._fwd.cross(Vector3.UP).normalized()
+		kaya.global_position = sword.base + side * 2.6 + Vector3.UP * 0.2
+		await _frames(3)
+		kaya._on_button("action")
+		lira.global_position = sword.top + Vector3.UP * 0.3
+		lira.look_at(Vector3(demon.global_position.x, lira.global_position.y, demon.global_position.z), Vector3.UP)
+		for spark in 4:
+			await _frames(45)
+			if demon.phase != demon.Phase.FURY or not demon.dazed:
+				break
+			lira._on_button("attack")
+		await _frames(10)
+		kaya.global_position = demon._home + Vector3(-4, 0.2, 21)
+		lira.global_position = demon._home + Vector3(4, 0.2, 21)
+	_check("Kaya holds the sword, Lira hits the heart from the blade (no one hit meanwhile)", demon.phase == demon.Phase.TOGETHER)
 
-	var cage = room.get_node("Chandelier")
-	for i in 120:
-		await physics_frame
-		if cage.dropped and cage.collision_layer != 0:
-			break
-	_check("he kneels and the chandelier cages him", cage.dropped)
-	var c: Vector3 = cage.global_position
-	lira.global_position = c + Vector3(5.5, 0.2, 0)
-	await _frames(10)
-	_check("the cage stops Lira", lira.move_and_collide(Vector3(-3.5, 0, 0), true) != null)
-	kaya.global_position = c + Vector3(0, 0.2, 5.2)
-	await _frames(10)
-	kaya._on_button("action")
-	await _frames(30)
-	_check("Kaya braces the chandelier up", kaya.bracing == cage and cage.is_open)
-	_check("Lira runs under it", lira.move_and_collide(Vector3(-3.5, 0, 0), true) == null)
-	lira.global_position = c + Vector3(2.3, 0.2, 0)
+	await _frames(40)
+	_check("his heart broken: he kneels", demon._heart.visible)
+	var heart: Vector3 = demon.heart_point()
+	kaya.global_position = Vector3(heart.x, 0.2, heart.z + 12.0)
+	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
+	await _frames(5)
+	lira._on_button("gesture")
+	await _frames(5)
+	_check("Lira climbs onto Kaya's shoulder", lira.carrier == kaya)
+	_check("too far from the heart: not yet", not demon.strike_ready(kaya))
+	kaya.global_position = Vector3(heart.x, 0.2, heart.z + 5.0)
 	await _frames(5)
 	lira._on_button("gesture")
 	await _frames(40)
