@@ -90,8 +90,8 @@ func lift_nearest() -> bool:
 	var best_d := LIFT_RANGE
 	var candidates := get_tree().get_nodes_in_group("liftable") + get_tree().get_nodes_in_group("player")
 	for c: Node3D in candidates:
-		if c == self or not c.visible or c == rider:
-			continue
+		if c == self or not c.visible or c == rider or (c.is_in_group("player") and c.frozen):
+			continue  # not Lira on his shoulder, nor Lira with her spirit out
 		var d := Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length()
 		if d < best_d and absf(c.global_position.y - global_position.y) < 2.0:
 			best = c
@@ -161,8 +161,9 @@ func stop_bracing() -> void:
 func drop_held() -> void:
 	if not held:
 		return
+	var spot := _free_drop_spot(held)
 	var thing := _release()
-	thing.global_position = global_position + _facing() * 2.6 + Vector3.UP * 0.2
+	thing.global_position = spot
 
 
 func throw_held() -> void:
@@ -173,6 +174,31 @@ func throw_held() -> void:
 	thing.launch(v)
 	Input.start_joy_vibration(device, 0.5, 0.8, 0.2)
 	Sound.play("throw")
+
+
+## A place beside Kaya where the held thing fits (not inside a wall or crate); tries in front, then around.
+func _free_drop_spot(thing: Node3D) -> Vector3:
+	var shape_node: CollisionShape3D = null
+	for child in thing.get_children():
+		if child is CollisionShape3D:
+			shape_node = child
+			break
+	var front := _facing()
+	var tries: Array[Vector3] = []
+	for dist in [2.6, 2.0, 3.4]:
+		for angle in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
+			tries.append(global_position + front.rotated(Vector3.UP, angle) * dist + Vector3.UP * 0.2)
+	if shape_node == null:
+		return tries[0]
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape_node.shape
+	query.collision_mask = ARC_MASK
+	query.exclude = [get_rid(), thing.get_rid()]
+	for spot in tries:
+		query.transform = Transform3D(Basis(), spot + shape_node.position + Vector3.UP * 0.05)
+		if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return spot
+	return tries[0]
 
 
 ## The fixed arc: toward the stick, or where Kaya faces when the stick is still.
