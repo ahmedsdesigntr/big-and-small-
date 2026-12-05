@@ -113,8 +113,8 @@ func _on_body(body: Node3D) -> void:
 			return
 	elif body.has_method("struck"):
 		body.struck(caster, kind)
-	elif body.is_in_group("crystal") and kind == "bolt":
-		body.smash()
+	elif body.is_in_group("crystal"):
+		body.hit_by(caster)   # a fairy crystal breaks for her light; a giant's glances off
 	Sound.play_at("crystal_shield_hit", global_position, -8.0)
 	AttackFx.cast_burst(get_parent(), global_position, -direction, LIGHT, 1.6 if kind == "bolt" else 0.9)
 	queue_free()

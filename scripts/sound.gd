@@ -10,7 +10,7 @@ const SFX_DIR := "res://audio/sfx/"
 const VARIATIONS := {
 	"step_kaya": ["a", "b", "c"], "step_lira": ["a", "b", "c"], "land_crate": ["a", "b", "c"],
 	"jump_kaya": ["a", "b"], "jump_lira": ["a", "b"], "wing_flap": ["a", "b"], "lift": ["a", "b"],
-	"throw": ["a", "b"],
+	"throw": ["a", "b"], "giant_stomp": ["a", "b", "c"], "floor_creak": ["a", "b"],
 }
 ## Which track plays where. The team can swap files here.
 const MUSIC := {
@@ -88,7 +88,12 @@ func loop_on(key: String, name: String, volume_db := 0.0) -> void:
 		return
 	played.append(name)
 	stream = stream.duplicate()
-	stream.loop = true
+	if stream is AudioStreamWAV:   # made by tools/make_sfx.gd
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		stream.loop_end = stream.data.size() / 2   # 16-bit mono: bytes / 2 = frames
+	else:
+		stream.loop = true
 	var p := AudioStreamPlayer.new()
 	p.bus = "SFX"
 	p.stream = stream
@@ -102,6 +107,12 @@ func loop_off(key: String) -> void:
 	if _loops.has(key):
 		_loops[key].queue_free()
 		_loops.erase(key)
+
+
+## Change a held sound's volume while it plays (a fire getting louder as you walk up to it).
+func loop_volume(key: String, volume_db: float) -> void:
+	if _loops.has(key):
+		_loops[key].volume_db = volume_db
 
 
 func loops_off() -> void:
@@ -141,6 +152,8 @@ func _stream(name: String) -> AudioStream:
 		file = "%s_%s" % [name, VARIATIONS[name].pick_random()]
 	if not _cache.has(file):
 		var path := SFX_DIR + file + ".ogg"
+		if not ResourceLoader.exists(path) and ResourceLoader.exists(SFX_DIR + file + ".wav"):
+			path = SFX_DIR + file + ".wav"   # made by tools/make_sfx.gd
 		_cache[file] = load(path) if ResourceLoader.exists(path) else null
 		if _cache[file] == null:
 			push_warning("Sound: no file " + path)

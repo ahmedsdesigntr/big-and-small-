@@ -32,6 +32,8 @@ func _initialize() -> void:
 		kaya.velocity = Vector3.ZERO                     # still rising from the jump above otherwise
 		_key(KEY_W, true), 70)
 	_key(KEY_W, false)
+	_check("Kaya's steps stomp like a giant", "giant_stomp" in sound.played)
+	_check("the fireplace crackles in room 1", sound._loops.has("fire"))
 	await _expect("spirit out", "spirit_out", func() -> void: lira.send_spirit())
 	await _expect("spirit back", "spirit_return", func() -> void: lira.recall_spirit())
 	await _expect("Lira's body leaps to her spirit", "body_leap", func() -> void:

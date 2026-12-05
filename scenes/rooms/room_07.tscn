@@ -452,7 +452,7 @@ omni_range = 14
 [node name="Shield" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 5, -18)
 script = ExtResource("s1")
-crystals = Array[NodePath]([NodePath("../CrystalFloor"), NodePath("../CrystalHigh"), NodePath("../CrystalBars")])
+crystals = Array[NodePath]([NodePath("../CrystalFloor"), NodePath("../CrystalGiant"), NodePath("../CrystalHigh"), NodePath("../CrystalBars")])
 
 [node name="Mesh" type="MeshInstance3D" parent="Shield"]
 transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0, 0)
@@ -460,6 +460,11 @@ mesh = SubResource("sm8")
 
 [node name="CrystalFloor" parent="." instance=ExtResource("1_crystal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1, 0, -5)
+breaker = "kaya"
+
+[node name="CrystalGiant" parent="." instance=ExtResource("1_crystal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 27, 0, -4)
+breaker = "kaya"
 
 [node name="HighLedge" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 9, 11.8, -2.5)
@@ -474,6 +479,7 @@ mesh = SubResource("bm9")
 
 [node name="CrystalHigh" parent="." instance=ExtResource("1_crystal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 9, 12, -2.5)
+breaker = "lira"
 
 [node name="Shaft" parent="." instance=ExtResource("2_shaft")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8, 0, 1)
@@ -541,6 +547,7 @@ height = 4.0
 
 [node name="CrystalBars" parent="." instance=ExtResource("1_crystal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 0)
+breaker = "lira"
 
 [node name="DemonPoint1" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4, 0, -24)

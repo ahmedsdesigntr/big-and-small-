@@ -51,7 +51,7 @@ var _note: Label               ## the last page found, small, under the parchmen
 var _note_text := ""
 var _ending := false
 var _huds: CanvasLayer
-var _boss_bar: ProgressBar
+var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar)
 var _skip_line := false
 var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
 var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
@@ -508,6 +508,21 @@ func _make_equip_huds() -> void:
 		hearts.anchor_bottom = bottom
 		hearts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		hearts.offset_left = 24
+		# the boss fight's button prompts (ui/boss_prompts.gd): left of the same half, just above the hearts
+		var prompts := preload("res://ui/boss_prompts.gd").new()
+		prompts.player = hud.player
+		_huds.add_child(prompts)
+		var own_half: bool = Settings.split_screen or i == 0
+		prompts.anchor_left = left if own_half else 1.0
+		prompts.anchor_right = prompts.anchor_left
+		prompts.anchor_top = bottom - 0.06 if own_half else 0.8
+		prompts.anchor_bottom = prompts.anchor_top
+		prompts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		if own_half:
+			prompts.offset_left = 24
+		else:   # one shared screen: player 2's prompts go to the bottom right, clear of player 1's
+			prompts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			prompts.offset_right = -24
 
 
 func _on_boss_hp(hp: int, max_hp: int) -> void:
@@ -534,23 +549,13 @@ func _make_card() -> void:
 	var top := CanvasLayer.new()
 	top.layer = 2
 	add_child(top)
-	_boss_bar = ProgressBar.new()
-	_boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_boss_bar.custom_minimum_size = Vector2(700, 26)
-	_boss_bar.offset_left = -350
-	_boss_bar.offset_right = 350
-	_boss_bar.offset_top = 70
-	_boss_bar.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.75, 0.1, 0.12)
-	fill.set_corner_radius_all(6)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.05, 0.02, 0.05, 0.8)
-	back.set_corner_radius_all(6)
-	back.set_border_width_all(2)
-	back.border_color = Color("#e8b04a")
-	_boss_bar.add_theme_stylebox_override("fill", fill)
-	_boss_bar.add_theme_stylebox_override("background", back)
+	_boss_bar = preload("res://ui/boss_heart.gd").new()   # the Wraith King's crystal heart (it reads the fight)
+	_boss_bar.anchor_left = 0.5
+	_boss_bar.anchor_right = 0.5
+	_boss_bar.offset_left = -280
+	_boss_bar.offset_right = 280
+	_boss_bar.offset_top = 6
+	_boss_bar.offset_bottom = 176
 	_boss_bar.visible = false
 	top.add_child(_boss_bar)
 	_card = Label.new()

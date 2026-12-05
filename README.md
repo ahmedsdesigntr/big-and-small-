@@ -39,6 +39,7 @@ Oyun içinde:
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
 | Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Çelik Eldivenler) | L2 / P: ışık kıvılcımı (Işık Asası) |
 | Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
+| Kral'a kilitlen (yalnız İblis savaşında; kamera ona döner, saldırılar ona gider) | R3 / V | R3 / I |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
 | Ruh yürüyüşü | | Daire / `.` : ruh çıkar, çubukla yönlendir; tekrar bas: beden oraya sıçrar |
@@ -101,7 +102,7 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 
 ### İblis'le dövüş (20 m'lik Hayalet Kral, 3 evre)
 
-1. **Kalkan:** Üç kristali kırın, gölgelerden kaçın. Bütün saldırılar kalkana çarpar.
+1. **Kalkan:** Dört kristal kalkanı besler (her biri kalkana renkli bir enerji ışınıyla bağlı). İki amber **dev kristalini** yalnız Kaya kırar (R1 yere vur ya da yumruk), iki mavi **peri kristalini** yalnız Lira kırar (□ ya da ışığı). Yanlış kişi vurursa kristal seker. Gölgelerden kaçın; bütün saldırılar kalkana çarpar.
 2. **Öfke (10 can):** Kral yerinde durur ve kılıcını önündeki zemine saplar (önce gölge çıkar).
    Kılıç zemine takılır: yerden **göğsündeki parlayan kalbe** uzanan bir yokuş olur.
    - **Kaya**, kılıcın dibine gidip **Daire** ile tutar. Kimse tutmazsa Kral 2,5 saniyede kılıcı çeker; Kaya tutarsa 8 saniye (gizli parşömen 5 ile 11) takılı kalır.
@@ -118,6 +119,10 @@ Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların
 
    Işık Kalkanı: Lira kıvılcımını Kaya'ya atar, 8 saniye Kaya bir darbeye dayanır ve yumrukları +1 vurur.
 3. **Son darbe:** Kalbi kırılan Kral diz çöker. Lira Kaya'nın omzuna çıkar (Üçgen), Kaya kalbin önüne yürür, ikisi birlikte **Üçgen**.
+
+**Tuş ipuçları:** Savaşta her oyuncunun ekranında, kalplerin üstünde, o an ne yapabileceği tuş simgeleriyle yazar (kalkan, kılıç, son darbe aşamasına göre değişir).
+
+**Kral'ın kalbi:** Ekranın tepesinde Kral'ın kristal kalbi: kalkan varken mor halkalı, her vuruşta yeni bir çatlak açılır ve parça kopar, can bitince kalp parçalanır. Altında adı ve can işaretleri.
 
 **Kalpler:** Savaşta Kaya'nın 6, Lira'nın 4 kalbi var (her oyuncunun ekranının sol altında). Şok dalgası ve kılıcın indiği yer 2, bıçağın altında kalmak 3 kalp götürür; vurulan geri fırlar ve bir an yanıp söner. Kalpler bitince o aşama baştan başlar, kalpler dolar.
 

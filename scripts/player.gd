@@ -11,6 +11,7 @@ extends CharacterBody3D
 @export var can_push_heavy := false ## Kaya: true. Pushes crates, counts as "heavy"
 @export var camera_distance := 4.0  ## metres the split-screen camera sits behind
 @export var focus_height := 1.0     ## the camera looks at this height above the feet
+@export var camera_fov := 70.0      ## the split-screen camera's field of view (degrees)
 @export var step_length := 1.2      ## metres walked between two footstep sounds
 
 const GRAVITY := 20.0
@@ -19,6 +20,8 @@ const FALL_LIMIT := -10.0           ## below this height the character respawns
 const TURN_SPEED := 12.0            ## how fast the body turns to face where it walks
 const RUN_FACTOR := 1.6             ## speed while running (R2 / L3)
 const CROUCH_FACTOR := 0.4          ## speed while crouching (L1)
+const GIANT_LAND_POWER := 2.2       ## Kaya landing from a jump shakes this much harder than a step
+const GIANT_CREAK_CHANCE := 0.3     ## share of Kaya's steps that also make the floorboards creak
 const DEATH_TIME := 1.2             ## shortest wait before the room restarts after a death
 const DEATH_HOLD := 0.5             ## extra seconds on the last frame of the death animation
 ## PS button -> action name. Cross = A, Circle = B, Square = X, Triangle = Y in Godot's naming.
@@ -34,14 +37,15 @@ const BUTTONS := {
 	JOY_BUTTON_BACK: "die",
 	JOY_BUTTON_DPAD_RIGHT: "equip",
 	JOY_BUTTON_RIGHT_SHOULDER: "back",
+	JOY_BUTTON_RIGHT_STICK: "lock",   ## R3: lock the camera onto the Demon (boss fight)
 }
 const KEYS := [
 	{"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S,
 		"jump": KEY_SPACE, "action": KEY_E, "back": KEY_Q, "use": KEY_F, "gesture": KEY_R,
-		"crouch": KEY_C, "run": KEY_SHIFT, "die": KEY_K, "attack": KEY_G, "equip": KEY_T},
+		"crouch": KEY_C, "run": KEY_SHIFT, "die": KEY_K, "attack": KEY_G, "equip": KEY_T, "lock": KEY_V},
 	{"left": KEY_LEFT, "right": KEY_RIGHT, "up": KEY_UP, "down": KEY_DOWN,
 		"jump": KEY_ENTER, "action": KEY_PERIOD, "back": KEY_COMMA, "use": KEY_SLASH, "gesture": KEY_M,
-		"crouch": KEY_N, "run": KEY_B, "die": KEY_O, "attack": KEY_P, "equip": KEY_U},
+		"crouch": KEY_N, "run": KEY_B, "die": KEY_O, "attack": KEY_P, "equip": KEY_U, "lock": KEY_I},
 ]
 
 ## While frozen the body ignores the stick and jump (Lira's body while her spirit is out).
@@ -59,6 +63,7 @@ const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive",
 const GESTURE_HOP := 1.2             ## metres Lira hops for the high five
 var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
 var _push_left := 0.0               ## seconds the push pose stays after the last shove
+var lock_on := false                ## R3: the camera follows the Demon, attacks aim at him
 ## Health, only in the boss fight (demon.gd calls set_health()): 0 = none, one hit kills, as everywhere else.
 var hp := 0
 var max_hp := 0
@@ -106,7 +111,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.device == device and event.pressed:
 		button = BUTTONS.get(event.button_index, "")
 	elif event is InputEventKey and event.pressed and not event.echo and device < KEYS.size():
-		for name: String in ["jump", "action", "back", "use", "gesture", "die", "attack", "equip"]:
+		for name: String in ["jump", "action", "back", "use", "gesture", "die", "attack", "equip", "lock"]:
 			if event.physical_keycode == KEYS[device][name]:
 				button = name
 	if button != "":
@@ -124,11 +129,15 @@ func _on_button(button: String) -> void:
 	elif button == "gesture" and not frozen:
 		get_tree().call_group("exit", "gesture", self)
 		get_tree().call_group("boss", "gesture", self)
+	elif button == "lock":
+		lock_on = not lock_on and lock_target_node() != null
+		Sound.play("ui_click", -8.0)
 	elif button == "die":
 		die()
 	elif button == "equip":
 		toggle_equip()
 	elif button == "attack" and not frozen and not dead and _attack_wait <= 0.0:
+		_face_lock()
 		if ability != "" and equipped:
 			use_ability()      # the page power: the strong attack
 		else:
@@ -232,6 +241,33 @@ func learn(what: String) -> void:
 	ability = what
 	equipped = true
 	_make_weapon()
+
+
+## The Demon while the fight is on (lock-on works only then), else null.
+func lock_target_node() -> Node3D:
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.has_method("fighting") and b.fighting():
+			return b
+	return null
+
+
+## Where a locked-on camera and attacks aim: the Demon's open heart, or his chest.
+func lock_point() -> Vector3:
+	var b := lock_target_node()
+	if b == null:
+		lock_on = false
+		return global_position
+	return b.lock_point()
+
+
+## Locked on: turn to face the Demon before an attack.
+func _face_lock() -> void:
+	if not lock_on or lock_target_node() == null:
+		return
+	var to := lock_point() - global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		rotation.y = atan2(-to.x, -to.z)
 
 
 ## The boss fight gives each player hearts (demon.gd); 0 takes them away again.
@@ -432,14 +468,33 @@ func _sounds(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor and _was_in_air and _fall_speed > 6.0:
 		Sound.play("land_crate" if can_push_heavy else "step_lira")
+		if can_push_heavy:
+			_giant_step(GIANT_LAND_POWER)
 		_step_walked = 0.0
 	if on_floor:
 		_fall_speed = 0.0
-		_step_walked += Vector2(velocity.x, velocity.z).length() * delta
+		var pace := Vector2(velocity.x, velocity.z).length()
+		_step_walked += pace * delta
 		if _step_walked >= step_length:
 			_step_walked = 0.0
 			Sound.play("step_" + voice(), -4.0)
+			if can_push_heavy:
+				# knee-walking is soft, running hits hardest
+				_giant_step(clampf(pace / speed, 0.35, 1.4) * (0.45 if crouching() else 1.0))
 	_was_in_air = not on_floor
+
+
+## The giant's weight: a deep stomp that shakes the ground, both cameras (more when close) and his pad.
+## power 1 = a walking step; landing from a jump is GIANT_LAND_POWER.
+func _giant_step(power: float) -> void:
+	if power >= GIANT_LAND_POWER:
+		Sound.play("giant_land", -1.0)
+	else:
+		Sound.play("giant_stomp", linear_to_db(clampf(power, 0.2, 1.2)) - 2.0)
+	if randf() < GIANT_CREAK_CHANCE:
+		Sound.play("floor_creak", -10.0)
+	get_tree().call_group("camera_rigs", "quake", global_position, power)
+	Input.start_joy_vibration(device, minf(0.25 * power, 1.0), minf(0.5 * power, 1.0), 0.12 + 0.08 * power)
 
 
 ## The stick turned into a world direction, as seen from this player's camera.
