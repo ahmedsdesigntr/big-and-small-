@@ -138,7 +138,7 @@ func basic_attack() -> void:
 
 
 func _cast(kind: String) -> void:
-	play_press()
+	play_attack("cast")
 	var forward := -global_basis.z
 	forward.y = 0.0
 	var bolt: Node3D = preload("res://scenes/parts/fairy_bolt.gd").new()

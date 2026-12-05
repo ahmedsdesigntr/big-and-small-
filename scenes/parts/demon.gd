@@ -1,5 +1,5 @@
 extends AnimatableBody3D
-## The Demon, the final boss (room 7), a 20 m Wraith King. Three phases:
+## The Demon, the final boss (room 7), a 10 m Wraith King (two Kayas). Three phases:
 ##   SHIELD:   three crystals feed his shield (shield.gd). Meanwhile he sends shockwaves at the
 ##             players from where he stands: a shadow grows on the floor, the slam lands after
 ##             SHIELD_WARN seconds.
@@ -33,11 +33,11 @@ const SHIELD_WARN := 1.5      ## seconds of shadow before a shockwave in the shi
 const SHIELD_PAUSE := 3.5     ## seconds between shockwaves in the shield phase
 const FURY_WARN := 1.4        ## seconds of shadow before the sword comes down
 const FURY_PAUSE := 2.0       ## seconds between pulling the sword out and the next stab
-const STAB_DIST := 13.0       ## metres in front of him that the sword strikes the floor
+const STAB_DIST := 10.0       ## metres in front of him that the sword strikes the floor
 const STAB_TURN := 0.8        ## radians he turns at most to aim at a player (he stays facing the room)
-const HEART_FORWARD := 2.5    ## his heart: this far in front of his centre
-const HEART_HEIGHT := 7.0     ## and this high (the blade's top ends just under it)
-const HEART_HEIGHT_KNEEL := 6.0   ## kneeling: Lira on Kaya's shoulder reaches it
+const HEART_FORWARD := 0.9    ## his heart: this far in front of his centre
+const HEART_HEIGHT := 5.8     ## and this high, in his chest (the blade's top ends just under it)
+const HEART_HEIGHT_KNEEL := 4.1   ## kneeling: Lira on Kaya's shoulder reaches it
 const HEART_REACH := 3.0      ## a player this close to the heart hits the heart
 const FREE_TIME := 2.5        ## seconds before he pulls out a sword nobody holds
 const HELD_TIME := 8.0        ## the longest Kaya can hold it down
@@ -86,6 +86,20 @@ func _ready() -> void:
 	if not shield.is_empty():
 		get_node(shield).down.connect(_start_fury)
 	_begin(Phase.SHIELD)
+	_center_model.call_deferred()
+
+
+## The model's body stands well in front of its own origin (its hips are offset in the clips): move the
+## model back so his spine is over this node, where the collision box, the shield and the heart are.
+func _center_model() -> void:
+	await get_tree().process_frame   # one animated frame, so the bones are posed
+	var sk: Skeleton3D = $Body.find_child("Skeleton3D", true, false)
+	var model: Node3D = $Body.get_node_or_null("Model")
+	if sk == null or model == null or sk.find_bone("spine_base") < 0:
+		return
+	var spine: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("spine_base")).origin
+	var off: Vector3 = $Body.global_basis.inverse() * (spine - $Body.global_position)
+	model.position -= Vector3(off.x, 0.0, off.z)
 
 
 ## True while the fight is on: a death restarts only the phase, not the whole room.
@@ -102,7 +116,7 @@ func restart_phase() -> void:
 	_begin(phase)
 
 
-## Kaya's ground pound (kaya.gd tells every node in the group "boss"): too small for a 20 m King.
+## Kaya's ground pound (kaya.gd tells every node in the group "boss"): too small for a 10 m King.
 func pounded(_at: Vector3) -> void:
 	pass
 

@@ -141,7 +141,7 @@ func basic_attack() -> void:
 	combo = combo + 1 if now - _last_jab < COMBO_GAP and combo < 3 else 1
 	_last_jab = now
 	_attack_wait = JAB_COOLDOWN if combo < 3 else PUNCH_COOLDOWN
-	play_press()
+	play_attack("heavy" if combo == 3 else "punch", "L" if combo == 2 else "R")   # right, left, right
 	Sound.play("throw", -3.0 if combo == 3 else -9.0)
 	_punch_flash()
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):
@@ -171,7 +171,7 @@ func use_ability() -> void:
 	if ability != "punch" or held or bracing:
 		return
 	_attack_wait = PUNCH_COOLDOWN
-	play_press()
+	play_attack("heavy")
 	Sound.play("throw", -2.0)
 	_punch_flash()
 	for b: Node3D in get_tree().get_nodes_in_group("boss"):

@@ -32,7 +32,7 @@ func _initialize() -> void:
 	_check("before the sword sticks, attacks bounce off", demon.hp == full)
 	_check("the sword comes down and sticks", await _until_stuck())
 	var sword = demon._sword
-	_check("the stuck sword is a blade from the floor up toward his heart", sword.top.y > 5.0 and sword.base.y < 0.5)
+	_check("the stuck sword is a blade from the floor up toward his heart", sword.top.y > 4.0 and sword.base.y < 0.5)
 	_check("his heart glows while the sword is stuck", demon._heart.visible)
 	await _seconds(demon.FREE_TIME + 0.6)
 	_check("nobody holds it: he pulls the sword out", not demon.dazed and not is_instance_valid(sword))
