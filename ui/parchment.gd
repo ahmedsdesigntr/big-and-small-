@@ -151,12 +151,17 @@ func _big_rect() -> Rect2:
 	return Rect2((size - sz) * 0.5 - Vector2(0, size.y * 0.06), sz)
 
 
-## The same parchment, larger, for the moment one piece is shown: that piece is centred on the screen.
+## Where the flying piece shows: top middle, clear of the weapon slots (middle) and the page card (bottom).
+func _piece_spot() -> Vector2:
+	return Vector2(size.x * 0.5, size.y * 0.2)
+
+
+## The same parchment, larger, for the moment one piece is shown: that piece is centred on `_piece_spot()`.
 func _piece_rect_big(i: int) -> Rect2:
 	var w := minf(size.x * 0.33, size.y * 0.45 * 1.5)
 	var sz := Vector2(w, w / 1.5)
 	var cell := Vector2((i % 3 + 0.5) / 3.0, (i / 3 + 0.5) / 2.0)           # where the piece sits in the whole
-	return Rect2(size * 0.5 - cell * sz, sz)
+	return Rect2(_piece_spot() - cell * sz, sz)
 
 
 func _layout() -> void:
@@ -213,12 +218,12 @@ func _fly_in(i: int) -> void:
 	glow.material = _add_material()
 	glow.modulate = Color(1.0, 0.8, 0.4, 0.0)
 	glow.size = Vector2(big_r.size.x * 0.5, big_r.size.x * 0.4)
-	glow.position = size * 0.5 - glow.size * 0.5
+	glow.position = _piece_spot() - glow.size * 0.5
 	add_child(glow)
 	var big := _piece_rect(_tex[i])
 	big.position = big_r.position
 	big.size = big_r.size
-	big.pivot_offset = size * 0.5 - big_r.position              # grows out of the middle of the screen
+	big.pivot_offset = _piece_spot() - big_r.position           # grows out of its spot
 	big.scale = Vector2(0.55, 0.55)
 	big.rotation = deg_to_rad(randf_range(-6.0, 6.0))
 	big.modulate.a = 0.0
