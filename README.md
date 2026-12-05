@@ -37,7 +37,7 @@ Oyun içinde:
 | Koş (basılı tut) | R2 ya da L3 / Shift | R2 ya da L3 / B |
 | Çömel (basılı tut) | L1 / C | L1 / N |
 | Pes et (öl, oda baştan başlar) | Share (PS5: Create) / K | Share (PS5: Create) / O |
-| Saldır (kağıt 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Taş Yumruk) | L2 / P: ışık kıvılcımı (Işık Büyüsü) |
+| Saldır (gizli parşömen 5 / 6 kuşanılıysa onun gücü) | L2 / G: yumruk kombosu (Çelik Eldivenler) | L2 / P: ışık kıvılcımı (Işık Asası) |
 | Kuşan / çıkar | Sağ yön tuşu / T | Sağ yön tuşu / U |
 | Odayı baştan başlat | Dokunmatik yüzey / Backspace | Dokunmatik yüzey |
 | Duraklat (menü: Devam, Odayı baştan başlat, Karakter seçimi, Ayarlar, Ana menü, Çıkış) | Options / Esc | Options |
@@ -53,8 +53,8 @@ Oyun içinde:
 | `room_02` | Kütüphane | Kaya Lira'yı 7 m'lik balkona fırlatır; 6 kitaptan rünü olanı (ruh gözüyle görünür) çekince gizli kapı açılır; sayfa gizli rafta |
 | `room_03` | Avlu (ara bölüm) | Alçak çıkıntılarda kanat; Kaya sandıkları iter, molozu yere vurur; Lira sıcak hava sütunlarıyla pencere çıkıntısına çıkıp köprüyü indirir; sayfa tablonun altında |
 | `room_04` | Sera | Çukurun üstündeki taşlardan yalnız rünlü olanlar Kaya'yı taşır; Kaya saksı duvarını yıkar; sandığı ağır plakaya iter, bahçe kapısı açılır; sayfa mezarlarda |
-| `room_05` | Demir galeri | Kaya 1. demir kapıyı tutar, Lira altından geçip öbür taraftaki kolla kapıyı Kaya için açar; 2. kapıyı tutarken Lira parmaklıklı yan odaya geçip o kapıyı açan kolu çeker; sayfa sonda |
-| `room_06` | Mavren'in çalışma odası | 6 m'lik kol omuzdan çekilir, kitaplık kayar; Lira çukur + parmaklık yolundan masaya gider, Kaya'nın kapısını açar; Kaya demir kutuyu kırar, sayfa çıkar |
+| `room_05` | Demir galeri | Kaya 1. demir kapıyı tutar, Lira altından geçip öbür taraftaki kolla kapıyı Kaya için açar; 2. kapıyı tutarken Lira parmaklıklı yan odaya geçip o kapıyı açan kolu çeker; gizli parşömen (Çelik Eldivenler) sonda |
+| `room_06` | Mavren'in çalışma odası | 6 m'lik kol omuzdan çekilir, kitaplık kayar; Lira çukur + parmaklık yolundan masaya gider, Kaya'nın kapısını açar; Kaya demir kutuyu kırar, gizli parşömen (Işık Asası) çıkar |
 | `room_07` | Balo salonu (İblis savaşı) | **Kalkan:** 3 kristal (yerde → yere vur; tavanda → fırlat + sıcak hava; parmaklık arkasında → ruh) kalkanı besler; İblis gölgeyle uyararak uzaktan darbe atar. **Öfke:** üstünüze sıçrar (gölge 1 sn önce uyarır), inince 2 sn sersem kalır; Kaya yanında yere vurursa darbe yer, 3 darbede diz çöker. **Birlikte:** avize üstüne düşüp kafes olur; Kaya kaldırır (Daire), Lira altından geçer, ikisi birlikte Üçgen = son darbe, ardından son ekranı. Vurulan ölürse yalnız o evre baştan başlar |
 
 Plandaki bütün yetenekler hazır: yürüme, zıplama, itme, ruh yürüyüşü, ruh gözü, kaldır/fırlat, yere vurma (`smash()`), kanat çırpma, süzülme (`is_gliding()` + `ride_updraft()`), destek (`hold()/release()`), omuz, çıkış hareketi.
@@ -73,24 +73,34 @@ Animasyon kodundaki eski klavye test tuşları (B, O, C, K, Shift) kapalı; ikin
 
 Steam açıksa Steam Input kolları ele geçirebilir: test ederken Steam'i (ve DS4Windows'u) kapatın.
 
-## Kağıtlar ve güçler
+## Hikâye: 4 sayfa ve 2 gizli parşömen
 
-Her odada bir kitap sayfası (kağıt) var. Yaşlı adam Mavren'in sesiyle hikâyeyi anlatır.
+Mavren'in kitabından **dört sayfa** koparıldı. Her sayfa alınınca oyun durur ve **sayfanın sinematiği** oynar
+(`scenes/story/page_cinematic.gd`, giriş videosundaki eski sayfa gibi: mürekkep çizimler, Mavren'in sesi, efektler).
+Sinematik bitince parşömen parçası gelir. Atla: Options / Esc (4. sayfada seçime atlar).
+1. sayfadan sonra odada kısa bir sahne oynar (`scenes/story/page_reaction.gd`): sayfa Kaya'nın elinde, Lira üstünde uçuyor, şok olup birbirlerine bakarlar ve ikisi birden "Bu… gerçek mi?" der; sonra oyun devam eder. 2. sayfadan sonra ara sahne yok, oyun hemen devam eder; Lira ve Kaya oynarken konuşur (`scenes/story/page_banter.gd`): "Büyücüler… yarı dev, yarı peri mi? Bu gerçek olamaz." / "Duvarlardaki o ihtiyar… o da onlardan biri mi?" (lambalar titrer, bir fısıltı). 3. sayfadan sonra da öyle: Kaya "Dev Kralı… dedem, perilerin onu zehirlediğini söylerdi." / Lira "Bize de Kraliçemizi uykusunda bir devin ezdiği söylendi." / Kaya "Belki… ikimize de gerçek söylenmedi." Sinematikler kısa tutuldu: Mavren biraz daha hızlı okur, satırlar arasında bekleme yok.
 
-| Kağıt | Oda | Zorunlu mu | Ne öğreniliyor |
-| --- | --- | --- | --- |
-| 1 | Yatak odası | **Zorunlu** | Barış vardı; karanlıkta biri onu kıskanıyordu |
-| 2 | Kütüphane | **Zorunlu** | Büyücüler doğdu; gölge onlardan korktu |
-| 3 | Avlu | **Zorunlu** | Kralları öldüren el ne dev ne periydi: boynuzlu bir gölge |
-| 4 | Sera | **Zorunlu** | Gölgenin adı İblis; savaşı o başlattı. Mavren son Büyücü |
-| 5 | Demir galeri | İsteğe bağlı | İblis'in zayıf noktası + **devlerin büyüsü: Kaya Taş Yumruk öğrenir** (yakın dövüş). İblis daha uzun sersem kalır |
-| 6 | Çalışma odası | İsteğe bağlı | İblis'i en kolay ne yıkar + **perilerin büyüsü: Lira Işık Büyüsü öğrenir** (uzak dövüş) |
+| Sayfa | Oda | Ne anlatıyor |
+| --- | --- | --- |
+| 1 · Barış | Yatak odası | "Savaş hep vardı" bir yalan: devler ve periler yan yana yaşadı, kalplerini paylaştı; karanlıkta biri bu barışı kıskandı |
+| 2 · Büyücüler | Kütüphane | Sevgilerinden Büyücüler doğdu, ikisinden de güçlü; gölge iki ırkın birleşen gücünden korktu |
+| 3 · İhanet | Avlu | Dev Kralı ve Peri Kraliçesi'ni öldüren el ne dev ne periydi; her ırk diğerini suçladı, savaş başladı, Büyücüler avlandı; gölge güldü |
+| 4 · İblis | Sera | Gölgenin adı İblis (kralları öldürdü, mektupları taklit etti, savaşı başlattı). Mavren son Büyücü, annesi peri, babası dev; Kaya ve Lira'yı en çok nefret ettikleri için seçti. **Eski Dev Kralı'nın çelik eldivenleri ve Peri Kraliçesi'nin ışık asası iki gizli parşömende.** Sonra **seçim** |
 
-Kağıt 1–4 alınmadan oda geçilmez; 5 ve 6 alınmazsa da oda geçilir ama İblis savaşı zorlaşır.
-Öğrenilen güç her oyuncunun ekranının **sağındaki yuvada** görünür. **L2** kullanır, **sağ yön tuşu** kuşanır / çıkarır (klavye: Kaya G / T, Lira P / U).
+**4. sayfa ve iki kapı:** Mavren hemen kahramanlarla konuşur (kim olduğu, onları neden seçtiği), İblis'in adını, efsanevi silahları ve seçimi söyler. Sonra sayfa yanar ve bahçede, mezarların iki yanında **iki kapı yerden yükselir** (`scenes/story/story_doors.gd`): **kırmızı kapı "İBLİS"** → seradan doğrudan balo salonuna (oda 7); **altın kapı "EFSANEVİ SİLAHLAR"** (odanın kendi çıkışı) → önce demir galeri (oda 5) ve çalışma odası (oda 6), sonra balo salonu. Kapı da bir çıkıştır: ikiniz kapının ışıklı zeminine durup birlikte Üçgen'e basarsınız. Oda baştan başlarsa kapılar zaten oradadır.
+
+| Gizli parşömen | Oda | Ne veriyor |
+| --- | --- | --- |
+| 5 | Demir galeri | **Çelik Eldivenler** (eski Dev Kralı'nın): Kaya çelik yumruk atar (yakın dövüş). İblis'in zayıf noktası: daha uzun sersem kalır |
+| 6 | Çalışma odası | **Işık Asası** (Peri Kraliçesi'nin): Lira ışık atar (uzak dövüş). İblis'i en kolay bu ışık yıkar |
+
+Parşömenler isteğe bağlı: alınmazsa da oda geçilir ama İblis savaşı zorlaşır. Altı parşömen parçasının hepsi (4 sayfa + 2 gizli parşömen) toplanınca Kralların Sırrı açılır.
+Silah her oyuncunun ekranının **sağındaki yuvada** görünür. **L2** kullanır, **sağ yön tuşu** kuşanır / çıkarır (klavye: Kaya G / T, Lira P / U).
+Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların görünümü Murat'ın tasarımıyla değişecek: `scenes/parts/fairy_bolt.gd` (ışık), `kaya.gd` içindeki `_punch_flash()` (yumruk), `ui/equip_hud.gd` (yuva).
+
 ### İblis'le dövüş (öfke evresi, 10 can)
 
-Herkes **L2** ile saldırır; kağıt gücü kuşanılıysa L2 onu kullanır. Temel saldırılar yalnız İblis sersemken işler.
+Herkes **L2** ile saldırır; gizli parşömenin silahı kuşanılıysa L2 onu kullanır. Temel saldırılar yalnız İblis sersemken işler.
 
 | Hamle | Sersem değilken | Sersemken |
 |---|---|---|
@@ -98,15 +108,14 @@ Herkes **L2** ile saldırır; kağıt gücü kuşanılıysa L2 onu kullanır. Te
 | Kaya 3. yumruk (kombo sonu) | 0 | 2 |
 | Lira ışık kıvılcımı (L2) | 0 | 1 |
 | Kaya yere vurma (R1) — sersemliği bitirir, en son vur | 0 | 2 |
-| Taş Yumruk (kağıt 5) | 1 | 3 |
-| Işık Büyüsü (kağıt 6) | 1 | 2 |
+| Çelik Eldivenler (gizli parşömen 5) | 1 | 3 |
+| Işık Asası (gizli parşömen 6) | 1 | 2 |
 
 **Dayanışma hamleleri:**
 - **Peri Kuyruklu Yıldızı:** Kaya Lira'yı kaldırıp (Kare) İblis'e fırlatır (Daire): 3 hasar ve İblis yere düşüp sersemler.
 - **Işık Kalkanı:** Lira kıvılcımını Kaya'ya atar: 8 saniye Kaya parlar, İblis'in bir darbesini onun yerine kalkan yer, yumrukları +1 vurur.
 
 Kalkan evresinde bütün saldırılar kalkana çarpar.
-Kağıtların ve büyülerin görünümü Murat'ın tasarımıyla değişecek: `scenes/parts/fairy_bolt.gd` (ışık büyüsü), `kaya.gd` içindeki `_punch_flash()` (yumruk), `ui/equip_hud.gd` (yuva).
 
 ## Ses ve müzik
 
@@ -163,7 +172,8 @@ Henüz bağlanmayanlar: İblis sesleri (`mavren_*`, `chandelier_fall`, `final_bl
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_abilities.gd` (fırlatma, yere vurma, kanat, süzülme)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_menu.gd` (menüler ve ayarlar)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_boss.gd` (İblis savaşı baştan sona)
-`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_pages.gd` (kağıtlar, güçler, yuva, kuşanma)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_pages.gd` (gizli parşömenler, silahlar, yuva, kuşanma)
+`<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_story.gd` (sayfa sinematikleri, atlama, 4. sayfadaki seçim ve yol)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_camera.gd` (bölünmüş ekran kameraları: her odada karakterini görüyor mu, duvara sıkışıyor mu)
 `<Godot_v4.7.2-stable_win64_console.exe yolu> --headless --path . --script res://tests/test_sound.gd` (sesler: her ses adının dosyası var mı, olaylar doğru sesi çalıyor mu)
 Her kontrol için PASS/FAIL yazar. Karakterler, parçalar ya da odalar değişince çalıştırın.

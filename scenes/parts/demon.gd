@@ -6,8 +6,8 @@ extends AnimatableBody3D
 ##   FURY:     the shield is down. He leaps onto a player; the shadow warns FURY_WARN seconds before.
 ##             After landing he is dazed for DAZE_TIME. He has FURY_HP. Both fight with L2: Kaya's
 ##             jab combo and Lira's spark hurt him while dazed (DAMAGE); Kaya's ground pound next to
-##             him while dazed takes POUND_DAMAGE. The optional pages make L2 stronger: Stone Fist
-##             (page 5, Kaya, close) and Light Spell (page 6, Lira, from afar), and page 5's weak
+##             him while dazed takes POUND_DAMAGE. The optional secret scrolls make L2 stronger: Steel Gloves
+##             (scroll 5, Kaya, close) and Light Wand (scroll 6, Lira, from afar), and page 5's weak
 ##             point keeps him dazed longer. Solidarity moves:
 ##               - Kaya throws Lira into him (comet()): COMET_DAMAGE and he is knocked down, dazed.
 ##               - Lira's spark on Kaya: a light shield takes one hit for him, and his punches
@@ -111,7 +111,7 @@ func pounded(at: Vector3) -> void:
 	damage(POUND_DAMAGE)
 
 
-## An L2 attack (DAMAGE): Kaya's jabs or Stone Fist, Lira's spark or Light Spell. The shield stops all.
+## An L2 attack (DAMAGE): Kaya's jabs or Steel Gloves, Lira's spark or Light Wand. The shield stops all.
 func struck(by: Node3D, kind: String) -> void:
 	if phase == Phase.SHIELD:
 		Sound.play("crystal_shield_hit", -10.0)   # bounces off the shield

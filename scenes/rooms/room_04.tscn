@@ -654,8 +654,8 @@ visible = false
 [node name="Page" parent="." instance=ExtResource("7_page")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 18.5, 0.05, 0)
 number = 4
-text = "Güllerin altında iki mezar: Mavren'in anne babası.
-“Gölgenin adı İblis. Kralları o öldürdü, mektupları o taklit etti, savaşı o başlattı ve nefretle beslendi. Ben Mavren'im, son Büyücü. İblis balo salonunda sizi bekliyor.”"
+text = "Güllerin altında iki mezar: Mavren'in anne babası, bir dev ve bir peri.
+“Gölgenin adı İblis. Kralları o öldürdü, mektuplarını o taklit etti, savaşı o başlattı ve nefretle beslendi. Ben Mavren'im, son Büyücü. Sizi buraya birbirinizden en çok nefret ettiğiniz için getirdim: siz yan yana durabilirseniz, halklarınız da durabilir. Eski Dev Kralı'nın çelik eldivenleri ve Peri Kraliçesi'nin ışık asası iki gizli parşömende: biri demir galeride, biri çalışma odamda. İblis balo salonunda sizi bekliyor. Seçim sizin.”"
 
 [node name="Exit" parent="." instance=ExtResource("8_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 19, 0, 5.5)
