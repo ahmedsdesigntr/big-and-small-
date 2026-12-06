@@ -1,6 +1,6 @@
 extends SceneTree
 ## Records one shot of the game trailer with Godot's Movie Maker (tools/make_trailer.py runs every shot and
-## cuts them together). Each run: the game starts in English, a shot is set up under black, then plays for
+## cuts them together). Each run: the game starts in Turkish, a shot is set up under black, then plays for
 ## its length with a slow film camera on it (HUD hidden). "RECORD: action <seconds>" says where the
 ## black setup ends in the movie. Not part of the game (tools/ is left out of the export).
 ##   <godot exe> --path . --write-movie C:/folder/<shot>.avi --fixed-fps 30 --resolution 1920x1080 --script res://tools/record_trailer.gd -- <shot>
@@ -29,11 +29,12 @@ func _initialize() -> void:
 	var shot: String = OS.get_cmdline_user_args()[0]
 	var settings = root.get_node("Settings")
 	settings.persist = false
-	settings.language = "en"
+	settings.language = "tr"
 	settings.swapped = false
 	settings.split_screen = shot == "split"
-	main = load("res://scenes/main.tscn").instantiate()
-	root.add_child(main)
+	if shot != "page":   # the opening page plays alone, without the menu and its music under it
+		main = load("res://scenes/main.tscn").instantiate()
+		root.add_child(main)
 	_build_black()
 	await _frames(5)
 	await call("_shot_" + shot)
@@ -57,6 +58,19 @@ func _process(delta: float) -> bool:
 
 
 # --- the shots ----------------------------------------------------------------------------------------
+
+## The opening page (tools/trailer_page.gd): new drawings and the narrator's first two lines.
+##   ... -- page <folder with war.png, strings.png and the narrator's take.mp3>
+func _shot_page() -> void:
+	var folder: String = OS.get_cmdline_user_args()[1]
+	var page = load("res://tools/trailer_page.gd").new()
+	page.art_dir = folder
+	page.vo_path = folder.path_join("take.mp3")
+	root.add_child(page)
+	_reveal()
+	await page.finished
+	await _seconds(0.1)
+
 
 ## The cold open: page 1's ink scene (voice off), then the room scene: "Is that… real?"
 func _shot_cold() -> void:
@@ -294,18 +308,20 @@ func _shot_split() -> void:
 ## The Wraith King walks after Kaya, the camera low behind him.
 func _shot_king() -> void:
 	var demon = await _fury()
-	_place(_kaya, demon.global_position + Vector3(0, 0.1, 10.0))
-	_place(_lira, Vector3(-3.0, 0.1, 2.0))
+	var at: Vector3 = demon.global_position
+	var fwd: Vector3 = demon._fwd
+	var side: Vector3 = fwd.cross(Vector3.UP)
+	_place(_lira, at + fwd * 17.0 + side * 3.0 + Vector3.UP * 0.1)
+	_place(_kaya, at + fwd * 8.0 - side * 7.0 + Vector3.UP * 0.1)
+	await _frames(3)
 	demon.chasing = _kaya
 	demon._chase_left = 8.0
-	var back: Vector3 = _kaya.global_position - demon.global_position
-	back.y = 0.0
-	var far := back.length() + 6.0
-	back = back.normalized()
-	var side: Vector3 = back.cross(Vector3.UP)
-	_track(demon, back * far + side * 2.5 + Vector3.UP * 2.2, back * (far - 1.5) + side * 1.2 + Vector3.UP * 1.6, 5.0, 4.0, 50.0)
+	_lira.lock_on = true
+	_rig(_lira)   # the game's locked-on camera: past Lira at the King, who chases Kaya across the hall
 	_reveal()
-	await _seconds(4.0)
+	await _walk({_kaya: at + fwd * 9.0 + side * 9.0}, 3.5, true)
+	_stop()
+	await _seconds(0.3)
 
 
 ## Kaya's punch breaks a giant's crystal; Lira's light breaks a fairy's.
@@ -318,7 +334,7 @@ func _shot_crystal() -> void:
 	_place(_kaya, giant.global_position + Vector3(0, 0.1, 2.2))
 	await _frames(3)
 	_kaya.look_at(Vector3(giant.global_position.x, _kaya.global_position.y, giant.global_position.z), Vector3.UP)
-	_track(giant, Vector3(5.5, 2.6, 6.0), Vector3(4.2, 2.0, 5.2), 1.2, 2.5, 50.0)
+	_rig(_kaya, giant.global_position)
 	_reveal()
 	await _seconds(0.4)
 	_kaya._on_button("attack")
@@ -330,12 +346,12 @@ func _shot_crystal() -> void:
 ## Lira shoots light at the King from afar, locked on.
 func _shot_bolts() -> void:
 	var demon = await _fury()
-	_place(_lira, demon.global_position + Vector3(3.0, 0.1, 12.0))
+	_place(_lira, demon.global_position + Vector3(4.0, 0.1, 21.0))
 	_place(_kaya, demon.global_position + Vector3(-6.0, 0.1, 6.0))
 	await _frames(3)
 	_lira.look_at(Vector3(demon.global_position.x, _lira.global_position.y, demon.global_position.z), Vector3.UP)
 	_lira.lock_on = true
-	_track(_lira, _behind(_lira, demon, 2.6, 1.2, 1.0), _behind(_lira, demon, 2.0, 0.9, 0.6), 1.2, 3.5, 55.0)
+	_rig(_lira)
 	_reveal()
 	for i in 5:
 		_heal()
@@ -354,8 +370,8 @@ func _shot_punch() -> void:
 	await _frames(3)
 	var at: Vector3 = demon.global_position
 	_kaya.look_at(Vector3(at.x, _kaya.global_position.y, at.z), Vector3.UP)
-	var side: Vector3 = demon._fwd.cross(Vector3.UP)
-	_track(_kaya, side * 4.5 + demon._fwd * 2.5 + Vector3.UP * 0.5, side * 3.5 + demon._fwd * 1.5 + Vector3.UP * 0.3, 3.0, 3.5, 55.0)
+	_kaya.lock_on = true
+	_rig(_kaya)
 	_reveal()
 	for i in 4:
 		_heal()
@@ -370,10 +386,10 @@ func _shot_kick() -> void:
 	var demon = await _fury()
 	demon._gen += 1
 	_place(_kaya, demon.global_position + demon._fwd * 3.5 + Vector3.UP * 0.1)
-	_place(_lira, demon.global_position + Vector3(9.0, 0.1, 9.0))
+	_place(_lira, demon.global_position + demon._fwd * 13.0 + demon._fwd.cross(Vector3.UP) * 5.0 + Vector3.UP * 0.1)
 	await _frames(3)
-	var side: Vector3 = demon._fwd.cross(Vector3.UP)
-	_track(demon, demon._fwd * 13.0 + side * 6.0 + Vector3.UP * 2.0, demon._fwd * 11.0 + side * 3.0 + Vector3.UP * 1.5, 4.0, 3.5, 50.0)
+	_lira.lock_on = true
+	_rig(_lira)
 	_reveal()
 	demon._kick(demon._gen, _kaya)
 	await _seconds(3.0)
@@ -415,6 +431,37 @@ func _shot_comet() -> void:
 	_lira._on_button("gesture")
 	_kaya._on_button("gesture")
 	await _seconds(7.0)
+
+
+## Lira runs and flies: a jump and four wing beats across the garden (the game's camera behind her).
+func _shot_fly() -> void:
+	await _room(3)
+	_music_off()
+	var exit: Node3D = main.room.get_node("Exit")
+	_rig(_lira, exit.global_position)
+	_reveal()
+	_walk({_lira: exit.global_position}, 3.0, true)
+	await _seconds(0.25)
+	_lira._on_button("jump")
+	for i in 4:
+		await _seconds(0.4)
+		_lira.flap()
+	await _seconds(1.4)
+	_stop()
+
+
+## Kaya runs and stamps the ground (the game's camera behind him).
+func _shot_stomp() -> void:
+	await _room(3)
+	_music_off()
+	var exit: Node3D = main.room.get_node("Exit")
+	_rig(_kaya, exit.global_position)
+	_reveal()
+	_walk({_kaya: exit.global_position}, 1.1, true)
+	await _seconds(1.2)
+	_stop()
+	_kaya.ground_pound()
+	await _seconds(1.6)
 
 
 ## The end of a page: the paper burns away to black (as the story scenes do).
@@ -481,7 +528,7 @@ func _shot_logo() -> void:
 	font.variation_opentype = {"wght": 600}
 	font.spacing_glyph = 6
 	var line := Label.new()
-	line.text = "A CO-OP ADVENTURE FOR TWO"
+	line.text = "İKİ KİŞİLİK BİR MACERA"
 	line.add_theme_font_override("font", font)
 	line.add_theme_font_size_override("font_size", 44)
 	line.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55))

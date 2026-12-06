@@ -6,7 +6,7 @@ trailer sound design (braams, impacts, whooshes, riser, drone, heartbeat).
 
   python tools/make_trailer.py <shots folder> <sound folder> <out.mp4>
     shots folder: <shot>.avi and <shot>.log from record_trailer.gd
-    sound folder: vo/take.mp3 (the narration) and sfx/*.wav (the sound design)
+    sound folder: vo/take.mp3 (the Turkish narration) and sfx/*.wav (the sound design)
 """
 import os
 import re
@@ -25,43 +25,43 @@ FPS = 30
 SR = 48000
 FONT = os.path.join(GAME, "ui", "fonts", "EBGaramond.ttf").replace("\\", "/").replace(":", "\\:")
 
-# The narration take: where each line sits in it (seconds).
-VO = {"war": (0.0, 7.35), "or": (8.70, 10.55), "dive": (11.55, 12.98), "solve": (13.15, 14.62), "discover": (14.95, 18.7)}
+# The narration take (Turkish, an old storyteller): where each line sits in it (seconds). Its first two lines
+# ("Devlerle periler arasındaki savaş…", "Yoksa… öyle mi?") play inside the "page" shot (tools/trailer_page.gd).
+VO = {"dive": (8.70, 10.05), "solve": (10.05, 11.50), "discover": (11.55, 14.45), "title": (14.60, 16.00)}
 
 # (shot or None for a card, start (seconds after the shot's action; "abs:x" = x seconds into the movie),
 #  length on screen, slow-down, game-sound dB, extras)
+# Starts and lengths keep only the moving part of each shot (motion measured frame to frame), at most 2 s.
 CUTS = [
-    (None, 0, 1.2, 1, None, {}),
-    ("cold", "abs:1.40", 7.11, 1.8, -3, {}),
-    ("cold", "abs:5.35", 4.25, 1, -3, {}),
-    ("cold", "abs:12.2", 4.0, 1, 0, {}),
-    (None, 0, 1.1, 1, None, {"text": "ONE GIANT", "flash": True}),
-    ("kaya_hero", 0.5, 2.0, 1, -5, {}),
-    (None, 0, 1.0, 1, None, {"text": "ONE FAIRY"}),
-    ("lira_hero", 0.2, 1.9, 1, -5, {}),
-    (None, 0, 1.0, 1, None, {"text": "ONLY TOGETHER"}),
-    ("throw", 0.1, 2.0, 1, -6, {}),
-    ("spirit", 1.0, 2.0, 1, -6, {}),
-    ("push", 0.4, 1.7, 1, -6, {}),
-    ("door", 0.4, 1.7, 1, -6, {}),
-    ("runes", 0.5, 1.8, 1, -6, {}),
-    ("brace", 1.0, 1.9, 1, -6, {}),
-    ("shoulder", 0.8, 1.7, 1, -6, {}),
-    ("split", 0.5, 1.6, 1, -7, {}),
-    ("doors", 1.0, 2.0, 1, -5, {}),
-    (None, 0, 1.3, 1, None, {"text": "THE WRAITH KING AWAITS", "red": True, "flash": True}),
-    ("king", 0.8, 2.0, 1, -4, {}),
-    ("crystal", 0.2, 1.6, 1, -4, {}),
-    ("bolts", 0.3, 1.6, 1, -5, {}),
+    ("page", "abs:0.10", 9.4, 1, 0, {}),          # the legend page, with the narrator
+    ("cold", "abs:12.78", 2.8, 1, 0, {}),         # page 1's room: "Bu… gerçek mi?"
+    (None, 0, 1.1, 1, None, {"text": "BİR DEV", "flash": True}),
+    ("kaya_hero", 0.9, 1.6, 1, -5, {}),
+    (None, 0, 1.0, 1, None, {"text": "BİR PERİ"}),
+    ("lira_hero", 0.4, 1.8, 1, -5, {}),
+    (None, 0, 1.0, 1, None, {"text": "YALNIZCA BİRLİKTE"}),
+    ("throw", 0.0, 1.5, 1, -6, {}),
+    ("spirit", 0.4, 1.6, 1, -6, {}),
+    ("push", 0.0, 1.5, 1, -6, {}),
+    ("runes", 0.5, 1.6, 1, -6, {}),
+    ("fly", 0.3, 1.5, 1, -6, {}),
+    ("brace", 1.4, 1.05, 1, -6, {}),
+    ("stomp", 0.4, 1.3, 1, -5, {}),
+    ("split", 0.4, 1.5, 1, -7, {}),
+    ("doors", 0.3, 2.0, 1, -5, {}),
+    (None, 0, 1.3, 1, None, {"text": "İBLİS SİZİ BEKLİYOR", "red": True, "flash": True}),
+    ("king", 1.6, 1.6, 1, -4, {}),
+    ("bolts", 0.4, 1.6, 1, -5, {}),
     ("punch", 0.4, 1.7, 1, -4, {}),
-    ("kick", 0.5, 1.6, 1, -4, {}),
-    ("swing", 1.2, 1.6, 1, -4, {"flash_at": 0.8}),
-    ("bolts", 1.9, 0.8, 1, -5, {}),
-    ("punch", 2.0, 0.8, 1, -4, {}),
-    ("king", 2.6, 0.8, 1, -4, {}),
-    ("comet", 0.4, 3.2, 1, -3, {"flash": True}),
+    ("swing", 1.2, 0.8, 1, -4, {}),
+    ("swing", 2.0, 0.8, 1, -4, {"flash": True}),   # the sword lands: white
+    ("bolts", 2.9, 0.7, 1, -5, {}),
+    ("punch", 1.2, 0.7, 1, -4, {}),
+    ("king", 0.6, 0.7, 1, -4, {}),
+    ("comet", 0.7, 1.1, 1, -3, {}),               # he cracks with light...
+    ("comet", 4.1, 2.2, 1, -3, {"flash": True}),  # ...and bursts
     ("burn", 2.2, 2.6, 1.6, -1, {}),   # slowed: the page burns in about a second on screen
-    ("logo", 0.3, 7.5, 1, None, {}),
+    ("logo", 0.3, 7.5, 1, None, {"line": "Şimdi itch.io’da", "line_at": 3.2}),
 ]
 
 
@@ -78,6 +78,17 @@ def action_times(folder):
 
 def frames(seconds):
     return int(round(seconds * FPS))
+
+
+UNLIT = ("page", "burn", "logo")   # drawn pages and black: keep their own light
+
+
+def lift(src, at, length, target=58.0):
+    """Gamma that brings a dark gameplay cut up to a readable mean brightness (1 = as recorded, at most 1.45)."""
+    raw = subprocess.run([FFMPEG, "-v", "error", "-ss", f"{at:.2f}", "-t", f"{length:.2f}", "-i", src,
+                          "-vf", "fps=4,scale=160:90,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    mean = np.frombuffer(raw, np.uint8).reshape(-1, 90, 160)[:, 8:82].mean()   # inside the letterbox
+    return float(np.clip(np.log(max(mean, 1.0) / 255.0) / np.log(target / 255.0), 1.0, 1.45))
 
 
 def build_picture(folder, out):
@@ -101,11 +112,14 @@ def build_picture(folder, out):
             at = float(start[4:]) if isinstance(start, str) else acts[shot] + start
             args += ["-ss", f"{at:.3f}", "-t", f"{length / slow + 0.6:.3f}", "-i", src]
             chain = f"[{i}:v]setpts=(PTS-STARTPTS)*{slow},fps={FPS},trim=end_frame={n},setpts=PTS-STARTPTS,format=yuv420p,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={n}"
+            if shot not in UNLIT:
+                chain += f",eq=gamma={lift(src, at, length):.2f}"
         if extra.get("flash"):
             chain += ",fade=in:st=0:d=0.25:color=white"
-        if extra.get("flash_at") is not None:
-            f0 = extra["flash_at"]
-            chain += f",fade=out:st={f0}:d=0.06:color=white,fade=in:st={f0 + 0.06}:d=0.3:color=white"
+        if extra.get("line"):   # a line under the logo, fading in
+            t0 = extra["line_at"]
+            chain += (f",drawtext=fontfile='{FONT}':text='{extra['line']}':fontsize=34:fontcolor=0xD9E2F2:"
+                      f"x=(w-tw)/2:y=950:alpha='clip((t-{t0})/0.8,0,1)'")
         filters.append(chain + f"[v{i}]")
         labels.append(f"[v{i}]")
     total = sum(c[2] for c in CUTS)
@@ -173,49 +187,49 @@ def build_sound(folder, sounds, acts, out):
         hits = [t0 for t0, c in zip(starts, CUTS) if key in (c[0], c[5].get("text"))]
         return hits[nth - 1]
 
-    giant, montage, king = at("ONE GIANT"), at("throw"), at("THE WRAITH KING AWAITS")
-    comet, burn, logo = at("comet"), at("burn"), at("logo")
+    giant, montage, king = at("BİR DEV"), at("throw"), at("İBLİS SİZİ BEKLİYOR")
+    comet, burst, burn, logo = at("comet"), at("comet", 2), at("burn"), at("logo")
 
-    # cold open: drone, a whisper, the narrator; the page's flash hits; a heartbeat under "Or… has it?"
-    mix.add(0.0, s("drone"), -7, 2.0, 1.5)
-    mix.add(0.4, g("intro_whisper"), -9)
-    mix.add(1.35, vo["war"], 1.5)
-    mix.add(at("cold", 2), s("impact"), -2)
-    mix.add(at("cold", 2) + 0.9, s("heartbeat"), -3)
-    mix.add(at("cold", 2) + 0.75, vo["or"], 3.5)
-    mix.add(at("cold", 2) + 2.3, s("heartbeat"), -6)
-    mix.add(at("cold", 3) - 0.5, s("swell"), -8)
-    # the music comes in with the braam on "ONE GIANT" (its kick at 14.38 s)
+    # cold open: the page plays with its own sounds and narrator (its "Yoksa" flash at 5.63 s, line 2 at 6.87 s);
+    # a drone under it, an impact on the flash, a heartbeat under "Yoksa… öyle mi?"
+    mix.add(0.0, s("drone"), -11, 2.0, 1.5)
+    mix.add(5.63, s("impact"), -4)
+    mix.add(6.3, s("heartbeat"), -4)
+    mix.add(7.7, s("heartbeat"), -7)
+    mix.add(at("cold") - 0.5, s("swell"), -9)
+    # the music comes in with the braam on "BİR DEV" (its kick at 14.38 s)
     mix.add(giant - 1.0, s("swell"), -4)
     mix.add(giant, s("braam"), 0)
     mix.add(giant, s("impact"), -5)
-    music = load(os.path.join(GAME, "audio", "music", "epic_orchestral.mp3"), 14.38 - 0.4, comet + 3.2 - giant + 0.4)
+    music = load(os.path.join(GAME, "audio", "music", "epic_orchestral.mp3"), 14.38 - 0.4, burn - giant + 0.4)
     mix.add(giant - 0.4, music, -3, 0.35, 0.6, music=True)
-    for card in ("ONE FAIRY", "ONLY TOGETHER"):
+    for card in ("BİR PERİ", "YALNIZCA BİRLİKTE"):
         mix.add(at(card), s("hit"), -7)
         mix.add(at(card) - 0.35, s("whoosh"), -12)
     i0, i1 = starts.index(montage), starts.index(comet)
     for k in range(i0 + 1, i1, 2):   # a whoosh into every other cut of the montage and the fight
         mix.add(starts[k] - 0.3, s("whoosh"), -15)
-    # the narrator over the puzzles; "SECRETS" lands on the rising doors
-    mix.add(montage + 1.0, vo["dive"], 2)
-    mix.add(at("runes") + 0.2, vo["solve"], 2)
-    mix.add(at("doors") - 1.55, vo["discover"], 2.5)
+    # the narrator over the puzzles; "keşfet!" lands on the rising doors
+    lines = {"dive": montage + 0.6, "solve": at("runes") + 0.1, "discover": at("doors") - 1.6}
+    for name, t0 in lines.items():
+        mix.add(t0, vo[name], 3)
     mix.add(king, s("braam"), -1)
     mix.add(king, s("impact"), -6)
-    mix.add(comet - 4.0, s("riser"), -9)
-    mix.add(comet, s("impact"), -1)
-    mix.add(comet, s("hit"), -6)
-    mix.add(at("swing") + 0.8, s("impact"), -8)
-    # the paper burns in silence, then the logo lands
+    mix.add(burst - 4.0, s("riser"), -9)
+    mix.add(comet, s("hit"), -8)
+    mix.add(burst, s("impact"), -1)
+    mix.add(burst, s("hit"), -6)
+    mix.add(at("swing", 2), s("impact"), -6)
+    # the paper burns in silence, then the logo lands and the narrator names the game
     mix.add(logo + 0.15, s("impact"), 0)
     mix.add(logo + 0.15, s("braam"), -4)
     mix.add(logo + 0.15, s("hit"), -9)
     mix.add(logo + 0.6, s("drone")[: int(6.5 * SR)], -12, 0.5, 2.5)
+    mix.add(logo + 1.3, vo["title"], 3)
 
     # music ducks under the narrator, fades out before the burn
     duck = np.ones(len(mix.buf), np.float32)
-    for name, at in (("dive", montage + 1.0), ("solve", at("runes") + 0.2), ("discover", at("doors") - 1.55)):
+    for name, at in lines.items():
         a, b = int(at * SR), int((at + len(vo[name]) / SR) * SR)
         duck[a:b] = db(-6)
     duck = np.convolve(duck, np.ones(4800) / 4800, mode="same").astype(np.float32)
@@ -227,7 +241,7 @@ def build_sound(folder, sounds, acts, out):
     out_mix = out_mix[:end]
     out_mix[end - int(1.2 * SR):] *= np.linspace(1, 0, int(1.2 * SR))[:, None]
     peak = np.max(np.abs(out_mix)) + 1e-9
-    out_mix = np.tanh(out_mix / peak * 1.4) / np.tanh(1.4) * 0.88   # soft limit (AAC overshoots a little): loud, no clipping
+    out_mix = np.tanh(out_mix / peak * 1.4) / np.tanh(1.4) * 0.84   # soft limit (AAC overshoots a little): loud, no clipping
     wavfile.write(out, SR, (out_mix * 32767).astype(np.int16))
 
 
