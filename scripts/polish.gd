@@ -6,10 +6,13 @@ extends Node
 ##   - Kaya and Lira's short lines during play (getting hurt, a throw, a death, a room done): cold at first,
 ##     warmer room by room, like the story
 ##   - the run's numbers (time, deaths, pages, choice) for the end screen
-##   - graphics: always the highest (apply_quality); fullscreen is saved
+##   - graphics: the highest by default (apply_quality, PERF_STEPS); fullscreen and the step are saved
 ##     in user://graphics.cfg. F11 = fullscreen.
 ##   - presenter key for showing the game: F9 = this room is done, on to the next one
-##   - F3: frames per second on screen
+##   - F3: frames per second on screen (and the speed step, Q0 = the highest)
+##   - when the game runs slowly for a few seconds during play it steps its graphics down, one step at a
+##     time (PERF_STEPS), until it is smooth; the step is saved, so a slow computer starts smooth next time.
+##     A fast computer never leaves the highest.
 ##   - the final blow: slow motion, a white flash, the cameras close in (demon.gd calls final_blow)
 ##   - a title card as each new room fades in: its name and one line of the story
 ##   - badges on the end screen: no falls, under 10 minutes, all six pages, the hard road
@@ -21,6 +24,21 @@ const QUIP_TIME := 3.2
 const QUIP_GAP := 4.0            ## seconds before another line of the same kind
 const GRAPHICS_PATH := "user://graphics.cfg"
 const SHADOW_LIGHTS := 6        ## how many of a room's lamps / candles cast shadows (the strongest)
+const SLOW_FPS := 55             ## below this many frames per second...
+const SLOW_AFTER := 3.0          ## ...for this many seconds of play, the graphics go one step down
+const LOD_FROM := 20000          ## a still mesh with more triangles than this gets distance detail levels
+const CHUNK := 4.0               ## a room-wide MultiMesh is cut into pieces this many metres wide
+const SETTLE := 2.5              ## seconds after a room loads or a step changes before fps counts again
+## The graphics steps: 0 is the highest (the team's choice); each next one is lighter on the GPU.
+##   scale: 3D resolution (FSR upscales the rest), lamps: extra lamp / candle shadows,
+##   half: AO / light bounce at half size, atlas / sun: shadow map sizes,
+##   lod: mesh detail falls off with distance (pixels of error; 0 = always full detail)
+const PERF_STEPS := [
+	{"scale": 1.0, "msaa": Viewport.MSAA_4X, "atlas": 8192, "sun": 8192, "lamps": 6, "half": false, "ssil": true, "ssao": true, "fog": true, "lod": 0.0},
+	{"scale": 1.0, "msaa": Viewport.MSAA_2X, "atlas": 4096, "sun": 4096, "lamps": 2, "half": true, "ssil": true, "ssao": true, "fog": true, "lod": 1.0},
+	{"scale": 0.77, "msaa": Viewport.MSAA_DISABLED, "atlas": 4096, "sun": 4096, "lamps": 0, "half": true, "ssil": false, "ssao": true, "fog": true, "lod": 2.0},
+	{"scale": 0.6, "msaa": Viewport.MSAA_DISABLED, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 4.0},
+]
 ## The floor of each room, for the footsteps (Sound.surface): "" = wood (the steps as they are).
 const SURFACES := ["", "", "stone", "grass", "stone", "", "marble"]
 const KAYA_COLOR := Color("#ffd27a")
@@ -97,6 +115,10 @@ var _quip_left := 0.0
 var _quip_last := {}              ## event -> time it was last said
 var _stop_left := 0.0
 var _fps: Label                   ## F3
+static var _lod_meshes := {}      ## mesh -> the same mesh with distance detail levels (made once)
+var perf_level := 0               ## index in PERF_STEPS
+var _slow_for := 0.0              ## seconds of play below SLOW_FPS
+var _settle := SETTLE             ## seconds before fps counts again
 var _white: ColorRect             ## the final blow's flash
 var _card: PanelContainer          ## a room's title card
 var _card_title: Label
@@ -167,10 +189,11 @@ func t_list(key: String) -> Array:
 func _process(delta: float) -> void:
 	var fps := Engine.get_frames_per_second()
 	if _fps.visible:
-		_fps.text = "%d FPS" % fps
+		_fps.text = "Q%d  %d FPS" % [perf_level, fps]
 		_fps.add_theme_color_override("font_color", Color.LIGHT_GREEN if fps >= 50 else (Color.YELLOW if fps >= 35 else Color.TOMATO))
 	if main and main.room and not get_tree().paused and not main.cinematic:
 		play_time += delta
+		_watch_speed(fps, delta)
 	if _quip_left > 0.0:
 		_quip_left -= delta
 		_quip.modulate.a = clampf(_quip_left / 0.4, 0.0, 1.0)
@@ -184,6 +207,7 @@ func room_loaded() -> void:
 	_fade.color.a = 1.0
 	create_tween().tween_property(_fade, "color:a", 0.0, FADE_IN)
 	Sound.surface = SURFACES[main.room_index] if main.room_index < SURFACES.size() else ""
+	_settle = SETTLE
 	apply_quality()
 	preload("res://scripts/progress.gd").save(main)
 	if main.room_index != _card_room:   # a new room (not a restart of the same one): its title card
@@ -305,7 +329,7 @@ func toggle_fullscreen() -> void:
 	_save_graphics()
 
 
-## The game always runs at its highest graphics (the team's choice for the competition). project.godot
+## The game runs at its highest graphics (the team's choice), stepping down only on a slow computer. project.godot
 ## sets the engine side (4x MSAA + SMAA, 8K shadows, full-size AO / SSIL, 16x texture filtering, finer
 ## volumetric fog, no LOD pop); this adds what a split-screen half (a SubViewport) does not take from the
 ## project, and the room's own upgrades:
@@ -313,35 +337,153 @@ func toggle_fullscreen() -> void:
 ##   - every room: light bounce (SSIL) and contact shadows (SSAO) on
 ##   - the room's strongest lamps and candles cast soft shadows (up to SHADOW_LIGHTS of them)
 func apply_quality() -> void:
-	get_tree().root.scaling_3d_scale = 1.0
+	var q: Dictionary = PERF_STEPS[perf_level]
+	var root := get_tree().root
+	root.scaling_3d_scale = q.scale
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 else Viewport.SCALING_3D_MODE_FSR
+	root.msaa_3d = q.msaa
+	root.positional_shadow_atlas_size = q.atlas
+	root.mesh_lod_threshold = q.lod
+	RenderingServer.directional_shadow_atlas_set_size(q.sun, true)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, q.half, 0.5, 2, 50.0, 300.0)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH, q.half, 0.5, 4, 50.0, 300.0)
 	if not main or not main.room:
 		return
 	for v: SubViewport in main.find_children("*", "SubViewport", true, false):
-		v.scaling_3d_scale = 1.0
-		v.msaa_3d = Viewport.MSAA_4X
+		v.scaling_3d_scale = q.scale
+		v.scaling_3d_mode = root.scaling_3d_mode
+		v.msaa_3d = q.msaa
 		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 		v.use_debanding = true
-		v.mesh_lod_threshold = 0.0
-		v.positional_shadow_atlas_size = 8192
+		v.mesh_lod_threshold = q.lod
+		v.positional_shadow_atlas_size = q.atlas
 	for we: WorldEnvironment in main.room.find_children("*", "WorldEnvironment", true, false):
 		var env := we.environment
 		if env:
-			env.ssao_enabled = true
-			env.ssil_enabled = true
-	_light_shadows()
+			if not env.has_meta("made_fog"):   # the room's own fog, to give it back on a higher step
+				env.set_meta("made_fog", env.volumetric_fog_enabled)
+			env.ssao_enabled = q.ssao
+			env.ssil_enabled = q.ssil
+			env.volumetric_fog_enabled = env.get_meta("made_fog") and q.fog
+	_light_shadows(q.lamps)
+	_add_lods()   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
 
 
-## Soft shadows from the room's brightest lamps and candles: the strongest SHADOW_LIGHTS omni / spot
-## lights (by brightness x reach) that don't cast one yet.
-func _light_shadows() -> void:
+## Distance detail levels for the room's heaviest still meshes (the library's book rows are 67 000
+## triangles each, 116 of them; the candlesticks 213 000), which the art came without. Made once per mesh.
+func _add_lods() -> void:
+	if main.room.has_meta("lods"):
+		return
+	main.room.set_meta("lods", true)
+	for mi: MeshInstance3D in main.room.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh is ArrayMesh and mi.skin == null and not mi.get_parent() is Skeleton3D:   # still meshes only
+			mi.mesh = _with_lods(mi.mesh)
+	for mm: MultiMeshInstance3D in main.room.find_children("*", "MultiMeshInstance3D", true, false):
+		if mm.multimesh and mm.multimesh.mesh is ArrayMesh and mm.visible:
+			_split(mm, _with_lods(mm.multimesh.mesh))
+
+
+## A MultiMesh across the whole room is drawn (and put in every shadow) as one piece, always at full detail,
+## since the camera is inside it: cut it into CHUNK-wide pieces, each seen, shadowed and detailed on its own.
+## The original is hidden, not removed.
+func _split(mm: MultiMeshInstance3D, mesh: ArrayMesh) -> void:
+	var src := mm.multimesh
+	if src.transform_format != MultiMesh.TRANSFORM_3D or src.instance_count < 8:
+		src.mesh = mesh
+		return
+	var cells := {}
+	for i in src.visible_instance_count if src.visible_instance_count >= 0 else src.instance_count:
+		var at := src.get_instance_transform(i).origin
+		var key := Vector3i(floori(at.x / CHUNK), floori(at.y / CHUNK), floori(at.z / CHUNK))
+		if key not in cells:
+			cells[key] = []
+		cells[key].append(i)
+	for key in cells:
+		var ids: Array = cells[key]
+		var part := MultiMesh.new()
+		part.transform_format = MultiMesh.TRANSFORM_3D
+		part.use_colors = src.use_colors
+		part.use_custom_data = src.use_custom_data
+		part.mesh = mesh
+		part.instance_count = ids.size()
+		for j in ids.size():
+			part.set_instance_transform(j, src.get_instance_transform(ids[j]))
+			if src.use_colors:
+				part.set_instance_color(j, src.get_instance_color(ids[j]))
+			if src.use_custom_data:
+				part.set_instance_custom_data(j, src.get_instance_custom_data(ids[j]))
+		var piece := MultiMeshInstance3D.new()
+		piece.name = "%sPart" % mm.name
+		piece.multimesh = part
+		piece.material_override = mm.material_override
+		piece.cast_shadow = mm.cast_shadow
+		piece.layers = mm.layers
+		mm.add_sibling(piece)
+		piece.transform = mm.transform
+	mm.visible = false
+
+
+func _with_lods(m: ArrayMesh) -> ArrayMesh:
+	if m in _lod_meshes:
+		return _lod_meshes[m]
+	var out := m
+	var tris := 0
+	for i in m.get_surface_count():
+		tris += m.surface_get_array_index_len(i) / 3
+	var has_lods: bool = m.get_surface_count() > 0 and not RenderingServer.mesh_get_surface(m.get_rid(), 0).get("lods", []).is_empty()
+	if tris > LOD_FROM and m.get_blend_shape_count() == 0 and not has_lods:
+		var im := ImporterMesh.new()
+		for i in m.get_surface_count():
+			im.add_surface(m.surface_get_primitive_type(i), m.surface_get_arrays(i), [], {},
+					m.surface_get_material(i), m.surface_get_name(i), m.surface_get_format(i))
+		im.generate_lods(25.0, 60.0, [])
+		out = im.get_mesh()
+		out.resource_name = m.resource_name
+	_lod_meshes[m] = out
+	_lod_meshes[out] = out
+	return out
+
+
+## Soft shadows from the room's brightest lamps and candles: the strongest omni / spot lights (by
+## brightness x reach) that the room didn't give a shadow, until `count` lights cast one.
+func _light_shadows(count: int) -> void:
 	var lights: Array = main.room.find_children("*", "Light3D", true, false).filter(func(l):
 		return (l is OmniLight3D or l is SpotLight3D) and l.visible)
+	for l in lights:   # take back the ones given before (the step may have changed)
+		if l.has_meta("polish_shadow"):
+			l.shadow_enabled = false
+			l.remove_meta("polish_shadow")
+	if count <= 0:
+		return
 	var shadowed := lights.filter(func(l): return l.shadow_enabled).size()
 	lights = lights.filter(func(l): return not l.shadow_enabled and l.light_energy > 0.2)
 	lights.sort_custom(func(a, b): return _reach(a) > _reach(b))
-	for l in lights.slice(0, maxi(SHADOW_LIGHTS - shadowed, 0)):
+	for l in lights.slice(0, maxi(count - shadowed, 0)):
 		l.shadow_enabled = true
 		l.shadow_blur = 1.5   # soft, like candlelight
+		l.set_meta("polish_shadow", true)
+
+
+## One graphics step (0 = the highest); saved.
+func set_perf_level(level: int) -> void:
+	perf_level = clampi(level, 0, PERF_STEPS.size() - 1)
+	_slow_for = 0.0
+	_settle = SETTLE
+	apply_quality()
+	_save_graphics()
+
+
+## A few seconds below SLOW_FPS during play: one graphics step down. Not right after a room loads (shaders
+## warming up), never headless (tests).
+func _watch_speed(fps: float, delta: float) -> void:
+	if DisplayServer.get_name() == "headless" or perf_level >= PERF_STEPS.size() - 1:
+		return
+	if _settle > 0.0:
+		_settle -= delta
+		return
+	_slow_for = _slow_for + delta if fps > 0 and fps < SLOW_FPS else maxf(_slow_for - delta * 2.0, 0.0)
+	if _slow_for >= SLOW_AFTER:
+		set_perf_level(perf_level + 1)
 
 
 func _reach(l: Light3D) -> float:
@@ -358,6 +500,7 @@ func _load_graphics() -> void:
 	var cfg := ConfigFile.new()
 	if Settings.persist and cfg.load(GRAPHICS_PATH) == OK:
 		fullscreen = cfg.get_value("graphics", "fullscreen", fullscreen)
+		perf_level = clampi(cfg.get_value("graphics", "perf_level", 0), 0, PERF_STEPS.size() - 1)
 	if fullscreen:
 		_apply_window()
 
@@ -367,6 +510,7 @@ func _save_graphics() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("graphics", "fullscreen", fullscreen)
+	cfg.set_value("graphics", "perf_level", perf_level)
 	cfg.save(GRAPHICS_PATH)
 
 
