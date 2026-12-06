@@ -1,6 +1,6 @@
 extends Node
 ## A finished video clip, full screen on black with its own sound, over the game (which is paused under it).
-## Used for scroll 6 (scroll6.ogv), the boss room's entrance (boss_entrance.ogv) and the ending (ending.ogv).
+## Used for scroll 6 (scroll6.ogv) and the ending (ending.ogv).
 ## Clips are Ogg Theora: ffmpeg -i in.mp4 -c:v libtheora -q:v 9 -c:a libvorbis -q:a 6 out.ogv
 ## Emits finished when it ends or is skipped (Cross / Options / Enter / Space / Esc), then frees itself.
 

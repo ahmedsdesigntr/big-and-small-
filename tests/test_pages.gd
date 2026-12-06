@@ -72,7 +72,6 @@ func _initialize() -> void:
 	_check("D-pad right equips again, L2 casts a light bolt", lira.equipped and bolts.size() == 1)
 
 	# The Demon: the shield stops the powers, then they hurt him.
-	main._boss_intro_seen = true   # no entrance clip here
 	main.load_room(6)
 	await _frames(20)
 	var room = main.room

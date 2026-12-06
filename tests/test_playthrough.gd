@@ -45,9 +45,6 @@ func _initialize() -> void:
 		await create_timer(2.0).timeout
 		_shot("%02d_room" % (index + 1))
 		if index == 6:
-			if main.cinematic:   # the entrance clip, if it is still playing
-				main.cinematic.end()
-			await _frames(3)
 			_check("7: the boss room starts clear, no parchment over it", main.parchment._dim.color.a < 0.05 and not paused)
 			await _boss()
 			break

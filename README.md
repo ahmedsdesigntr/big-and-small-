@@ -99,7 +99,7 @@ Sinematik bitince parşömen parçası gelir. Atla: Options / Esc (4. sayfada se
 
 **Videolar** (`scenes/story/video_clip.gd`, tam ekran, oyun altta durur; atla: Cross / Options / Enter / Esc):
 6. parşömen ilk alınınca `scenes/story/scroll6.ogv` (bu video varsa yukarıdaki çizimli sahnenin yerine oynar),
-balo salonuna her oyunda ilk girişte `scenes/story/boss_entrance.ogv`, İblis yenilince `scenes/story/ending.ogv` (sonra oyunun özeti).
+İblis yenilince `scenes/story/ending.ogv` (sonra oyunun özeti). Balo salonuna diğer odalar gibi kararıp açılan geçiş ve oda adı kartıyla girilir.
 Video yoksa eski sahne / bitiş yazıları oynar. Yeni video: `ffmpeg -i in.mp4 -c:v libtheora -q:v 9 -c:a libvorbis -q:a 6 out.ogv`.
 
 Parşömenler isteğe bağlı: alınmazsa da oda geçilir ama İblis savaşı zorlaşır. Altı parşömen parçasının hepsi (4 sayfa + 2 gizli parşömen) toplanınca Kralların Sırrı açılır.

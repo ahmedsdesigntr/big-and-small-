@@ -79,17 +79,10 @@ func _initialize() -> void:
 			break
 	_check("jump buffer: a press just before landing jumps on landing", jumped)
 
-	# the ballroom's entrance clip: the first time in a run, with the game paused under it; not on a retry
+	# the ballroom opens like every room: a fade and its title card, no clip, the game running
 	main.load_room(6)
 	await _frames(3)
-	_check("the boss room opens with its entrance clip", main.cinematic != null and main.cinematic.path == main.BOSS_ENTRANCE_VIDEO)
-	_check("the game waits under the clip", paused)
-	main.cinematic.end()
-	await _frames(3)
-	_check("after the clip: the fight's room runs", not paused and main.cinematic == null)
-	main.load_room(6)
-	await _frames(3)
-	_check("the room again: no clip", main.cinematic == null and not paused)
+	_check("the boss room opens with the rooms' transition, no clip", main.cinematic == null and not paused and polish._fade.color.a > 0.5)
 
 	# the courtyard has stone underfoot, the greenhouse grass, the ballroom marble
 	for pair in [[2, "stone"], [3, "grass"], [6, "marble"]]:

@@ -44,10 +44,9 @@ const NEXT_ROOM_DELAY := 3.0
 const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
 const SCROLL_CINEMATIC := preload("res://scenes/story/scroll_cinematic.gd")
 const VIDEO_CLIP := preload("res://scenes/story/video_clip.gd")
-## Finished video clips (scenes/story/video_clip.gd): scroll 6's, the boss room's entrance, the ending.
+## Finished video clips (scenes/story/video_clip.gd): scroll 6's and the ending.
 ## A clip that is missing falls back to the drawn scene (scroll_cinematic.gd) or the ending's lines.
 const SCROLL_VIDEOS := {6: "res://scenes/story/scroll6.ogv"}
-const BOSS_ENTRANCE_VIDEO := "res://scenes/story/boss_entrance.ogv"
 const ENDING_VIDEO := "res://scenes/story/ending.ogv"
 const PAGE_BANTER := preload("res://scenes/story/page_banter.gd")
 const STORY_DOORS := preload("res://scenes/story/story_doors.gd")
@@ -68,7 +67,6 @@ var _note_text := ""
 var _note_left := 0.0
 var _paper := false   ## the card is a page (tall paper): the weapon slots hide behind it meanwhile
 var _ending := false
-var _boss_intro_seen := false   ## the boss entrance clip plays once a run, not on every retry
 var _huds: CanvasLayer
 var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar)
 var _skip_line := false
@@ -118,7 +116,6 @@ func start_game(index: int) -> void:
 	_note_text = ""
 	_update_note()
 	polish.new_run()
-	_boss_intro_seen = false
 	load_room(index)
 	Sound.play("game_start")
 	show_controllers()
@@ -140,7 +137,6 @@ func continue_game() -> void:
 	_note_text = ""
 	_update_note()
 	polish.new_run()
-	_boss_intro_seen = false
 	load_room(at)
 	Sound.play("game_start")
 	show_controllers()
@@ -206,28 +202,7 @@ func load_room(index: int) -> void:
 	room.add_child(preload("res://scenes/parts/guide.gd").new())   # prompts over parts, targets, door lights
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
-	polish.room_loaded()   # fade in, graphics quality, save the game
-	if demon and not _boss_intro_seen and ResourceLoader.exists(BOSS_ENTRANCE_VIDEO):
-		_boss_intro_seen = true
-		_play_boss_entrance()
-
-
-## The first time the ballroom opens in a run: its entrance clip, the game paused under it.
-func _play_boss_entrance() -> void:
-	Sound.loops_off()
-	Sound.music("")
-	get_tree().paused = true
-	var clip: Node = VIDEO_CLIP.new()
-	clip.path = BOSS_ENTRANCE_VIDEO
-	cinematic = clip
-	add_child(clip)
-	await clip.finished
-	cinematic = null
-	if not room or room_index != ROOMS.size() - 1:
-		return
-	get_tree().paused = false
-	Sound.music(ROOM_MUSIC[room_index])
-	room_ambience()
+	polish.room_loaded()   # fade in, the room's title card, graphics quality, save the game
 
 
 ## The room's quiet background loop (ROOM_AMBIENCE).

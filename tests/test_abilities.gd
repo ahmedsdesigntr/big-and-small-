@@ -138,7 +138,6 @@ func _glide_and_updraft() -> void:
 
 
 func _run_crouch_press() -> void:
-	main._boss_intro_seen = true   # no entrance clip here (test_polish checks it)
 	var r := await _room(6)   # ballroom: room to walk
 	var kaya = r.get_node("Kaya")
 	kaya.global_position = Vector3(4, 0.1, -6)   # inside the 40 x 34 m ballroom, open floor to the right
