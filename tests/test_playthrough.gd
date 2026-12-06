@@ -198,7 +198,7 @@ func _boss() -> void:
 	await _frames(2)
 	_check("7: both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
 	print("== ENDING")
-	for i in 400:
+	for i in 2400:   # the Demon's death scene (boss_death.gd, ~12 s) comes first
 		await physics_frame
 		if main._ending:
 			break

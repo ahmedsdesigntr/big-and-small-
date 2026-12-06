@@ -609,7 +609,8 @@ func _stagger_and_kneel(gen: int) -> void:
 
 ## The final strike, a short scene: Lira's light flies into the blade, Kaya raises it and drives it into
 ## the heart; slow motion and a white flash (polish.gd final_blow), light cracks through his armour
-## (fx/armour_cracks), he roars, sinks and crumbles into ash. Then the ending (main.gd, `defeated`).
+## (fx/armour_cracks). Then his death scene (scenes/story/boss_death.gd: his last words, the hall falling
+## apart, he crumbles into ash, black) and the ending (main.gd, `defeated`).
 func _final_strike() -> void:
 	phase = Phase.DONE
 	_gen += 1
@@ -660,18 +661,12 @@ func _final_strike() -> void:
 	get_tree().call_group("camera_rigs", "quake", heart, 2.5)
 	AttackFx.impact(get_parent(), heart, dir, Color(1.0, 0.9, 0.6), 8.0, true)
 	await _wait(1.3)   # the cracks of light spread (_process: DONE -> cracks 1)
-	_heart.visible = false
-	Sound.play("chandelier_fall", -6.0)
-	_ash(heart)
-	var sink := create_tween().set_parallel(true)
-	sink.tween_property($Body, "position:y", $Body.position.y - 3.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	sink.tween_property($Body, "scale", Vector3(1.1, 0.6, 1.1), 1.6)
-	final_sword.queue_free()
-	await _fade(1.0, 1.5)
+	# His last words while the hall falls apart; he crumbles; white, then black (scenes/story/boss_death.gd).
+	var death: Node = preload("res://scenes/story/boss_death.gd").new()
+	death.demon = self
+	get_parent().add_child(death)
+	await death.finished
 	collision_layer = 0
-	for p in _players():
-		p.set_physics_process(true)
-		p.set_process_unhandled_input(true)
 	defeated.emit()
 
 

@@ -33,9 +33,7 @@ const ROOM_END_SOUNDS := [
 	["gesture_fistbump", "room_complete_warm"], ["gesture_highfive", "room_complete_joy"],
 	["gesture_highfive", "room_complete_joy"],
 ]
-const ENDING_LINES := ["ending_1", "ending_2", "ending_3"]   ## how peace came; then the scene (ENDING_SCENE)
 const ENDING_SCENE := preload("res://scenes/story/ending.gd")   ## five years later: the hut, the town, the sky
-const ENDING_LINE_TIME := 4.5
 const CARD_TIME := 6.0
 const EQUIP_HUD := preload("res://ui/equip_hud.gd")
 const NOTE_TIME := 20.0        ## seconds the last page's note stays under the small parchment
@@ -234,44 +232,26 @@ func player_died(player: Node3D) -> void:
 		restart_room(Settings.t("fell"))
 
 
-## The ending: the Demon is gone. Lines on a dark screen, the ending music; then the ending scene ("Beş yıl
-## sonra…": Kaya, Lira and their son at home, the town, the storyteller's last words); the credits; the main menu.
-## Any of Cross / Options / Enter / Esc skips to the next line (in the scene: skips the scene).
+## The ending: the Demon is gone (his death scene, boss_death.gd, ended on black). Straight from the black into the
+## ending film ("Beş yıl sonra…": Kaya, Lira and their son at home, the town, the storyteller's last words) and
+## its credits; then the run in numbers; the main menu. Cross / Options / Enter / Esc skip.
 func play_ending() -> void:
 	_ending = true
 	Sound.loops_off()
-	Sound.music("ending")
-	await get_tree().create_timer(1.5).timeout
+	var layer := CanvasLayer.new()     # black: the Demon's death scene ended on black (boss_death.gd)
+	layer.layer = 4
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
 	if room:
 		room.queue_free()
 		remove_child(room)
 		room = null
 	_clear_screens()
 	_card.visible = false
-	var layer := CanvasLayer.new()
-	layer.layer = 4
-	add_child(layer)
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.015, 0.04)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(bg)
-	var line := Label.new()
-	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.add_theme_font_size_override("font_size", 46)
-	line.add_theme_color_override("font_color", Color("#f4e9d2"))
-	layer.add_child(line)
-	for key in ENDING_LINES:
-		_skip_line = false
-		line.text = Settings.t(key)
-		line.modulate.a = 0.0
-		create_tween().tween_property(line, "modulate:a", 1.0, 0.8)
-		var left := ENDING_LINE_TIME
-		while left > 0.0 and not _skip_line:
-			await get_tree().process_frame
-			left -= get_process_delta_time()
+	await get_tree().create_timer(0.4).timeout
 	layer.visible = false              # the scene has its own screen
 	var scene: Node = ENDING_SCENE.new()
 	add_child(scene)

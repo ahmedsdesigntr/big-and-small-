@@ -145,10 +145,19 @@ func _initialize() -> void:
 	kaya._on_button("gesture")
 	await _frames(2)
 	_check("both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
-	for i in 700:
+	var death: Node = null
+	var said_no := false
+	var said_power := false
+	for i in 2400:   # the death scene (boss_death.gd, ~12 s), then the ending
 		await physics_frame
+		if death == null:
+			death = get_first_node_in_group("boss_death")
+		if is_instance_valid(death) and death._sub.visible:
+			said_no = said_no or death._sub.text.contains("HAYIR")
+			said_power = said_power or death._sub.text.contains("Bütün gücüm")
 		if main._ending:
 			break
+	_check("the death scene played: \"HAYIR! … bu imkânsız!\", \"Bütün gücüm…\"", said_no and said_power)
 	_check("the ending plays", main._ending)
 	for i in 900:
 		await physics_frame
