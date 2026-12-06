@@ -62,7 +62,7 @@ func _initialize() -> void:
 	var cine = main.cinematic
 	_check("page 4: the cinematic starts", cine != null and cine.number == 4)
 	await _frames(60)
-	_check("page 4: its video plays", cine._video != null and cine._video.is_playing())
+	_check("page 4: its drawn scene plays, no video", cine._video == null and not cine._done)
 	await _key(KEY_ESCAPE)
 	await _frames(5)
 	_check("page 4: Esc skips it, then the doors rise", main.cinematic != null and main.cinematic.get_script() == main.STORY_DOORS)

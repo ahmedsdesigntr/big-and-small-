@@ -21,8 +21,8 @@ const MUSIC := "res://audio/music/%s.mp3"
 const FONT := "res://ui/fonts/EBGaramond.ttf"
 ## A page with a finished video plays it full screen instead of its drawn scene (Godot plays Ogg Theora:
 ## convert with  ffmpeg -i in.mp4 -c:v libtheora -q:v 9 -c:a libvorbis -q:a 6 out.ogv). The drawn scene
-## stays below as a fallback; delete a line here to go back to it.
-const VIDEOS := {4: "res://scenes/story/page4.ogv"}
+## stays below as a fallback; delete a line here to go back to it. (Page 4's old video is gone: its drawn scene again.)
+const VIDEOS := {}
 const CELL := Vector2(1440, 810)       ## one cell of the page fills the screen (1920 x 1080 at zoom 1)
 const FRAME := Rect2(90, 160, 600, 600)   ## where a cell's drawing sits (square, clipped: it can zoom inside)
 const TEXT := Rect2(750, 175, 610, 580)   ## where a cell's words are written
