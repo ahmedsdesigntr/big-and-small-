@@ -64,13 +64,9 @@ func _rows() -> Array:
 				else:
 					rows = [["attack", "p_shield_kaya"], ["jump", "p_flap"]]
 		demon.Phase.TOGETHER:
-			var blade: Node = demon.final_sword if is_instance_valid(demon.final_sword) else null
-			var ready: bool = demon.strike_ready(player)
+			var ready: bool = demon.strike_ready(player)   # the light comet (demon.gd _final_strike)
 			if kaya:
-				if blade and blade.carried_by == player:
-					rows = [["gesture", "p_final"]] if ready else [["", "p_carry_heart"]]
-				else:
-					rows = [["action", "p_take_sword"]]
+				rows = [["gesture", "p_final"]] if ready else [["", "p_carry_heart"]]
 			else:
 				rows = [["gesture", "p_final"]] if ready else [["", "p_near_kaya"]]
 	rows.append(["lock", "p_lock_off" if player.lock_on else "p_lock_on"])
