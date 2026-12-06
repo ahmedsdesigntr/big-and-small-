@@ -95,6 +95,13 @@ Sinematik bitince parşömen parçası gelir. Atla: Options / Esc (4. sayfada se
 | 5 | Demir galeri | **Çelik Eldivenler** (eski Dev Kralı'nın): Kaya çelik yumruk atar (yakın dövüş). İblis'in zayıf noktası: daha uzun sersem kalır |
 | 6 | Çalışma odası | **Işık Asası** (Peri Kraliçesi'nin): Lira ışık atar (uzak dövüş). İblis'i en kolay bu ışık yıkar |
 
+**6. parşömenin sinematiği** (`scenes/story/scroll_cinematic.gd`, ilk alınışta, 5. parşömeninki gibi kısa): eski kâğıtta mürekkeple bir kalp çizilir, içinden çiçekler büyüyüp açar, yazı yazılır: "Bir perinin gücü… kalbinden gelir." Çizim mavi ışıkla parlar, kâğıt kenarlarından yanar. Sonra odada: Lira rün dairesinin üstünde süzülür, parşömen bir ışık çizgisine dönüşüp Işık Asası olur ve Lira'nın eline uçar. Kâğıt kısmında Peri Kraliçesi'nin sesi bu cümleyi söyler (`audio/voice/pages/SC6.ogg`). Atla: Options / Esc.
+
+**Videolar** (`scenes/story/video_clip.gd`, tam ekran, oyun altta durur; atla: Cross / Options / Enter / Esc):
+6. parşömen ilk alınınca `scenes/story/scroll6.ogv` (bu video varsa yukarıdaki çizimli sahnenin yerine oynar),
+balo salonuna her oyunda ilk girişte `scenes/story/boss_entrance.ogv`, İblis yenilince `scenes/story/ending.ogv` (sonra oyunun özeti).
+Video yoksa eski sahne / bitiş yazıları oynar. Yeni video: `ffmpeg -i in.mp4 -c:v libtheora -q:v 9 -c:a libvorbis -q:a 6 out.ogv`.
+
 Parşömenler isteğe bağlı: alınmazsa da oda geçilir ama İblis savaşı zorlaşır. Altı parşömen parçasının hepsi (4 sayfa + 2 gizli parşömen) toplanınca Kralların Sırrı açılır.
 Silah her oyuncunun ekranının **sağındaki yuvada** görünür. **L2** kullanır, **sağ yön tuşu** kuşanır / çıkarır (klavye: Kaya G / T, Lira P / U).
 Sesler: `audio/voice/pages` (Mavren), çizimler: `scenes/story/art`. Silahların görünümü Murat'ın tasarımıyla değişecek: `scenes/parts/fairy_bolt.gd` (ışık), `kaya.gd` içindeki `_punch_flash()` (yumruk), `ui/equip_hud.gd` (yuva).

@@ -20,6 +20,7 @@ func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(5)
+	main._boss_intro_seen = true   # no entrance clip here
 	main.load_room(6)
 	await _frames(20)
 	demon = main.room.get_node("Demon")
@@ -157,9 +158,7 @@ func _initialize() -> void:
 	lira._on_button("gesture")
 	kaya._on_button("gesture")
 	await _frames(2)
-	_check("both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
-	await _seconds(4.0)
-	_check("Lira's light and Kaya's fist break him: he is gone", demon.collision_layer == 0)
+	_check("both press Triangle: the light comet", demon.phase == demon.Phase.DONE)
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 

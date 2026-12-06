@@ -20,6 +20,7 @@ func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(5)
+	main._boss_intro_seen = true   # no entrance clip here
 	main.load_room(6)
 	await _frames(20)
 	var room = main.room
@@ -125,7 +126,7 @@ func _initialize() -> void:
 	_check("punches and light bring him to his knees", demon.phase == demon.Phase.TOGETHER)
 
 	await _frames(40)
-	_check("his heart broken: he kneels, the heart open", demon._heart.visible)
+	_check("his heart broken: he kneels, his heart open", demon._heart.visible)
 	var heart: Vector3 = demon.heart_point()
 	var close := Vector3(heart.x, 0.2, heart.z + 5.0)
 	kaya.global_position = Vector3(heart.x, 0.2, heart.z) + (Vector3(14, 0, -14) - Vector3(heart.x, 0, heart.z)).normalized() * 9.0
@@ -144,7 +145,22 @@ func _initialize() -> void:
 	lira._on_button("gesture")
 	kaya._on_button("gesture")
 	await _frames(2)
-	_check("both press Triangle: the final strike (Lira's light, Kaya's fist)", demon.phase == demon.Phase.DONE)
+	_check("both press Triangle: the light comet", demon.phase == demon.Phase.DONE)
+	for i in 40:
+		await physics_frame
+	_check("Lira hops into Kaya's raised hand", lira.global_position.y > kaya.global_position.y + 3.5 and lira.carrier == null)
+	var thrown := false
+	var shattered := false
+	for i in 700:
+		await physics_frame
+		thrown = thrown or not lira.visible
+		shattered = shattered or (not demon._heart.visible and thrown)
+		if main._ending:
+			break
+	_check("he throws her into the heart (she vanishes into the light)", thrown)
+	_check("he shatters, the heart is gone", shattered and demon.collision_layer == 0)
+	_check("his crown falls", demon.get_parent().has_node("Crown"))
+	_check("Lira comes back out of the light onto Kaya's shoulder", lira.visible and lira.carrier == kaya)
 	for i in 700:
 		await physics_frame
 		if main._ending:

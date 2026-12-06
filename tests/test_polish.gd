@@ -43,6 +43,20 @@ func _initialize() -> void:
 	_check("the room's strongest lamps cast shadows (%d)" % shadowed, shadowed >= mini(polish.SHADOW_LIGHTS, 3))
 	_check("project: 4x MSAA, 8K directional shadows", ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d") == 2
 			and ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size") == 8192)
+	_check("starts at the highest step (Q0, no mesh LOD)", polish.perf_level == 0 and views.all(func(v): return v.mesh_lod_threshold == 0.0))
+
+	# a slow computer: the graphics step down, and back up
+	polish.set_perf_level(2)
+	_check("step 2: lower 3D resolution, no MSAA, no light bounce, mesh LOD on", root.scaling_3d_scale < 1.0
+			and views.all(func(v): return v.scaling_3d_scale < 1.0 and v.msaa_3d == Viewport.MSAA_DISABLED and v.mesh_lod_threshold > 0.0)
+			and not env.ssil_enabled and env.ssao_enabled)
+	_check("step 2: no extra lamp shadows", main.room.find_children("*", "Light3D", true, false).all(func(l): return not l.has_meta("polish_shadow")))
+	polish.set_perf_level(99)
+	_check("never past the last step", polish.perf_level == polish.PERF_STEPS.size() - 1 and not env.volumetric_fog_enabled)
+	polish.set_perf_level(0)
+	_check("back at step 0: everything as before", is_equal_approx(root.scaling_3d_scale, 1.0) and env.ssil_enabled
+			and env.volumetric_fog_enabled and views.all(func(v): return v.msaa_3d == Viewport.MSAA_4X and v.positional_shadow_atlas_size == 8192)
+			and main.room.find_children("*", "Light3D", true, false).filter(func(l): return l.has_meta("polish_shadow")).size() > 0)
 
 	# forgiving jumps
 	var kaya = main.room.get_node("Kaya")
@@ -64,6 +78,18 @@ func _initialize() -> void:
 			jumped = true
 			break
 	_check("jump buffer: a press just before landing jumps on landing", jumped)
+
+	# the ballroom's entrance clip: the first time in a run, with the game paused under it; not on a retry
+	main.load_room(6)
+	await _frames(3)
+	_check("the boss room opens with its entrance clip", main.cinematic != null and main.cinematic.path == main.BOSS_ENTRANCE_VIDEO)
+	_check("the game waits under the clip", paused)
+	main.cinematic.end()
+	await _frames(3)
+	_check("after the clip: the fight's room runs", not paused and main.cinematic == null)
+	main.load_room(6)
+	await _frames(3)
+	_check("the room again: no clip", main.cinematic == null and not paused)
 
 	# the courtyard has stone underfoot, the greenhouse grass, the ballroom marble
 	for pair in [[2, "stone"], [3, "grass"], [6, "marble"]]:

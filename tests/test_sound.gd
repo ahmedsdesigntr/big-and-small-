@@ -19,6 +19,7 @@ func _initialize() -> void:
 	root.add_child(main)
 	await _frames(5)
 	_check("menu music plays on the main menu", sound.current_music == "menu")
+	main._boss_intro_seen = true   # the entrance clip silences the music while it plays (test_polish)
 	for i in 7:
 		main.load_room(i)
 		await _frames(3)

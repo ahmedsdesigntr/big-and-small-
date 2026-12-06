@@ -45,6 +45,9 @@ func _initialize() -> void:
 		await create_timer(2.0).timeout
 		_shot("%02d_room" % (index + 1))
 		if index == 6:
+			if main.cinematic:   # the entrance clip, if it is still playing
+				main.cinematic.end()
+			await _frames(3)
 			_check("7: the boss room starts clear, no parchment over it", main.parchment._dim.color.a < 0.05 and not paused)
 			await _boss()
 			break
@@ -154,9 +157,9 @@ func _boss() -> void:
 	lira._on_button("gesture")
 	kaya._on_button("gesture")
 	await _frames(2)
-	_check("7: both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
+	_check("7: both press Triangle: the light comet", demon.phase == demon.Phase.DONE)
 	print("== ENDING")
-	for i in 400:
+	for i in 700:   # the light comet takes about 6 s
 		await physics_frame
 		if main._ending:
 			break

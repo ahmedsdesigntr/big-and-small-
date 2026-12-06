@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_default_settings(root.get_node("Settings"))
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
+	main._boss_intro_seen = true   # no entrance clip here (test_polish checks it)
 	await _frames(5)
 	for i in 7:
 		main.load_room(i)

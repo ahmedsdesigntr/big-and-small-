@@ -16,10 +16,12 @@ extends AnimatableBody3D
 ##               - Kaya throws Lira at his heart (comet()): COMET_DAMAGE.
 ##               - Lira's spark on Kaya: a light shield takes one hit for him, and his punches
 ##                 deal LIGHT_BONUS more (kaya.gd light_up() / absorb_hit()).
-##   TOGETHER: at 0 he kneels, his heart low and open. Kaya walks up to it with Lira beside him (or on his
-##             shoulder) and both press Triangle within STRIKE_WINDOW: Lira's light fills Kaya's fist and he
-##             punches the heart (_final_strike: slow motion, light cracking through his armour, he crumbles
-##             into ash).
+##   TOGETHER: at 0 he kneels, his heart low and open. Kaya comes close with Lira on his shoulder (or
+##             beside him); both press Triangle within STRIKE_WINDOW: the light comet (_final_strike).
+##             Lira hops into Kaya's raised hand, glowing; he throws her into the heart like a comet; light
+##             breaks out through the cracks of his armour, he rises roaring and shatters into shards of
+##             light, his crown falls and rolls to Kaya's feet, and Lira comes out of the light, back to
+##             Kaya's shoulder.
 ## Hearts: in the fight Kaya has KAYA_HP and Lira LIRA_HP (player.gd hurt(): a hit throws them back and
 ## they blink a moment). The breath fire burns a heart a second (player.gd burn(): no throw back). At 0
 ## hearts the player dies and only the current phase starts over (main.gd calls restart_phase()); the
@@ -77,7 +79,7 @@ const STRIKE_WINDOW := 0.5    ## both press Triangle within this many seconds
 const SECRET_RANGE := 11.0    ## the Kings' secret: giant and fairy this close together crack his armour
 const SECRET_BONUS := 1       ## and every hit on him does this much more
 const FINAL_REACH := 7.0      ## Kaya this close to the kneeling heart can strike it
-const LIGHT_REACH := 5.0      ## and Lira this close to Kaya (or on his shoulder) gives his fist her light
+const LIGHT_REACH := 5.0      ## and Lira this close to Kaya (or on his shoulder) can be thrown
 
 @export var shield: NodePath
 
@@ -221,7 +223,7 @@ func gesture(player: Node3D) -> void:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	_strike[player] = now
-	player.play_attack("heavy" if player.can_push_heavy else "cast")   # the final strike: his fist, her wand
+	player.play_attack("heavy" if player.can_push_heavy else "cast")   # the final strike: his arm, her wand
 	for other in _strike:
 		if other != player and now - _strike[other] <= STRIKE_WINDOW:
 			_final_strike()
@@ -557,83 +559,285 @@ func _stagger_and_kneel(gen: int) -> void:
 	_hint("boss_together")
 
 
-## The final strike, a short scene: Lira's light flies into Kaya's fist, he punches the heart; slow motion
-## and a white flash (polish.gd final_blow), light cracks through his armour (fx/armour_cracks), he
-## sinks and crumbles into ash. Then the ending (main.gd, `defeated`).
+## The final strike, the light comet: Lira hops into Kaya's raised hand and glows; he throws her into
+## the heart like a comet (slow motion and a white flash: polish.gd final_blow); light breaks out through
+## the cracks of his armour (fx/armour_cracks), beams burst from his chest, he rises roaring and shatters
+## into shards of light; his crown falls and rolls to Kaya's feet; Lira comes out of the light and lands
+## back on Kaya's shoulder. Then the ending (main.gd, `defeated`).
 func _final_strike() -> void:
 	phase = Phase.DONE
 	_gen += 1
-	var kaya := _kaya()
-	var lira := _lira()
+	var kaya: Node3D = null
+	var lira: Node3D = null
 	for p in _players():
 		p.set_health(0)   # the fight is over: the hearts go away
+		if p.can_push_heavy:
+			kaya = p
+		else:
+			lira = p
+	if lira.carrier:
+		lira.carrier.let_go(lira)
+	for p in [kaya, lira]:
 		p.set_physics_process(false)
 		p.set_process_unhandled_input(false)
+		p.velocity = Vector3.ZERO
 	var heart := heart_point()
 	var to_heart := heart - kaya.global_position
 	kaya.rotation.y = atan2(-to_heart.x, -to_heart.z)
-	var fist: Vector3 = kaya.global_position + Vector3.UP * 3.2 + Vector3(to_heart.x, 0, to_heart.z).normalized() * 0.8
-	# Lira's light into his fist
-	Sound.play("spirit_out", -2.0)
-	var glow := _light_mote(lira.global_position + Vector3.UP * 0.5)
+	var ahead := Vector3(to_heart.x, 0, to_heart.z).normalized()
+	# Lira hops into his raised hand and lights up
+	var hand := kaya.global_position + Vector3.UP * 4.4 + ahead * 0.9
+	var glow := _lira_glow()
+	lira.add_child(glow)
+	glow.position = Vector3.UP * 0.5
 	lira.play_attack("cast")
-	var fly := create_tween()
-	fly.tween_property(glow, "global_position", fist, 0.45).set_trans(Tween.TRANS_SINE)
-	fly.parallel().tween_property(glow, "scale", Vector3.ONE * 2.5, 0.45)
-	await fly.finished
-	Sound.play("crystal_break", -4.0)
-	# ...and he punches the heart
+	Sound.play("spirit_out", -2.0)
+	var hop := create_tween()
+	hop.tween_property(lira, "global_position", hand, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	hop.parallel().tween_property(glow, "scale", Vector3.ONE * 1.3, 0.45)
+	await hop.finished
+	# he draws back...
+	var back := create_tween()
+	back.tween_property(lira, "global_position", hand - ahead * 0.9 + Vector3.UP * 0.5, 0.3).set_trans(Tween.TRANS_SINE)
+	await back.finished
+	# ...and throws her: a comet of light into the heart
 	kaya.play_attack("heavy")
-	await _wait(0.45)
-	var hit := create_tween()
-	hit.tween_property(glow, "global_position", heart, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await hit.finished
-	glow.queue_free()
+	Sound.play("throw_a")
+	Sound.play("body_leap", -4.0)
+	var trail := _comet_trail()
+	lira.add_child(trail)
+	trail.position = Vector3.UP * 0.5
+	var start := lira.global_position
+	var mid := (start + heart) * 0.5 + Vector3.UP * 2.5
+	var fly := create_tween()
+	fly.tween_method(func(t: float) -> void:
+		lira.global_position = start.lerp(mid, t).lerp(mid.lerp(heart, t), t), 0.0, 1.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await fly.finished
+	lira.visible = false
+	trail.emitting = false
+	# into his heart: the flash, the slow motion, light cracking through him
+	var dir := (heart - start).normalized()
 	Sound.play("final_blow")
-	Sound.play("mavren_stunned", -2.0)
+	Sound.play("crystal_break", -2.0)
 	_flash(Color(1, 1, 1))
 	_heart.hit()
 	_glow.set_shader_parameter("crack_color", Color(1.0, 0.95, 0.75))
 	get_tree().call_group("polish", "final_blow")   # scripts/polish.gd: slow motion, flash, cameras close in
 	get_tree().call_group("camera_rigs", "quake", heart, 2.5)
-	AttackFx.impact(get_parent(), heart, to_heart.normalized(), Color(1.0, 0.9, 0.6), 8.0, true)
-	await _wait(1.3)   # the cracks of light spread (_process: DONE -> cracks 1)
+	AttackFx.impact(get_parent(), heart, dir, Color(0.75, 0.95, 1.0), 8.0, true)
+	var burst := _burst_light(heart)
+	var beams := _light_beams(heart)
+	await _wait(1.0)   # the cracks of light spread (_process: DONE -> cracks 1)
+	# he rises, roaring, the light pouring out of him
+	Sound.play("story_roar", -2.0)
+	Sound.play("mavren_stunned", -4.0)
+	var rise := create_tween().set_parallel(true)
+	rise.tween_property($Body, "scale", Vector3(1, 1.08, 1), 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for b in beams:
+		rise.tween_property(b, "scale", Vector3(1, 1, 1), 0.9).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	rise.tween_property(burst, "light_energy", 16.0, 0.9)
+	await rise.finished
+	# he shatters into shards of light
+	Sound.play("wall_break", -2.0)
+	Sound.play("crystal_break")
+	get_tree().call_group("camera_rigs", "quake", heart, 1.5)
+	_flash(Color(0.85, 0.97, 1.0))
 	_heart.visible = false
-	Sound.play("chandelier_fall", -6.0)
+	_shards(heart)
 	_ash(heart)
-	var sink := create_tween().set_parallel(true)
-	sink.tween_property($Body, "position:y", $Body.position.y - 3.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	sink.tween_property($Body, "scale", Vector3(1.1, 0.6, 1.1), 1.6)
-	await _fade(1.0, 1.5)
+	_crown(kaya)
+	var gone := create_tween().set_parallel(true)
+	for m in _meshes():
+		gone.tween_property(m, "transparency", 1.0, 0.7)
+	for b in beams:
+		gone.tween_property(b, "scale", Vector3(0.01, 1.4, 0.01), 0.7)
+	gone.tween_property(burst, "light_energy", 0.0, 1.6)
 	collision_layer = 0
-	for p in _players():
+	await gone.finished
+	$Body.visible = false   # (the light cracks are an overlay: they would stay hanging in the air)
+	await _wait(0.6)
+	for b in beams:
+		b.queue_free()
+	# Lira comes out of the light, back to Kaya's shoulder
+	lira.global_position = heart
+	lira.visible = true
+	Sound.play("spirit_return")
+	var home := kaya.global_position + Vector3.UP * 5.0 + ahead * 0.8
+	var down := create_tween()
+	down.tween_property(lira, "global_position", home, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	down.parallel().tween_property(glow, "scale", Vector3.ONE * 0.6, 1.2)
+	await down.finished
+	trail.queue_free()
+	glow.queue_free()
+	burst.queue_free()
+	for p in [kaya, lira]:
 		p.set_physics_process(true)
 		p.set_process_unhandled_input(true)
+	kaya.take_rider(lira)
+	await _wait(0.6)
 	defeated.emit()
 
 
-## A little ball of Lira's light (the final strike).
-func _light_mote(at: Vector3) -> Node3D:
-	var m := MeshInstance3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.25
-	ball.height = 0.5
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.7, 0.95, 1.0)
-	mat.emission_enabled = true
-	mat.emission = Color(0.7, 0.95, 1.0)
-	mat.emission_energy_multiplier = 4.0
-	ball.material = mat
-	m.mesh = ball
+## The glow around Lira while she is the light comet: a soft halo and a light (no solid ball).
+func _lira_glow() -> Node3D:
+	var g := MeshInstance3D.new()
+	g.mesh = AttackFx.glow_quad(Color(0.75, 0.95, 1.0), 1.4)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.7, 0.95, 1.0)
 	light.light_energy = 3.0
-	light.omni_range = 4.0
-	m.add_child(light)
-	get_parent().add_child(m)
-	m.global_position = at
-	return m
+	light.omni_range = 5.0
+	g.add_child(light)
+	return g
+
+
+## Sparks streaming behind Lira as she flies (the light comet).
+func _comet_trail() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 90
+	p.lifetime = 0.5
+	p.local_coords = false
+	p.direction = Vector3.ZERO
+	p.spread = 180.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 1.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	p.mesh = AttackFx.glow_quad(Color(0.7, 0.95, 1.0), 0.45)
+	p.color_ramp = AttackFx.fade_ramp(Color(0.8, 0.97, 1.0)).gradient
+	p.emitting = true
+	return p
+
+
+## A light at the heart that grows as he breaks.
+func _burst_light(at: Vector3) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.8, 0.95, 1.0)
+	l.light_energy = 6.0
+	l.omni_range = 18.0
+	get_parent().add_child(l)
+	l.global_position = at
+	return l
+
+
+## Long beams of light bursting from his chest in every direction (they grow as he rises).
+func _light_beams(at: Vector3) -> Array:
+	var beams := []
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(0.85, 0.97, 1.0, 0.55)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for i in 9:
+		var beam := MeshInstance3D.new()
+		var box := CylinderMesh.new()
+		box.top_radius = 0.02
+		box.bottom_radius = 0.35
+		box.height = 9.0
+		box.material = mat
+		beam.mesh = box
+		var pivot := Node3D.new()
+		get_parent().add_child(pivot)
+		pivot.global_position = at
+		var yaw := TAU * i / 9.0 + randf() * 0.3
+		var tilt := deg_to_rad(randf_range(-70.0, 70.0))
+		pivot.global_basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2.0 + tilt)
+		pivot.add_child(beam)
+		beam.position = Vector3(0, -4.5, 0)   # from the heart outward
+		pivot.scale = Vector3(1, 0.05, 1)
+		beams.append(pivot)
+	return beams
+
+
+## He shatters: bright shards of light fly out of him and drift up.
+func _shards(at: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 260
+	p.lifetime = 2.6
+	p.explosiveness = 0.85
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(2.0, 3.5, 1.5)
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.gravity = Vector3(0, 0.8, 0)
+	p.initial_velocity_min = 2.0
+	p.initial_velocity_max = 7.0
+	p.damping_min = 2.0
+	p.damping_max = 4.0
+	p.angular_velocity_min = -300.0
+	p.angular_velocity_max = 300.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.5
+	var shard := PrismMesh.new()
+	shard.size = Vector3(0.18, 0.4, 0.05)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.85, 0.97, 1.0)
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shard.material = mat
+	p.mesh = shard
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(0.7, 0.9, 1.0, 0))
+	p.color_ramp = fade
+	get_parent().add_child(p)
+	p.global_position = at - Vector3.UP * 1.0
+	p.emitting = true
+	get_tree().create_timer(4.0).timeout.connect(p.queue_free)
+
+
+## His crown falls from where his head was and rolls to Kaya's feet.
+func _crown(kaya: Node3D) -> void:
+	var crown := RigidBody3D.new()
+	crown.name = "Crown"
+	crown.collision_layer = 0
+	crown.collision_mask = 1
+	crown.mass = 4.0
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(0.83, 0.64, 0.25)
+	gold.metallic = 0.9
+	gold.roughness = 0.3
+	gold.emission_enabled = true
+	gold.emission = Color(0.4, 0.28, 0.08)
+	var band := MeshInstance3D.new()
+	var ring := CylinderMesh.new()
+	ring.top_radius = 0.75
+	ring.bottom_radius = 0.7
+	ring.height = 0.35
+	ring.material = gold
+	band.mesh = ring
+	crown.add_child(band)
+	for i in 7:   # its spikes
+		var spike := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.14
+		cone.height = 0.5
+		cone.material = gold
+		spike.mesh = cone
+		var a := TAU * i / 7.0
+		spike.position = Vector3(cos(a) * 0.72, 0.42, sin(a) * 0.72)
+		crown.add_child(spike)
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.75
+	cyl.height = 0.4
+	shape.shape = cyl
+	crown.add_child(shape)
+	get_parent().add_child(crown)
+	crown.global_position = global_position + Vector3.UP * 9.0 + _fwd * 1.5
+	crown.rotation = Vector3(0.5, randf() * TAU, 0.3)
+	var to_kaya := kaya.global_position - crown.global_position
+	to_kaya.y = 0.0
+	crown.linear_velocity = to_kaya.normalized() * 3.5 + Vector3.UP * 2.0
+	crown.angular_velocity = Vector3(randf_range(-3, 3), randf_range(-2, 2), randf_range(-3, 3))
+	crown.body_entered.connect(func(_b: Node) -> void: Sound.play("thud", -6.0), CONNECT_ONE_SHOT)
+	crown.contact_monitor = true
+	crown.max_contacts_reported = 1
 
 
 ## He crumbles: dark ash and embers rise from his body.

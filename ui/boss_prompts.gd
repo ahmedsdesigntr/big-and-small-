@@ -49,11 +49,11 @@ func _rows() -> Array:
 				rows = [["attack", "p_hit"], ["use", "p_lift_lira"]]
 			else:
 				rows = [["attack", "p_shoot"], ["jump", "p_flap"]]
-		demon.Phase.TOGETHER:
+		demon.Phase.TOGETHER:   # the light comet (demon.gd _final_strike)
 			if demon.strike_ready(player):
 				rows = [["gesture", "p_final"]]
 			else:
-				rows = [["", "p_to_heart" if kaya else "p_near_kaya"]]
+				rows = [["", "p_carry_heart" if kaya else "p_near_kaya"]]
 	rows.append(["lock", "p_lock_off" if player.lock_on else "p_lock_on"])
 	return rows
 
