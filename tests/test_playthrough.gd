@@ -118,7 +118,7 @@ func _leave(index: int) -> void:
 		t += 0.5
 
 
-## The boss fight the short way (test_boss.gd checks it in detail): the crystals, the sword, the heart.
+## The boss fight the short way (test_boss.gd checks it in detail): the crystals, the fight, the final strike.
 func _boss() -> void:
 	var room = main.room
 	var demon = room.get_node("Demon")
@@ -135,57 +135,15 @@ func _boss() -> void:
 		room.get_node(c).smash()
 	await _frames(5)
 	_check("7: six crystals broken: fury", demon.phase == demon.Phase.FURY)
-	for round in 12:
+	for i in 12000:   # he walks after them; they dodge, Kaya punches him up close, Lira shoots light from afar
 		if demon.phase != demon.Phase.FURY:
 			break
-		var ok := false
-		for i in 900:
-			await physics_frame
-			_dodge(demon, kaya, lira)
-			if demon.dazed and is_instance_valid(demon._sword):
-				ok = true
-				break
-		if not ok:
-			break
-		var sword = demon._sword
-		var side: Vector3 = demon._fwd.cross(Vector3.UP).normalized()
-		kaya.global_position = sword.base + side * 2.6 + Vector3.UP * 0.2
-		await _frames(3)
-		kaya._on_button("action")
-		lira.global_position = sword.base + (sword.top - sword.base) * 0.12 + Vector3.UP * 0.4
-		await _frames(4)
-		for k in 10:
-			lira._on_button("jump")   # she grabs the blade and climbs it (Cross)
-		_grip(true)                   # and holds on (Square) through his tugs
-		if round == 0:
-			await _frames(20)
-			_shot("07_sword")
-		for spark in 6:
-			await _frames(40)
-			if demon.phase != demon.Phase.FURY or not demon.dazed:
-				break
-			if demon.slap_spot != Vector3.INF and kaya.bracing == sword:
-				kaya._on_button("action")   # step out of his slap
-				kaya.global_position += demon._fwd * 3.5
-			elif demon.slap_spot == Vector3.INF and kaya.bracing == null and is_instance_valid(sword):
-				kaya.global_position = sword.base + side * 2.6 + Vector3.UP * 0.2
-				await _frames(2)
-				kaya._on_button("action")
-			lira._on_button("attack")
-		_grip(false)
-		await _frames(10)
-		for p in [kaya, lira]:
-			p.velocity = Vector3.ZERO
-			p.launched = false
-		kaya.global_position = demon._home + Vector3(-4, 0.2, 21)
-		lira.global_position = demon._home + Vector3(4, 0.2, 21)
-	_check("7: sword held, heart hit: he kneels", demon.phase == demon.Phase.TOGETHER)
+		await physics_frame
+		_fight_frame(i, demon, kaya, lira)
+		if i == 600:
+			_shot("07_fight_close")
+	_check("7: punches and light: he kneels", demon.phase == demon.Phase.TOGETHER)
 	await _frames(40)
-	var blade = demon.final_sword
-	kaya.global_position = blade.base + Vector3(0, 0.2, 2.0)
-	await _frames(3)
-	kaya._on_button("action")   # he picks up the King's sword
-	await _frames(5)
 	var heart: Vector3 = demon.heart_point()
 	kaya.global_position = Vector3(heart.x, 0.2, heart.z + 5.0)
 	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
@@ -220,38 +178,59 @@ func _boss() -> void:
 	_shot("10_menu_again")
 
 
-## Step out of the breath's fire and the sword's red circle (what players do with the stick).
-func _dodge(demon, kaya, lira) -> void:
+## One frame of the fight (what players do with the stick and L2): both step out of his circles and fire;
+## Kaya stays right beside him and punches, Lira keeps 12 m away and shoots her light, locked on.
+func _fight_frame(i: int, demon, kaya, lira) -> void:
+	var danger := _danger(demon)
+	var at: Vector3 = demon.global_position
+	if _flat(kaya.global_position, at) > 4.3 or not _clear(Vector2(kaya.global_position.x, kaya.global_position.z), danger):
+		var spot := _spot_around(at, 3.6, danger)
+		if spot == Vector3.INF:
+			spot = _spot_around(at, 9.0, danger)
+		if spot != Vector3.INF:
+			kaya.global_position = spot
+			kaya.velocity = Vector3.ZERO
+	if _flat(lira.global_position, at) < 7.0 or not _clear(Vector2(lira.global_position.x, lira.global_position.z), danger):
+		var spot := _spot_around(at, 12.0, danger)
+		if spot != Vector3.INF:
+			lira.global_position = spot
+			lira.velocity = Vector3.ZERO
+	lira.lock_on = true
+	if i % 30 == 0:
+		lira._on_button("attack")
+	if i % 60 == 0:
+		kaya._on_button("attack")
+
+
+func _danger(demon) -> Array:
 	var danger: Array = []
 	for b in demon.breath_spots:
 		danger.append([Vector2(b.x, b.z), 3.9])
+	for pool in demon.fire_pools():
+		danger.append([Vector2(pool.global_position.x, pool.global_position.z), 3.9])
 	if demon._shadow.visible:
 		var s: Vector3 = demon._shadow.global_position
 		danger.append([Vector2(s.x, s.z), demon.ULT_RADIUS + 1.5])
-	for p in [kaya, lira]:
-		if _clear(Vector2(p.global_position.x, p.global_position.z), danger):
-			continue
-		var moved := false
-		for x in range(-3, 32, 3):   # inside the ballroom (x -6..34), in front of him
-			for z in range(-8, 3, 4):
-				if not moved and _clear(Vector2(x, z), danger):
-					p.global_position = Vector3(x, 0.2, z)
-					moved = true
+		var from := Vector2(demon.global_position.x, demon.global_position.z)
+		for k in 6:
+			danger.append([from.lerp(Vector2(s.x, s.z), k / 5.0), demon.BLADE_REACH + 1.0])
+	if demon.kick_spot != Vector3.INF:
+		danger.append([Vector2(demon.kick_spot.x, demon.kick_spot.z), demon.KICK_RADIUS + 1.2])
+	return danger
 
 
-var _gripping := false
+## A clear spot `radius` from `center`, inside the ballroom (x -6..34, z -30..4), or INF.
+func _spot_around(center: Vector3, radius: float, danger: Array) -> Vector3:
+	for k in 16:
+		var a := TAU * k / 16.0
+		var p := Vector3(center.x + sin(a) * radius, 0.2, center.z + cos(a) * radius)
+		if p.x > -4.5 and p.x < 32.5 and p.z > -28.5 and p.z < 2.5 and _clear(Vector2(p.x, p.z), danger):
+			return p
+	return Vector3.INF
 
-## Lira's Square key (her keyboard's "use") held down or let go.
-func _grip(on: bool) -> void:
-	var lira = main.room.get_node_or_null("Lira")
-	if on == _gripping or lira == null:
-		return
-	_gripping = on
-	var e := InputEventKey.new()
-	e.physical_keycode = lira.KEYS[lira.device].use
-	e.keycode = e.physical_keycode
-	e.pressed = on
-	Input.parse_input_event(e)
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _clear(at: Vector2, danger: Array) -> bool:

@@ -112,7 +112,7 @@ func _scan() -> void:
 	if room_index in SHOULDER:
 		var kaya_n := _room.get_node_or_null("Kaya")
 		if kaya_n:
-			_add(kaya_n, "Lira", "gesture", "g_climb_shoulder", func() -> bool: return not _riding() and kaya_n.rider == null and not kaya_n.held 					and _boss_phase("DONE", true))   # (not in the boss fight: the final strike is the sword now)
+			_add(kaya_n, "Lira", "gesture", "g_climb_shoulder", func() -> bool: return not _riding() and kaya_n.rider == null and not kaya_n.held 					and _boss_phase("TOGETHER", true))
 	if room_index in LIFT_LIRA:
 		var lira := _room.get_node_or_null("Lira")
 		if lira:
@@ -203,7 +203,7 @@ func _process(_delta: float) -> void:
 			_make_prompt(p)   # the screens were rebuilt (split screen on/off)
 		var pr0: Prompt = _prompts[p]
 		if p.get("bracing") != null and not p.dead:
-			# holding a gate (or the Demon's sword) up: he can't move; say how to let go
+			# holding a gate up: he can't move; say how to let go
 			var gate: Node3D = p.bracing
 			pr0.show_prompt(gate, p.global_position + Vector3.UP * 5.6, "circle", _key_text(p, "action"), String(Settings.t("g_holding")))
 			continue

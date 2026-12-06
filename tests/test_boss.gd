@@ -1,8 +1,7 @@
 extends SceneTree
 ## Headless check of the Demon fight in room 7, played through with the real moves:
-## shockwave hits restart only the phase, crystals drop the shield, Kaya's pounds on a dazed Demon,
-## Kaya holding the stuck sword (stepping out of the King's slaps) while Lira climbs it (Cross, Square to grip
-## before every tug) and hits the heart; the final strike with his own sword; the ending.
+## breath hits restart only the phase, crystals drop the shield, then he walks after the players and kicks
+## whoever is close; Kaya's punches and Lira's light hurt him directly; the final strike together; the ending.
 ##   <godot console exe> --headless --path . --script res://tests/test_boss.gd
 
 var _failed := 0
@@ -63,80 +62,81 @@ func _initialize() -> void:
 	await _frames(5)
 	_check("six broken crystals start the fury phase", demon.phase == demon.Phase.FURY)
 
-	# Fury: dodge every breath pool and the sword's circle; when his sword sticks, Kaya holds it down (Circle) and Lira
-	# climbs it (Cross, Square to grip before every tug) and hits his heart with her spark (L2) until he pulls it out.
-	var shaken_checked := false
-	for round in 10:
+	# Fury: he comes after them. He walks (stays in the ballroom), kicks whoever is close, and every hit hurts
+	# him: Kaya's punches up close, Lira's light from afar.
+	var walked := false
+	for i in 400:
+		await physics_frame
+		if demon.chasing != null:
+			var from: Vector3 = demon.global_position
+			var target: Node3D = demon.chasing
+			var gap := _flat(target.global_position, from)
+			await _frames(60)
+			walked = _flat(demon.global_position, from) > 1.5 and _flat(target.global_position, demon.global_position) < gap
+			break
+	_check("he walks after a player", walked)
+
+	var kicked := false
+	for i in 900:   # Kaya stays right in front of him (Lira far away): he kicks
+		await physics_frame
+		lira.global_position = _far_spot()
+		if demon.kick_spot != Vector3.INF:
+			kicked = true
+			break
+		kaya.global_position = demon.global_position + Vector3(0, 0.2, 3.5)
+		kaya.velocity = Vector3.ZERO
+	_check("someone close: he kicks, a red circle warns first", kicked)
+	for i in 120:
+		await physics_frame
+		if demon.kick_spot == Vector3.INF:
+			break
+	await _frames(3)
+	_check("the kick hurts Kaya, who stayed in the circle", kaya.hp < kaya.max_hp)
+
+	var hp_before: int = demon.hp
+	kaya._attack_wait = 0.0
+	kaya._on_button("attack")
+	for i in 50:
+		await physics_frame
+		kaya.global_position = demon.global_position + Vector3(0, 0.2, 3.5)
+		kaya.velocity = Vector3.ZERO
+	_check("Kaya's punch hurts him right away, no sword", demon.hp < hp_before)
+	hp_before = demon.hp
+	kaya.global_position = _far_spot()   # out of her light's way
+	lira.global_position = _toward_room(demon.global_position, 12.0)
+	await _frames(2)
+	lira.lock_on = true
+	lira._attack_wait = 0.0
+	lira._on_button("attack")
+	await _frames(45)
+	_check("Lira's light hurts him from afar", demon.hp < hp_before)
+
+	# The rest of the fight the way players do it: dodge his circles and fire, Kaya punches, Lira shoots.
+	var inside := true
+	for i in 12000:
 		if demon.phase != demon.Phase.FURY:
 			break
-		var ok := false
-		for i in 900:
-			await physics_frame
-			_dodge()
-			if demon.dazed and is_instance_valid(demon._sword):
-				ok = true
-				break
-		if not ok:
-			break
-		var sword = demon._sword
-		var side: Vector3 = demon._fwd.cross(Vector3.UP).normalized()
-		var hold_at: Vector3 = sword.base + side * 2.6 + Vector3.UP * 0.2
-		kaya.global_position = hold_at
-		await _frames(3)
-		kaya._on_button("action")
-		lira.global_position = sword.base + (sword.top - sword.base) * 0.12 + Vector3.UP * 0.4
-		await _frames(4)
-		if round == 0:
-			_check("Lira touches the blade: she grabs it", lira.carrier == sword)
-		if not shaken_checked and lira.carrier == sword:
-			for i in 200:   # a tug without gripping shakes her off
-				await physics_frame
-				if lira.carrier != sword:
-					break
-			_check("the King tugs while she doesn't grip: she is shaken off", lira.carrier == null)
-			shaken_checked = true
-			await _frames(80)
-			if not is_instance_valid(sword) or not demon.dazed:
-				continue
-			lira.global_position = sword.base + (sword.top - sword.base) * 0.12 + Vector3.UP * 0.4
-			await _frames(4)
-		var climbed := await _climb(sword, hold_at)
-		if round <= 1 and is_instance_valid(sword):
-			_check("Lira climbs to the top, gripping before every tug", climbed)
-		for i in 300:
-			if not is_instance_valid(sword) or demon.phase != demon.Phase.FURY or not demon.dazed:
-				break
-			await _keep_up(sword, hold_at)
-			if i % 36 == 0 and not sword.warning:
-				lira._on_button("attack")
-		_grip(false)
-		await _frames(10)
-		for p in [kaya, lira]:   # (flung when he ripped the sword out: land them safely)
-			p.velocity = Vector3.ZERO
-			p.launched = false
-		kaya.global_position = demon._home + Vector3(-4, 0.2, 21)
-		lira.global_position = demon._home + Vector3(4, 0.2, 21)
-	_check("Kaya holds the sword, Lira climbs and hits the heart: he falls to his knees", demon.phase == demon.Phase.TOGETHER)
+		await physics_frame
+		var at: Vector3 = demon.global_position
+		if at.x < demon.ROAM_MIN.x - 0.01 or at.x > demon.ROAM_MAX.x + 0.01 or at.z < demon.ROAM_MIN.y - 0.01 or at.z > demon.ROAM_MAX.y + 0.01:
+			inside = false
+		_fight_frame(i)
+	_check("he never walks out of the ballroom", inside)
+	_check("punches and light bring him to his knees", demon.phase == demon.Phase.TOGETHER)
 
 	await _frames(40)
-	_check("his heart broken: he kneels, his sword on the floor", demon._heart.visible and is_instance_valid(demon.final_sword))
-	var blade = demon.final_sword
-	kaya.global_position = blade.base + Vector3(0, 0.2, 2.0)
-	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
-	await _frames(5)
-	kaya._on_button("action")
-	await _frames(5)
-	_check("Kaya picks up the King's sword", blade.carried_by == kaya and not kaya.frozen)
+	_check("his heart broken: he kneels, the heart open", demon._heart.visible)
 	var heart: Vector3 = demon.heart_point()
-	kaya.global_position = Vector3(heart.x, 0.2, heart.z + 12.0)
+	var close := Vector3(heart.x, 0.2, heart.z + 5.0)
+	kaya.global_position = Vector3(heart.x, 0.2, heart.z) + (Vector3(14, 0, -14) - Vector3(heart.x, 0, heart.z)).normalized() * 9.0
 	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
-	await _frames(5)
+	await _frames(1)
 	_check("too far from the heart: not yet", not demon.strike_ready(kaya))
-	kaya.global_position = Vector3(heart.x, 0.2, heart.z + 5.0)
-	lira.global_position = Vector3(heart.x + 8.0, 0.2, heart.z + 10.0)
-	await _frames(5)
+	kaya.global_position = close
+	lira.global_position = close + Vector3(-8.0 if heart.x > 14.0 else 8.0, 0, 0)
+	await _frames(1)
 	_check("Lira not beside him: not yet", not demon.strike_ready(kaya))
-	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
+	lira.global_position = close + Vector3(1.5, 0, 0)
 	await _frames(5)
 	lira._on_button("gesture")
 	await _frames(40)
@@ -144,7 +144,7 @@ func _initialize() -> void:
 	lira._on_button("gesture")
 	kaya._on_button("gesture")
 	await _frames(2)
-	_check("both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
+	_check("both press Triangle: the final strike (Lira's light, Kaya's fist)", demon.phase == demon.Phase.DONE)
 	for i in 700:
 		await physics_frame
 		if main._ending:
@@ -160,55 +160,34 @@ func _initialize() -> void:
 	quit(1 if _failed else 0)
 
 
-## Lira climbs (Cross) up to the heart, gripping (Square held) while the blade warns of a tug.
-func _climb(sword, hold_at: Vector3) -> bool:
-	for i in 600:
-		if not is_instance_valid(sword) or lira.carrier != sword:
-			return false
-		if sword.at_top(lira):
-			return true
-		await _keep_up(sword, hold_at)
-		if i % 8 == 0 and not sword.warning:
-			lira._on_button("jump")
-	return false
+## One frame of the fight: both step out of danger; Kaya stays right beside him and punches, Lira keeps
+## 12 m away and shoots her light (locked on).
+func _fight_frame(i: int) -> void:
+	var danger := _danger()
+	var at: Vector3 = demon.global_position
+	var kaya_ok := _flat(kaya.global_position, at) <= 4.3 and _clear(Vector2(kaya.global_position.x, kaya.global_position.z), danger)
+	if not kaya_ok:
+		var spot := _spot_around(at, 3.6, danger)
+		if spot == Vector3.INF:
+			spot = _spot_around(at, 9.0, danger)
+		if spot != Vector3.INF:
+			kaya.global_position = spot
+			kaya.velocity = Vector3.ZERO
+	var lira_ok := _flat(lira.global_position, at) > 7.0 and _clear(Vector2(lira.global_position.x, lira.global_position.z), danger)
+	if not lira_ok:
+		var spot := _spot_around(at, 12.0, danger)
+		if spot != Vector3.INF:
+			lira.global_position = spot
+			lira.velocity = Vector3.ZERO
+	lira.lock_on = true
+	if i % 30 == 0:
+		lira._on_button("attack")
+	if i % 60 == 0:
+		kaya._on_button("attack")
 
 
-## One frame of what players do while the sword is stuck: Lira grips when it warns; Kaya lets go and
-## steps out of the slap's circle, then comes back and holds again.
-func _keep_up(sword, hold_at: Vector3) -> void:
-	_grip(sword.warning)
-	if demon.slap_spot != Vector3.INF and kaya.bracing == sword:
-		kaya._on_button("action")
-		kaya.global_position = hold_at + (hold_at - sword.base).normalized() * 0.1 + demon._fwd * 3.5
-	elif demon.slap_spot == Vector3.INF and kaya.bracing == null and is_instance_valid(sword):
-		kaya.global_position = hold_at
-		await physics_frame
-		kaya._on_button("action")
-	await physics_frame
-
-
-var _gripping := false
-
-## Lira's Square key (her keyboard's "use") held down or let go.
-func _grip(on: bool) -> void:
-	if on == _gripping:
-		return
-	_gripping = on
-	var e := InputEventKey.new()
-	e.physical_keycode = lira.KEYS[lira.device].use
-	e.keycode = e.physical_keycode
-	e.pressed = on
-	Input.parse_input_event(e)
-
-
-func _grab() -> void:
-	demon = main.room.get_node("Demon")
-	kaya = main.room.get_node("Kaya")
-	lira = main.room.get_node("Lira")
-
-
-## Step out of the breath's rings and the sword's circle before they land (what a player does with the stick).
-func _dodge() -> void:
+## Where he will hit next: the breath's rings and pools, the sword's circle and the line of its blade, the kick.
+func _danger() -> Array:
 	var danger: Array = []
 	for b in demon.breath_spots:
 		danger.append([Vector2(b.x, b.z), 2.4 + 1.5])
@@ -217,14 +196,43 @@ func _dodge() -> void:
 	if demon._shadow.visible:
 		var s: Vector3 = demon._shadow.global_position
 		danger.append([Vector2(s.x, s.z), demon.ULT_RADIUS + 1.5])
-	for p in [kaya, lira]:
-		if _clear(Vector2(p.global_position.x, p.global_position.z), danger):
-			continue
-		for x in range(-3, 32, 3):   # inside the ballroom (x -6..34), in front of him
-			for z in range(-8, 3, 4):
-				if _clear(Vector2(x, z), danger):
-					p.global_position = Vector3(x, 0.2, z)
-					return
+		var from := Vector2(demon.global_position.x, demon.global_position.z)
+		for k in 6:
+			danger.append([from.lerp(Vector2(s.x, s.z), k / 5.0), demon.BLADE_REACH + 1.0])
+	if demon.kick_spot != Vector3.INF:
+		danger.append([Vector2(demon.kick_spot.x, demon.kick_spot.z), demon.KICK_RADIUS + 1.2])
+	return danger
+
+
+## A clear spot `radius` from `center`, inside the ballroom (x -6..34, z -30..4), or INF.
+func _spot_around(center: Vector3, radius: float, danger: Array) -> Vector3:
+	for k in 16:
+		var a := TAU * k / 16.0
+		var p := Vector3(center.x + sin(a) * radius, 0.2, center.z + cos(a) * radius)
+		if p.x > -4.5 and p.x < 32.5 and p.z > -28.5 and p.z < 2.5 and _clear(Vector2(p.x, p.z), danger):
+			return p
+	return Vector3.INF
+
+
+## A spot `dist` from `from` toward the front of the ballroom.
+func _toward_room(from: Vector3, dist: float) -> Vector3:
+	var p: Vector3 = from + (Vector3(14, 0, 2) - Vector3(from.x, 0, from.z)).normalized() * dist
+	return Vector3(clampf(p.x, -4.0, 32.0), 0.2, clampf(p.z, -28.0, 2.0))
+
+
+## The front corner of the ballroom farthest from him.
+func _far_spot() -> Vector3:
+	return Vector3(-3.0 if demon.global_position.x > 14.0 else 31.0, 0.2, 2.0)
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _grab() -> void:
+	demon = main.room.get_node("Demon")
+	kaya = main.room.get_node("Kaya")
+	lira = main.room.get_node("Lira")
 
 
 func _clear(at: Vector2, danger: Array) -> bool:

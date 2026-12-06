@@ -37,7 +37,7 @@ const CLAP_COOLDOWN := 1.4
 const CLAP_BUSY := 1.2
 const CLAP_REACH_UP := 4.5    ## the wave hits things up to this high above his feet
 const GATE_GRIP := 0.5        ## seconds from bending down to the gate starting to rise (lift_gate frame 15)
-const IronGate := preload("res://scenes/parts/iron_gate.gd")   ## a gate or the chandelier cage (not the Demon's sword)
+const IronGate := preload("res://scenes/parts/iron_gate.gd")   ## a gate or the chandelier cage
 const LIGHT_TIME := 8.0       ## seconds Lira's light shield lasts on him (her spark hits him)
 
 var held: Node3D = null
@@ -105,7 +105,7 @@ func _on_button(button: String) -> void:
 				ground_pound()
 		"gesture":
 			if bracing:
-				get_tree().call_group("boss", "gesture", self)   # a gate in a room, or the Demon's sword
+				get_tree().call_group("boss", "gesture", self)   # a gate in a room
 			else:
 				super(button)
 		_:
@@ -170,7 +170,7 @@ func lift_nearest() -> bool:
 
 
 ## Basic attack (L2): a heavy swinging punch, right, left, right; the third charges his hands and the next
-## press claps. Hurts the Demon only while he is dazed (demon.gd struck()); Steel Gloves hit harder.
+## press claps. Hurts the Demon once his shield is down (demon.gd struck()); Steel Gloves hit harder.
 func basic_attack() -> void:
 	if held or bracing:
 		return

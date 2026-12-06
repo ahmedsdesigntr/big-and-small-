@@ -24,7 +24,7 @@ func _initialize() -> void:
 	main.room.get_node("Lira").global_position = demon._home + Vector3(-10, 0.2, 12)   # in the room, out of the way
 	demon._begin(demon.Phase.FURY)
 	demon.process_mode = Node.PROCESS_MODE_DISABLED   # he stands still: only Kaya's moves are tested here
-	demon._gen += 1                                   # and his running stab loop gives up
+	demon._gen += 1                                   # and his attack loop gives up
 	await _frames(2)
 
 	_check("Kaya has the fight clips", _has_clips())
@@ -39,12 +39,11 @@ func _initialize() -> void:
 	# the clap from 9 m: only the wave can reach him
 	_face(demon.global_position + Vector3(0, 0, 9), demon.global_position)
 	await _frames(2)
-	demon.dazed = true
 	var hp: int = demon.hp
 	await _press()
 	_check("the fourth press claps (the power is spent)", not kaya.charged)
 	await _seconds(kaya.CLAP_HIT + kaya._power.WAVE_TIME + 0.3)
-	_check("the clap wave hurts the dazed Demon from afar: 3", demon.hp == hp - demon.DAMAGE["clap"][0])
+	_check("the clap wave hurts the Demon from afar: 3", demon.hp == hp - demon.DAMAGE["clap"])
 
 	# unused power fades
 	await _seconds(1.0)

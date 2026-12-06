@@ -1,8 +1,8 @@
 extends VBoxContainer
 ## In the boss fight: what this player can do right now, as controller buttons with a word each, at the
 ## left of their half of the screen, above the hearts (main.gd makes one per player). It follows the fight:
-## the shield's crystals, the stuck sword (Kaya: hold it; Lira: run up it, hit the heart), the final
-## strike from Kaya's shoulder, and always R3 to lock on. A key's name stands in for the PlayStation
+## the shield's crystals, the fight (Kaya punches up close, Lira shoots light from afar), the final
+## strike together, and always R3 to lock on. A key's name stands in for the PlayStation
 ## button when this player plays on the keyboard. Hidden outside the fight.
 
 const GLYPH := {"jump": "cross", "action": "circle", "use": "square", "gesture": "triangle",
@@ -38,7 +38,6 @@ func _rows() -> Array:
 		return []
 	var kaya: bool = player.can_push_heavy
 	var rows := []
-	var sword: Node = demon._sword if is_instance_valid(demon._sword) else null
 	match demon.phase:
 		demon.Phase.SHIELD:
 			if kaya:
@@ -46,33 +45,15 @@ func _rows() -> Array:
 			else:
 				rows = [["action", "p_spirit_crystal"], ["use", "p_break_crystal"], ["jump", "p_flap"]]
 		demon.Phase.FURY:
-			if sword and demon.dazed:
-				if kaya:
-					rows = [["action", "p_let_go"]] if player.bracing == sword else [["action", "p_hold_sword"], ["attack", "p_hit"]]
-				elif player.carrier == sword:   # climbing it (demon_sword.gd)
-					if sword.warning:
-						rows = [["use", "p_grip_now"]]
-					elif sword.at_top(player):
-						rows = [["attack", "p_hit_heart"], ["use", "p_grip"]]
-					else:
-						rows = [["jump", "p_climb_up"], ["use", "p_grip"]]
-				else:
-					rows = [["jump", "p_run_blade"], ["attack", "p_hit_heart"]]
-			else:
-				if kaya:
-					rows = [["attack", "p_hit"], ["use", "p_lift_lira"]]
-				else:
-					rows = [["attack", "p_shield_kaya"], ["jump", "p_flap"]]
-		demon.Phase.TOGETHER:
-			var blade: Node = demon.final_sword if is_instance_valid(demon.final_sword) else null
-			var ready: bool = demon.strike_ready(player)
 			if kaya:
-				if blade and blade.carried_by == player:
-					rows = [["gesture", "p_final"]] if ready else [["", "p_carry_heart"]]
-				else:
-					rows = [["action", "p_take_sword"]]
+				rows = [["attack", "p_hit"], ["use", "p_lift_lira"]]
 			else:
-				rows = [["gesture", "p_final"]] if ready else [["", "p_near_kaya"]]
+				rows = [["attack", "p_shoot"], ["jump", "p_flap"]]
+		demon.Phase.TOGETHER:
+			if demon.strike_ready(player):
+				rows = [["gesture", "p_final"]]
+			else:
+				rows = [["", "p_to_heart" if kaya else "p_near_kaya"]]
 	rows.append(["lock", "p_lock_off" if player.lock_on else "p_lock_on"])
 	return rows
 
