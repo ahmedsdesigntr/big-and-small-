@@ -112,7 +112,7 @@ func _scan() -> void:
 	if room_index in SHOULDER:
 		var kaya_n := _room.get_node_or_null("Kaya")
 		if kaya_n:
-			_add(kaya_n, "Lira", "gesture", "g_climb_shoulder", func() -> bool: return not _riding() and kaya_n.rider == null and not kaya_n.held 					and _boss_phase("TOGETHER", true))
+			_add(kaya_n, "Lira", "gesture", "g_climb_shoulder", func() -> bool: return not _riding() and kaya_n.rider == null and not kaya_n.held 					and _boss_phase("DONE", true))   # (not in the boss fight: the final strike is the sword now)
 	if room_index in LIFT_LIRA:
 		var lira := _room.get_node_or_null("Lira")
 		if lira:
