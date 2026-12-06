@@ -50,6 +50,14 @@ func _initialize() -> void:
 	await _take_page(lira)
 	await _frames(3)
 	_check("scroll 6: Lira gets the Light Wand", lira.ability == "bolt")
+	_check("scroll 6 plays its clip", main.cinematic != null and main.cinematic.get_script() == load("res://scenes/story/video_clip.gd")
+			and main.cinematic.path == "res://scenes/story/scroll6.ogv")
+	_check("the game is paused under the clip", paused)
+	await create_timer(4.0).timeout   # a while into the clip, then skipped
+	if main.cinematic:
+		main.cinematic.end()
+	await _frames(5)
+	_check("after the scroll's cinematic: the game runs, the wand is in her hand", not paused and main.cinematic == null and lira.equipped)
 
 	# Controller: D-pad right equips / unequips, L2 uses it.
 	await _pad_button(JOY_BUTTON_DPAD_RIGHT, 1)
@@ -64,6 +72,7 @@ func _initialize() -> void:
 	_check("D-pad right equips again, L2 casts a light bolt", lira.equipped and bolts.size() == 1)
 
 	# The Demon: the shield stops the powers, then they hurt him.
+	main._boss_intro_seen = true   # no entrance clip here
 	main.load_room(6)
 	await _frames(20)
 	var room = main.room
