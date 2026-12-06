@@ -77,7 +77,7 @@ func _initialize() -> void:
 	kaya._on_button("attack")
 	await _frames(3)
 	_check("the shield stops the Steel Gloves", demon.phase == demon.Phase.SHIELD)
-	for c in ["CrystalFloor", "CrystalGiant", "CrystalHigh", "CrystalBars"]:
+	for c in ["CrystalFloor", "CrystalGiant", "CrystalHigh", "CrystalBars", "CrystalPerch", "CrystalPedestal"]:
 		room.get_node(c).smash()
 	await _frames(3)
 	var hp_before: int = demon.hp

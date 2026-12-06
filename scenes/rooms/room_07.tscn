@@ -150,6 +150,20 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 uv1_scale = Vector3(0.45, 0.45, 0.45)
 
+[sub_resource type="BoxMesh" id="bm_perch"]
+material = SubResource("stone")
+size = Vector3(3, 0.4, 3)
+
+[sub_resource type="BoxShape3D" id="bs_perch"]
+size = Vector3(3, 0.4, 3)
+
+[sub_resource type="BoxMesh" id="bm_pedestal"]
+material = SubResource("stone")
+size = Vector3(1.8, 3.4, 1.8)
+
+[sub_resource type="BoxShape3D" id="bs_pedestal"]
+size = Vector3(1.8, 3.4, 1.8)
+
 [sub_resource type="BoxMesh" id="bm9"]
 material = SubResource("stone")
 size = Vector3(4, 0.4, 3)
@@ -452,7 +466,7 @@ omni_range = 14
 [node name="Shield" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14, 5, -18)
 script = ExtResource("s1")
-crystals = Array[NodePath]([NodePath("../CrystalFloor"), NodePath("../CrystalGiant"), NodePath("../CrystalHigh"), NodePath("../CrystalBars")])
+crystals = Array[NodePath]([NodePath("../CrystalFloor"), NodePath("../CrystalGiant"), NodePath("../CrystalHigh"), NodePath("../CrystalBars"), NodePath("../CrystalPerch"), NodePath("../CrystalPedestal")])
 
 [node name="Mesh" type="MeshInstance3D" parent="Shield"]
 transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0, 0)
@@ -547,6 +561,38 @@ height = 4.0
 
 [node name="CrystalBars" parent="." instance=ExtResource("1_crystal")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -4, 0, 0)
+breaker = "lira"
+
+; a stone ledge high on the right wall: Lira only gets up there thrown by Kaya (and her wings)
+[node name="PerchLedge" type="StaticBody3D" parent="Build"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 32.3, 6.6, -2)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Build/PerchLedge"]
+shape = SubResource("bs_perch")
+
+[node name="Mesh" type="MeshInstance3D" parent="Build/PerchLedge"]
+mesh = SubResource("bm_perch")
+
+[node name="CrystalPerch" parent="." instance=ExtResource("1_crystal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 32.3, 6.8, -2)
+breaker = "lira"
+
+; a stone pedestal: Lira jumps and flaps twice to reach its top
+[node name="Pedestal" type="StaticBody3D" parent="Build"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 21, 1.7, -7)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Build/Pedestal"]
+shape = SubResource("bs_pedestal")
+
+[node name="Mesh" type="MeshInstance3D" parent="Build/Pedestal"]
+mesh = SubResource("bm_pedestal")
+
+[node name="CrystalPedestal" parent="." instance=ExtResource("1_crystal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 21, 3.4, -7)
 breaker = "lira"
 
 [node name="DemonPoint1" type="Marker3D" parent="."]

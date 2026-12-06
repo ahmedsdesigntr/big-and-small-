@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless check of the fury phase against the 20 m Wraith King (room 7), played with the real stabs:
-## the sword sticks, Kaya holds it, Lira stands on the blade and hits the heart, the two solidarity moves
-## (light shield, throwing Lira at the heart), and the final strike from Kaya's shoulder.
+## the sword sticks, Kaya holds it, Lira climbs the blade and hits the heart, the two solidarity moves
+## (light shield, throwing Lira at the heart), and the final strike with the King's own sword.
 ##   <godot console exe> --headless --path . --script res://tests/test_combat.gd
 
 var _failed := 0
@@ -50,11 +50,13 @@ func _initialize() -> void:
 	_check("while Kaya holds it, it stays stuck", demon.dazed and is_instance_valid(sword))
 
 	lira.global_position = (sword.base + sword.top) * 0.5 + Vector3.UP * 0.6
-	await _frames(30)
-	_check("Lira stands on the blade, halfway up", lira.is_on_floor() and lira.global_position.y > 2.0)
-	lira.global_position = sword.top + Vector3.UP * 0.3
-	await _frames(10)
-	_check("at the top of the blade she is at his heart", demon.at_heart(lira))
+	await _frames(5)
+	_check("Lira touches the blade halfway up: she grabs it", lira.carrier == sword and lira.global_position.y > 2.0)
+	for k in 10:
+		lira._on_button("jump")   # Cross: up the blade, a move at a time
+	_grip(true)                   # Square held: she holds on through his tugs
+	await _frames(20)
+	_check("Cross climbs her to the top of the blade: at his heart", sword.at_top(lira) and demon.at_heart(lira))
 	var heart: Vector3 = demon.heart_point()
 	lira.look_at(Vector3(demon.global_position.x, lira.global_position.y, demon.global_position.z), Vector3.UP)
 	lira._attack_wait = 0.0
@@ -74,6 +76,7 @@ func _initialize() -> void:
 	lira.launched = true
 	demon.comet(lira)
 	_check("Kaya throws Lira at the heart: 3", demon.hp == full - 8 and not lira.launched)
+	_grip(false)
 
 	kaya._on_button("action")
 	_check("Circle again: Kaya lets go", kaya.bracing == null)
@@ -146,18 +149,25 @@ func _initialize() -> void:
 	demon.damage(demon.hp)
 	await _frames(40)
 	_check("his heart broken: he kneels, heart open", demon.phase == demon.Phase.TOGETHER and demon._heart.visible)
+	var blade = demon.final_sword
+	_check("his sword lies on the floor", is_instance_valid(blade) and blade.loose)
 	var kneel: Vector3 = demon.heart_point()
 	kaya.global_position = Vector3(kneel.x, 0.2, kneel.z + 5.0)
 	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
 	await _frames(5)
-	_check("on the floor Lira can't strike yet", not demon.strike_ready(lira))
-	lira._on_button("gesture")
+	_check("his sword not in Kaya's hands: they can't strike yet", not demon.strike_ready(lira) and not demon.strike_ready(kaya))
+	kaya.global_position = blade.base + Vector3(0, 0.2, 2.0)
+	await _frames(3)
+	kaya._on_button("action")
 	await _frames(5)
-	_check("Triangle next to Kaya: she climbs onto his shoulder", lira.carrier == kaya)
-	_check("from his shoulder, in front of the heart, both are ready", demon.strike_ready(lira) and demon.strike_ready(kaya))
+	_check("Circle by the sword: Kaya picks it up and can walk", blade.carried_by == kaya and not kaya.frozen and kaya.bracing == null)
+	kaya.global_position = Vector3(kneel.x, 0.2, kneel.z + 5.0)
+	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
+	await _frames(5)
+	_check("the sword in his hands, Lira beside him, before the heart: both are ready", demon.strike_ready(lira) and demon.strike_ready(kaya))
 	lira._on_button("gesture")
 	await _frames(40)
-	_check("one Triangle alone isn't the final strike (and she stays up)", demon.phase == demon.Phase.TOGETHER and lira.carrier == kaya)
+	_check("one Triangle alone isn't the final strike", demon.phase == demon.Phase.TOGETHER)
 	lira._on_button("gesture")
 	kaya._on_button("gesture")
 	await _frames(2)
@@ -192,6 +202,20 @@ func _out_of_fire() -> void:
 				var z: float = 16.0 if p.global_position.z - home.z > 18.5 else 21.0
 				p.global_position = home + Vector3(x * 4.0, 0.2, z)
 				break
+
+
+var _gripping := false
+
+## Lira's Square key (her keyboard's "use") held down or let go.
+func _grip(on: bool) -> void:
+	if on == _gripping:
+		return
+	_gripping = on
+	var e := InputEventKey.new()
+	e.physical_keycode = lira.KEYS[lira.device].use
+	e.keycode = e.physical_keycode
+	e.pressed = on
+	Input.parse_input_event(e)
 
 
 func _seconds(s: float) -> void:

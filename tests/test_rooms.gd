@@ -372,7 +372,10 @@ func _room_7(r: Node3D) -> void:
 	await _frames(3)
 	var giant = r.get_node("CrystalGiant")
 	var fairy = r.get_node("CrystalHigh")
-	_check("7: two giant's crystals and two fairy crystals", r.get_node("CrystalFloor").breaker == "kaya" and giant.breaker == "kaya" 			and fairy.breaker == "lira" and r.get_node("CrystalBars").breaker == "lira")
+	_check("7: two giant's crystals and four fairy crystals", r.get_node("CrystalFloor").breaker == "kaya" and giant.breaker == "kaya" 			and fairy.breaker == "lira" and r.get_node("CrystalBars").breaker == "lira" 			and r.get_node("CrystalPerch").breaker == "lira" and r.get_node("CrystalPedestal").breaker == "lira")
+	var lira_reach: float = lira.jump_height + lira.FLAPS * lira.FLAP_HEIGHT
+	_check("7: the pedestal's crystal is in Lira's reach (jump + two flaps)", r.get_node("CrystalPedestal").global_position.y < lira_reach)
+	_check("7: the perch is out of her own reach: Kaya throws her up", r.get_node("CrystalPerch").global_position.y > lira_reach + 1.0 			and r.get_node("CrystalPerch").global_position.y < 3.0 + kaya.THROW_UP * kaya.THROW_UP / 40.0 + lira_reach - lira.jump_height)
 	lira.global_position = giant.global_position + Vector3(1.5, 0.2, 0)
 	await _frames(3)
 	lira._on_button("use")
@@ -387,11 +390,13 @@ func _room_7(r: Node3D) -> void:
 	fairy.hit_by(lira)
 	_check("7: Lira breaks the fairy crystal", fairy.broken)
 	r.get_node("CrystalFloor").smash()
+	r.get_node("CrystalPerch").hit_by(lira)
+	r.get_node("CrystalPedestal").hit_by(lira)
 	_check("7: shield holds while a crystal is left", shield.visible)
 	lira.global_position = Vector3(-3, 0.1, 0)   # in the bars alcove (Lira's spirit gets in there)
 	await _frames(3)
 	lira._on_button("use")
-	_check("7: four broken crystals drop the shield", not shield.visible)
+	_check("7: six broken crystals drop the shield", not shield.visible)
 
 
 ## Take the page, then put both players in the exit.

@@ -9,15 +9,20 @@ extends AnimatableBody3D
 ##             then he swings it down into the circle (ULT_DAMAGE). The sword sticks: a blade from the
 ##             floor up to his heart, which glows (demon_sword.gd; `dazed` is true while it is stuck).
 ##             If nobody holds it he pulls it out after FREE_TIME; Kaya holds it down at the bottom
-##             with Circle (up to HELD_TIME, longer with scroll 5's weak point). Lira runs up the blade and
-##             hits the heart with L2. He has FURY_HP; DAMAGE says what each attack does while the sword
+##             with Circle (up to HELD_TIME, longer with scroll 5's weak point). Lira climbs the blade
+##             (demon_sword.gd: Cross per move, Square to grip before every tug or she is shaken off) and
+##             hits the heart with L2. While Kaya holds it the King slaps at him with his other hand
+##             (_slap: a red circle at Kaya, SLAP_WARN to let go and step out, or take SLAP_DAMAGE). He has FURY_HP; DAMAGE says what each attack does while the sword
 ##             is stuck, at his heart or anywhere else (Kaya's punches on his legs, Lira's Light Wand
 ##             from afar). Solidarity moves:
 ##               - Kaya throws Lira at the heart (comet()): COMET_DAMAGE.
 ##               - Lira's spark on Kaya: a light shield takes one hit for him, and his punches
 ##                 deal LIGHT_BONUS more (kaya.gd light_up() / absorb_hit()).
-##   TOGETHER: at 0 he kneels, his heart low and open. Lira climbs onto Kaya's shoulder (Triangle) and
-##             both press Triangle in front of the heart within STRIKE_WINDOW: the final strike.
+##   TOGETHER: at 0 he kneels, his heart low and open, his sword dropped on the floor (final_sword).
+##             Kaya picks it up (Circle) and carries it to the heart; with Lira beside him (or on his
+##             shoulder) both press Triangle within STRIKE_WINDOW: Lira's light fills the blade and Kaya
+##             drives it into the heart (_final_strike: slow motion, light cracking through his armour,
+##             he crumbles into ash).
 ## Hearts: in the fight Kaya has KAYA_HP and Lira LIRA_HP (player.gd hurt(): a hit throws them back and
 ## they blink a moment). The breath fire burns a heart a second (player.gd burn(): no throw back), the
 ## swung sword ULT_DAMAGE in its circle, the blade coming down on someone BLADE_DAMAGE. At 0 hearts the player dies and only the current phase starts over (main.gd calls
@@ -40,10 +45,11 @@ const KAYA_HP := 6
 const LIRA_HP := 4
 const BLADE_DAMAGE := 3
 const BLADE_REACH := 1.6      ## metres beside the blade's line that the falling blade hits
-const TUG_EVERY := 1.4        ## seconds between the King's tugs at a held sword
+const TUG_EVERY := 1.8        ## seconds between the King's tugs at a held sword
+const GRIP_WARN := 0.55       ## seconds the blade warns before a tug (Lira: hold Square)
 const HIT_HEIGHT := 1.8       ## a player higher than this above the floor (gliding, thrown) is safe
 const SHIELD_PAUSE := 4.5     ## seconds between breaths in the shield phase
-const FURY_PAUSE := 2.0       ## seconds between two attacks in the fury phase
+const FURY_PAUSE := 1.5       ## seconds between two attacks in the fury phase
 const STAB_DIST := 10.0       ## metres in front of him that the sword strikes the floor
 const STAB_TURN := 0.8        ## radians he turns at most to aim at a player (he stays facing the room)
 const HEART_FORWARD := 0.9    ## his heart: this far in front of his centre
@@ -53,7 +59,12 @@ const HEART_REACH := 3.0      ## a player this close to the heart hits the heart
 const FREE_TIME := 2.5        ## seconds before he pulls out a sword nobody holds
 const HELD_TIME := 8.0        ## the longest Kaya can hold it down
 const HELD_TIME_WEAK_POINT := 11.0   ## scroll 5 tells where he is weak: Kaya holds it longer
-const FURY_HP := 10
+const FURY_HP := 24           ## about four rounds of the sword
+const SLAP_EVERY := 3.4       ## seconds between his other hand's slaps at Kaya holding the sword
+const SLAP_WARN := 1.1        ## seconds its circle glows first
+const SLAP_RADIUS := 2.4
+const SLAP_DAMAGE := 2
+const LIGHT_REACH := 5.0      ## the final strike: Lira this close to Kaya gives the blade her light
 const BREATH_WARN := 1.1      ## seconds he rears back with the fire glowing in his mouth
 const BREATH_FLIGHT := 1.1    ## seconds the three gobs fly (their rings warn where they land)
 const BREATH_SPREAD := 4.0    ## metres: with one player left, the other two gobs land this far to the sides
@@ -92,6 +103,8 @@ var _pose: BreathPose         ## rears his head back and opens his jaw for the b
 var _mouth: Node3D            ## the fire glowing in his mouth (on the jaw bone)
 var _blade_glow: Node3D       ## his raised sword burning red before the swing (on the sword bone)
 var _circle: MeshInstance3D   ## the red rune circle where the swung sword will come down
+var final_sword: Node3D       ## demon_sword.gd lying on the floor in the TOGETHER phase (then in Kaya's hands)
+var slap_spot := Vector3.INF  ## where his hand will slap (tests step out of it)
 
 
 func _ready() -> void:
@@ -225,12 +238,19 @@ func gesture(player: Node3D) -> void:
 
 ## Whether this player can strike now: Lira on Kaya's shoulder, Kaya close to the kneeling heart.
 func strike_ready(player: Node3D) -> bool:
-	if phase != Phase.TOGETHER or player.dead:
+	if phase != Phase.TOGETHER or player.dead or not is_instance_valid(final_sword):
 		return false
-	var kaya: Node3D = player if player.can_push_heavy else player.carrier
-	if kaya == null or kaya.get("rider") == null:
+	var kaya: Node3D = null
+	var lira: Node3D = null
+	for p in _players():
+		if p.can_push_heavy:
+			kaya = p
+		else:
+			lira = p
+	if kaya == null or lira == null or final_sword.carried_by != kaya:
 		return false
-	return _flat(kaya.global_position, heart_point()) <= FINAL_REACH
+	var beside: bool = lira.carrier == kaya or kaya.global_position.distance_to(lira.global_position) <= LIGHT_REACH
+	return beside and _flat(kaya.global_position, heart_point()) <= FINAL_REACH
 
 
 func _begin(next: Phase) -> void:
@@ -243,6 +263,12 @@ func _begin(next: Phase) -> void:
 	breath_spots.clear()
 	_glows_off()
 	_clear_sword()
+	if is_instance_valid(final_sword):
+		final_sword.queue_free()
+	final_sword = null
+	slap_spot = Vector3.INF
+	for pool in fire_pools():
+		pool.queue_free()   # a phase starting again: no fire left burning where the players stand up
 	_heart.visible = false
 	$Body.scale = Vector3.ONE
 	if _anim:
@@ -430,6 +456,8 @@ func _sword_stuck(spot: Vector3, gen: int) -> void:
 	var time := 0.0
 	var loose := 0.0
 	var tug := 0.0
+	var slap := 0.0
+	var warned := false
 	var step := 0.05
 	while gen == _gen and phase == Phase.FURY:
 		await _wait(step)
@@ -442,9 +470,17 @@ func _sword_stuck(spot: Vector3, gen: int) -> void:
 		_sword.show_timer(clampf(left / (limit if _sword.held else FREE_TIME), 0.0, 1.0), _sword.held)
 		if _sword.held:
 			tug += step
+			slap += step
+			if tug >= TUG_EVERY - GRIP_WARN and not warned:
+				warned = true
+				_sword.warn()
 			if tug >= TUG_EVERY:
 				tug = 0.0
+				warned = false
 				_tug()
+			if slap >= SLAP_EVERY:
+				slap = 0.0
+				_slap(gen)
 		if loose > FREE_TIME or time > limit:
 			break
 	if gen == _gen and phase == Phase.FURY:
@@ -475,6 +511,8 @@ func _rip_out() -> void:
 		return
 	var base: Vector3 = _sword.base
 	var top: Vector3 = _sword.top
+	if _sword.climber:
+		_sword.let_go(_sword.climber)   # then flung off with the rest below
 	AttackFx.impact(get_parent(), base + Vector3.UP * 0.4, Vector3.UP, Color(0.75, 0.68, 0.58), 5.0, true)
 	for p in _players():
 		if p.dead:
@@ -488,6 +526,47 @@ func _rip_out() -> void:
 		elif p.global_position.y - _home.y > 0.6 and _near_blade(p.global_position, base, top):
 			p.velocity = _fwd * 4.0 + Vector3.UP * 8.0   # flung off the blade
 			p.launched = true
+
+
+## His other hand slaps at Kaya holding the sword: a red circle at Kaya for SLAP_WARN seconds, then the
+## blow. Kaya can let go and step out (the sword's grace time runs) or keep holding and take the hit.
+func _slap(gen: int) -> void:
+	var kaya: Node3D = null
+	for p in _players():
+		if p.get("bracing") == _sword and not p.dead:
+			kaya = p
+	if kaya == null:
+		return
+	var spot := Vector3(kaya.global_position.x, _home.y, kaya.global_position.z)
+	slap_spot = spot
+	var warn := _make_circle()
+	add_child(warn)
+	warn.global_position = spot + Vector3.UP * 0.07
+	warn.scale = Vector3.ONE * (SLAP_RADIUS / ULT_RADIUS) * 0.3
+	warn.visible = true
+	var mat: ShaderMaterial = warn.material_override
+	var fill: ShaderMaterial = warn.get_node("Fill").material_override
+	var t := create_tween().set_parallel()
+	t.tween_property(warn, "scale", Vector3.ONE * (SLAP_RADIUS / ULT_RADIUS), SLAP_WARN * 0.3)
+	t.tween_method(func(v: float) -> void:
+		mat.set_shader_parameter("alpha", 0.55 + 0.45 * sin(v * v * 30.0))
+		fill.set_shader_parameter("fill", v), 0.0, 1.0, SLAP_WARN)
+	Sound.play("mavren_shadow_warning", -6.0)
+	await _wait(SLAP_WARN)
+	warn.queue_free()
+	slap_spot = Vector3.INF
+	if gen != _gen or phase != Phase.FURY:
+		return
+	Sound.play("mavren_slam", -4.0)
+	_ring(spot, SLAP_RADIUS)
+	AttackFx.impact(get_parent(), spot + Vector3.UP * 0.4, Vector3.UP, Color(0.6, 0.2, 0.9), 4.5, true)
+	get_tree().call_group("camera_rigs", "quake", spot, 1.2)
+	for p in _players():
+		if p.dead or p.global_position.y - _home.y > HIT_HEIGHT or _flat(p.global_position, spot) > SLAP_RADIUS:
+			continue
+		if p.has_method("absorb_hit") and p.absorb_hit():
+			continue
+		p.hurt(SLAP_DAMAGE, spot)
 
 
 func _near_blade(at: Vector3, base: Vector3, top: Vector3) -> bool:
@@ -521,24 +600,136 @@ func _stagger_and_kneel(gen: int) -> void:
 		_anim.speed_scale = 0.1
 	_heart.global_position = heart_point()
 	_heart.visible = true
+	final_sword = preload("res://scenes/parts/demon_sword.gd").new()   # his sword falls from his hand
+	get_parent().add_child(final_sword)
+	final_sword.lie(_home + _fwd * 9.0 + Vector3(2.5, 0, 0), Vector3(1, 0, 0))
+	Sound.play("ground_slam", -6.0)
 	_hint("boss_together")
 
 
+## The final strike, a short scene: Lira's light flies into the blade, Kaya raises it and drives it into
+## the heart; slow motion and a white flash (polish.gd final_blow), light cracks through his armour
+## (fx/armour_cracks), he roars, sinks and crumbles into ash. Then the ending (main.gd, `defeated`).
 func _final_strike() -> void:
 	phase = Phase.DONE
 	_gen += 1
+	var kaya: Node3D = final_sword.carried_by
+	var lira: Node3D = null
 	for p in _players():
 		p.set_health(0)   # the fight is over: the hearts go away
+		p.set_physics_process(false)
+		p.set_process_unhandled_input(false)
+		if not p.can_push_heavy:
+			lira = p
+	var heart := heart_point()
+	var to_heart := heart - kaya.global_position
+	kaya.rotation.y = atan2(-to_heart.x, -to_heart.z)
+	# Lira's light into the blade
+	Sound.play("spirit_out", -2.0)
+	if lira:
+		lira.play_attack("cast")
+		var mote := _light_mote(lira.global_position + Vector3.UP * 0.5)
+		var fly := create_tween()
+		fly.tween_property(mote, "global_position", final_sword.global_position, 0.45).set_trans(Tween.TRANS_SINE)
+		fly.tween_callback(mote.queue_free)
+	await _wait(0.45)
+	final_sword.ignite()
+	Sound.play("crystal_break", -4.0)
+	# he raises it...
+	kaya.play_attack("heavy")
+	var held := final_sword.global_transform
+	final_sword.reparent(get_parent())
+	final_sword.global_transform = held
+	var raise := create_tween()
+	raise.tween_property(final_sword, "global_position", held.origin + Vector3.UP * 1.6, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await raise.finished
+	# ...and drives it into the heart, the point first
+	var dir := (heart - final_sword.global_position).normalized()
+	var length: float = final_sword._length * final_sword.CARRY_SCALE
+	var stab := Transform3D(Basis.looking_at(-dir, Vector3.UP).scaled(Vector3.ONE * final_sword.CARRY_SCALE),
+			heart - dir * (length * 0.5 - 1.0))
+	var thrust := create_tween()
+	thrust.tween_property(final_sword, "global_transform", stab, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await thrust.finished
 	Sound.play("final_blow")
+	Sound.play("mavren_stunned", -2.0)
 	_flash(Color(1, 1, 1))
-	_heart.visible = false
+	_heart.hit()
+	_glow.set_shader_parameter("crack_color", Color(1.0, 0.95, 0.75))
 	get_tree().call_group("polish", "final_blow")   # scripts/polish.gd: slow motion, flash, cameras close in
+	get_tree().call_group("camera_rigs", "quake", heart, 2.5)
+	AttackFx.impact(get_parent(), heart, dir, Color(1.0, 0.9, 0.6), 8.0, true)
+	await _wait(1.3)   # the cracks of light spread (_process: DONE -> cracks 1)
+	_heart.visible = false
+	Sound.play("chandelier_fall", -6.0)
+	_ash(heart)
+	var sink := create_tween().set_parallel(true)
+	sink.tween_property($Body, "position:y", $Body.position.y - 3.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	sink.tween_property($Body, "scale", Vector3(1.1, 0.6, 1.1), 1.6)
+	final_sword.queue_free()
 	await _fade(1.0, 1.5)
 	collision_layer = 0
+	for p in _players():
+		p.set_physics_process(true)
+		p.set_process_unhandled_input(true)
 	defeated.emit()
 
 
-## Fades the body and its horns together (0 = solid, 1 = gone).
+## A little ball of Lira's light (the final strike).
+func _light_mote(at: Vector3) -> Node3D:
+	var m := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.25
+	ball.height = 0.5
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.7, 0.95, 1.0)
+	mat.emission_enabled = true
+	mat.emission = Color(0.7, 0.95, 1.0)
+	mat.emission_energy_multiplier = 4.0
+	ball.material = mat
+	m.mesh = ball
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.7, 0.95, 1.0)
+	light.light_energy = 3.0
+	light.omni_range = 4.0
+	m.add_child(light)
+	get_parent().add_child(m)
+	m.global_position = at
+	return m
+
+
+## He crumbles: dark ash and embers rise from his body.
+func _ash(at: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 220
+	p.lifetime = 3.0
+	p.explosiveness = 0.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(2.5, 3.5, 2.0)
+	p.direction = Vector3.UP
+	p.spread = 35.0
+	p.gravity = Vector3(0, 1.2, 0)
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 2.5
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.6
+	var flake := BoxMesh.new()
+	flake.size = Vector3(0.12, 0.12, 0.03)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.1, 0.1)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.5, 0.2)
+	mat.emission_energy_multiplier = 0.6
+	flake.material = mat
+	p.mesh = flake
+	get_parent().add_child(p)
+	p.global_position = at - Vector3.UP * 1.5
+	p.emitting = true
+	get_tree().create_timer(4.0).timeout.connect(p.queue_free)
+
+
 func _fade(to: float, time: float) -> void:
 	var t := create_tween().set_parallel(true)
 	for m in _meshes():
@@ -674,7 +865,7 @@ func _secret_bonus() -> int:
 
 
 func _process(delta: float) -> void:
-	var want := 1.0 if secret_active() else 0.0
+	var want := 1.0 if secret_active() or phase == Phase.DONE else 0.0   # the final strike: light cracks through him
 	if not is_equal_approx(_cracks, want):
 		_cracks = move_toward(_cracks, want, delta * 1.5)
 		_glow.set_shader_parameter("cracks", _cracks)
@@ -684,6 +875,12 @@ func _process(delta: float) -> void:
 func _knows_page(number: int) -> bool:
 	var game := get_tree().get_first_node_in_group("hud")
 	return game != null and number in game.pages
+
+
+## The breath's burning pools on the floor right now (fx/demon_breath.gd).
+func fire_pools() -> Array:
+	var breath_script := preload("res://scenes/parts/fx/demon_breath.gd")
+	return get_parent().get_children().filter(func(n: Node) -> bool: return n.get_script() == breath_script)
 
 
 func _players() -> Array:

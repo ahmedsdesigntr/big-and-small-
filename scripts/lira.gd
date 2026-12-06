@@ -49,6 +49,15 @@ func _ready() -> void:
 
 
 func _on_button(button: String) -> void:
+	if carrier and carrier.has_method("climb_step"):   # on the Demon's sword (demon_sword.gd)
+		match button:
+			"jump":
+				carrier.climb_step(self)
+			"action", "back":
+				carrier.let_go(self)
+			"attack", "lock", "equip", "die":
+				super(button)
+		return
 	if button == "action":
 		if frozen:
 			jump_to_spirit()
@@ -130,7 +139,7 @@ func use_ability() -> void:
 
 ## Basic attack: a little spark. Hurts a dazed Demon; shot at Kaya it gives him a light shield.
 func basic_attack() -> void:
-	if carrier:
+	if carrier and not carrier.has_method("climb_step"):   # not from Kaya's hands; from the sword, yes
 		return
 	_attack_wait = SPARK_COOLDOWN
 	Sound.play("spirit_out", -12.0)
