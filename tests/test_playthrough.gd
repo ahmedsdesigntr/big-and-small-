@@ -184,11 +184,6 @@ func _boss() -> void:
 		lira.global_position = demon._home + Vector3(4, 0.2, 21)
 	_check("7: sword held, heart hit: he kneels", demon.phase == demon.Phase.TOGETHER)
 	await _frames(40)
-	var blade = demon.final_sword
-	kaya.global_position = blade.base + Vector3(0, 0.2, 2.0)
-	await _frames(3)
-	kaya._on_button("action")   # he picks up the King's sword
-	await _frames(5)
 	var heart: Vector3 = demon.heart_point()
 	kaya.global_position = Vector3(heart.x, 0.2, heart.z + 5.0)
 	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
@@ -199,9 +194,9 @@ func _boss() -> void:
 	lira._on_button("gesture")
 	kaya._on_button("gesture")
 	await _frames(2)
-	_check("7: both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
+	_check("7: both press Triangle: the light comet", demon.phase == demon.Phase.DONE)
 	print("== ENDING")
-	for i in 400:
+	for i in 700:   # the light comet takes about 6 s
 		await physics_frame
 		if main._ending:
 			break
