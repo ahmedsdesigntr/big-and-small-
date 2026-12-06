@@ -120,14 +120,7 @@ func _initialize() -> void:
 	_check("Kaya holds the sword, Lira climbs and hits the heart: he falls to his knees", demon.phase == demon.Phase.TOGETHER)
 
 	await _frames(40)
-	_check("his heart broken: he kneels, his sword on the floor", demon._heart.visible and is_instance_valid(demon.final_sword))
-	var blade = demon.final_sword
-	kaya.global_position = blade.base + Vector3(0, 0.2, 2.0)
-	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
-	await _frames(5)
-	kaya._on_button("action")
-	await _frames(5)
-	_check("Kaya picks up the King's sword", blade.carried_by == kaya and not kaya.frozen)
+	_check("his heart broken: he kneels, his heart open", demon._heart.visible)
 	var heart: Vector3 = demon.heart_point()
 	kaya.global_position = Vector3(heart.x, 0.2, heart.z + 12.0)
 	lira.global_position = kaya.global_position + Vector3(1.5, 0, 0)
@@ -145,7 +138,22 @@ func _initialize() -> void:
 	lira._on_button("gesture")
 	kaya._on_button("gesture")
 	await _frames(2)
-	_check("both press Triangle: the final strike", demon.phase == demon.Phase.DONE)
+	_check("both press Triangle: the light comet", demon.phase == demon.Phase.DONE)
+	for i in 40:
+		await physics_frame
+	_check("Lira hops into Kaya's raised hand", lira.global_position.y > kaya.global_position.y + 3.5 and lira.carrier == null)
+	var thrown := false
+	var shattered := false
+	for i in 700:
+		await physics_frame
+		thrown = thrown or not lira.visible
+		shattered = shattered or (not demon._heart.visible and thrown)
+		if main._ending:
+			break
+	_check("he throws her into the heart (she vanishes into the light)", thrown)
+	_check("he shatters, the heart is gone", shattered and demon.collision_layer == 0)
+	_check("his crown falls", demon.get_parent().has_node("Crown"))
+	_check("Lira comes back out of the light onto Kaya's shoulder", lira.visible and lira.carrier == kaya)
 	for i in 700:
 		await physics_frame
 		if main._ending:
