@@ -41,6 +41,13 @@ const NOTE_CHARS := 110        ## the note shows this much of the page's text
 const PAGE_CARD_TIME := 10.0  ## a found page stays this long at the bottom, then its text stays small at the top left
 const NEXT_ROOM_DELAY := 3.0
 const PAGE_REACTION := preload("res://scenes/story/page_reaction.gd")
+const SCROLL_CINEMATIC := preload("res://scenes/story/scroll_cinematic.gd")
+const VIDEO_CLIP := preload("res://scenes/story/video_clip.gd")
+## Finished video clips (scenes/story/video_clip.gd): scroll 6's and the boss room's entrance.
+## A clip that is missing falls back to the drawn scene (scroll_cinematic.gd). (The ending is ENDING_SCENE:
+## the HD film with its subtitles and the credits roll, played in the engine; ending.ogv is a recording of it.)
+const SCROLL_VIDEOS := {6: "res://scenes/story/scroll6.ogv"}
+const BOSS_ENTRANCE_VIDEO := "res://scenes/story/boss_entrance.ogv"
 const PAGE_BANTER := preload("res://scenes/story/page_banter.gd")
 const STORY_DOORS := preload("res://scenes/story/story_doors.gd")
 
@@ -60,6 +67,7 @@ var _note_text := ""
 var _note_left := 0.0
 var _paper := false   ## the card is a page (tall paper): the weapon slots hide behind it meanwhile
 var _ending := false
+var _boss_intro_seen := false   ## the boss entrance clip plays once a run, not on every retry
 var _huds: CanvasLayer
 var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar)
 var _skip_line := false
@@ -109,6 +117,7 @@ func start_game(index: int) -> void:
 	_note_text = ""
 	_update_note()
 	polish.new_run()
+	_boss_intro_seen = false
 	load_room(index)
 	Sound.play("game_start")
 	show_controllers()
@@ -130,6 +139,7 @@ func continue_game() -> void:
 	_note_text = ""
 	_update_note()
 	polish.new_run()
+	_boss_intro_seen = false
 	load_room(at)
 	Sound.play("game_start")
 	show_controllers()
@@ -173,6 +183,8 @@ func load_room(index: int) -> void:
 		room.queue_free()
 		remove_child(room)
 	room_index = clampi(index, 0, ROOMS.size() - 1)
+	if cinematic and cinematic.get_script() == VIDEO_CLIP:
+		cinematic.end()   # another room while a clip plays (presenter key, menus): the clip stops
 	get_tree().paused = false
 	menu.close()
 	Sound.loops_off()
@@ -194,6 +206,27 @@ func load_room(index: int) -> void:
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 	polish.room_loaded()   # fade in, graphics quality, save the game
+	if demon and not _boss_intro_seen and ResourceLoader.exists(BOSS_ENTRANCE_VIDEO):
+		_boss_intro_seen = true
+		_play_boss_entrance()
+
+
+## The first time the ballroom opens in a run: its entrance clip, the game paused under it.
+func _play_boss_entrance() -> void:
+	Sound.loops_off()
+	Sound.music("")
+	get_tree().paused = true
+	var clip: Node = VIDEO_CLIP.new()
+	clip.path = BOSS_ENTRANCE_VIDEO
+	cinematic = clip
+	add_child(clip)
+	await clip.finished
+	cinematic = null
+	if not room or room_index != ROOMS.size() - 1:
+		return
+	get_tree().paused = false
+	Sound.music(ROOM_MUSIC[room_index])
+	room_ambience()
 
 
 ## The room's quiet background loop (ROOM_AMBIENCE).
@@ -302,24 +335,32 @@ func piece_for(number: int) -> int:
 
 
 ## A page or secret scroll was taken. Pages 1-4 (the story) play their cinematic the first time;
-## scrolls 5-6 (the legendary weapons) and pages found again show the paper card.
+## scroll 6 plays its short cinematic (scroll_cinematic.gd) the first time, then shows the paper card like
+## scroll 5 and pages found again.
 func page_found(number: int, text: String) -> void:
 	Sound.play("clue_pickup")
 	if (number <= 4 or number == 5) and number not in pages:   # scroll 5 has its own short scene too
 		pages.append(number)
 		_play_page_story(number, text)
 		return
-	if number not in pages:
+	var first := number not in pages
+	if first:
 		pages.append(number)
-		parchment.add_piece(piece_for(number))
-	Sound.play("clue_card_open", -4.0)
 	var title: String = Settings.t("page") % number if number <= 4 else Settings.t("scroll")
 	var card: String = title + "\n" + text
 	if number == 5 or number == 6:
 		var who := "Kaya" if number == 5 else "Lira"
 		room.get_node(who).learn("punch" if number == 5 else "bolt")
 		card += "\n\n" + Settings.t("learned_punch" if number == 5 else "learned_bolt")
+	if first and number in SCROLL_CINEMATIC.TEXTS:
+		await _play_scroll_story(number)   # the scroll's own short cinematic, then its card
+		if not room:
+			return
+	elif number == 5 or number == 6:
 		Sound.play("game_start", -6.0)
+	if first:
+		parchment.add_piece(piece_for(number))
+	Sound.play("clue_card_open", -4.0)
 	_set_note(card)
 	show_card(card + "
 " + String(Settings.t("close_hint")), PAGE_CARD_TIME, true)
@@ -367,6 +408,41 @@ func _play_page_story(number: int, text: String) -> void:
 		note += "\n\n" + Settings.t("learned_punch")
 		show_card(Settings.t("learned_punch"), 6.0)
 	_set_note(note)
+
+
+## A secret scroll's first pickup: its short cinematic (scenes/story/scroll_cinematic.gd): the paper with
+## its ink drawing, then the weapon forming in the room. The split screens, slots and parchment hide meanwhile.
+func _play_scroll_story(number: int) -> void:
+	Sound.loops_off()
+	Sound.music("")
+	_card.visible = false
+	_card_left = 0.0
+	for layer in [_screens, _huds]:
+		if layer:
+			layer.visible = false
+	parchment.visible = false
+	_update_note()
+	var c: Node
+	if SCROLL_VIDEOS.has(number) and ResourceLoader.exists(SCROLL_VIDEOS[number]):
+		get_tree().paused = true   # the scroll's finished clip instead of the drawn scene
+		c = VIDEO_CLIP.new()
+		c.path = SCROLL_VIDEOS[number]
+	else:
+		c = SCROLL_CINEMATIC.new()
+		c.number = number
+		c.room = room
+		c.paper_texture = load("res://ui/parchment/piece_%d.png" % piece_for(number))
+	cinematic = c
+	add_child(c)
+	await c.finished
+	cinematic = null
+	if not room:
+		return
+	get_tree().paused = false
+	parchment.visible = true
+	apply_players()   # devices, cameras, split screens and slots back as they were
+	Sound.music(ROOM_MUSIC[room_index])
+	room_ambience()
 
 
 ## After page 4: two doors rise in the greenhouse garden (scenes/story/story_doors.gd). The red one leads

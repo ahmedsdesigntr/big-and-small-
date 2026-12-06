@@ -17,6 +17,7 @@ func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(5)
+	main._boss_intro_seen = true   # no entrance clip here
 	main.load_room(6)
 	await _frames(20)
 	demon = main.room.get_node("Demon")
