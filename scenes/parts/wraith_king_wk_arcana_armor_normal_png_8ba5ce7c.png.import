@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcunvxwiswj7b"
-path="res://.godot/imported/wraith_king_wk_arcana_armor_normal_png_8ba5ce7c.png-1413ded7ca9560b7ba10bd0717db0a05.ctex"
+path.s3tc="res://.godot/imported/wraith_king_wk_arcana_armor_normal_png_8ba5ce7c.png-1413ded7ca9560b7ba10bd0717db0a05.s3tc.ctex"
+path.etc2="res://.godot/imported/wraith_king_wk_arcana_armor_normal_png_8ba5ce7c.png-1413ded7ca9560b7ba10bd0717db0a05.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "615f28d2da6f7d69708375507a923c39"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://scenes/parts/wraith_king_wk_arcana_armor_normal_png_8ba5ce7c.png"
-dest_files=["res://.godot/imported/wraith_king_wk_arcana_armor_normal_png_8ba5ce7c.png-1413ded7ca9560b7ba10bd0717db0a05.ctex"]
+dest_files=["res://.godot/imported/wraith_king_wk_arcana_armor_normal_png_8ba5ce7c.png-1413ded7ca9560b7ba10bd0717db0a05.s3tc.ctex", "res://.godot/imported/wraith_king_wk_arcana_armor_normal_png_8ba5ce7c.png-1413ded7ca9560b7ba10bd0717db0a05.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

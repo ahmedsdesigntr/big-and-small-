@@ -54,7 +54,8 @@ func _rows() -> Array:
 				rows = [["gesture", "p_final"]]
 			else:
 				rows = [["", "p_carry_heart" if kaya else "p_near_kaya"]]
-	rows.append(["lock", "p_lock_off" if player.lock_on else "p_lock_on"])
+	if not Settings.touch:   # (the phone's own button says it)
+		rows.append(["lock", "p_lock_off" if player.lock_on else "p_lock_on"])
 	return rows
 
 
@@ -150,6 +151,10 @@ func _on_pad() -> bool:
 
 ## The keyboard key for this button (when this player has no controller).
 func _key_name(button: String) -> String:
+	if Settings.touch:
+		var kaya: bool = player.can_push_heavy
+		return Settings.t({"jump": "t_jump", "use": "t_use", "action": "t_throw" if kaya else "t_spirit", "back": "t_pound",
+				"attack": "t_punch" if kaya else "t_light", "gesture": "t_together"}[button])
 	if _on_pad() or player.device >= player.KEYS.size():
 		return String(GLYPH.get(button, ""))
 	var keys: Dictionary = player.KEYS[player.device]

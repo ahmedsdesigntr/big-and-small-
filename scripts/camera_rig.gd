@@ -147,6 +147,13 @@ func _free(at_pitch: float, length: float) -> float:
 	return length * hit[0]
 
 
+## Phone: a finger dragged across the screen turns the camera by these angles (scripts/touch.gd).
+func turn(by: Vector2) -> void:
+	yaw -= by.x
+	pitch = clampf(pitch - by.y, PITCH_MIN, PITCH_MAX)
+	_idle = 0.0
+
+
 func _locked() -> bool:
 	return target.get("lock_on") == true and target.lock_target_node() != null
 

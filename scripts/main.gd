@@ -68,6 +68,7 @@ var _note_left := 0.0
 var _paper := false   ## the card is a page (tall paper): the weapon slots hide behind it meanwhile
 var _ending := false
 var _huds: CanvasLayer
+var touch: CanvasLayer            ## phone controls (scripts/touch.gd), null on a computer
 var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar)
 var _skip_line := false
 var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
@@ -82,6 +83,10 @@ func _ready() -> void:
 	polish = preload("res://scripts/polish.gd").new()
 	polish.main = self
 	add_child(polish)
+	if Settings.touch:
+		touch = preload("res://scripts/touch.gd").new()
+		touch.main = self
+		add_child(touch)
 	_make_parchment()
 	_make_card()                  # after the parchment: the text card is drawn over the flying piece
 	var layer := CanvasLayer.new()
@@ -166,6 +171,9 @@ func to_main_menu() -> void:
 
 ## Which controller drives whom; shown at start and whenever a controller is plugged in or out.
 func show_controllers() -> void:
+	if touch:
+		show_card(Settings.t("touch_help"), 9.0)
+		return
 	var pads := Input.get_connected_joypads()
 	var lines: Array[String] = []
 	for who in ["Kaya", "Lira"]:
@@ -199,7 +207,9 @@ func load_room(index: int) -> void:
 		demon.defeated.connect(play_ending)
 		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
-	room.add_child(preload("res://scenes/parts/guide.gd").new())   # prompts over parts, targets, door lights
+	var guide := preload("res://scenes/parts/guide.gd").new()   # prompts over parts, targets, door lights
+	guide.name = "Guide"
+	room.add_child(guide)
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 	polish.room_loaded()   # fade in, the room's title card, graphics quality, save the game
@@ -218,6 +228,7 @@ func apply_players() -> void:
 		return
 	for who in ["Kaya", "Lira"]:
 		room.get_node(who).device = Settings.device_for(who)
+		room.get_node(who).waiting = not _on_screen(who)
 	if 5 in pages:
 		room.get_node("Kaya").learn("punch")   # page 5: the giants' magic
 	if 6 in pages:
@@ -592,7 +603,35 @@ func _apply_camera() -> void:
 	_screens.add_child(split)
 	var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]   # player 1 on the left
 	for player_name in order:
-		split.add_child(_make_screen(room.get_node(player_name)))
+		var screen := _make_screen(room.get_node(player_name))
+		screen.set_meta("who", player_name)
+		split.add_child(screen)
+		_show_screen(screen)
+
+
+## Phone: only the character being played has a screen and a HUD.
+func _on_screen(player_name: String) -> bool:
+	return touch == null or Settings.device_for(player_name) == touch.device
+
+
+## The other character's view is not drawn, and gives its memory back (hidden, it would keep its full size).
+func _show_screen(screen: SubViewportContainer) -> void:
+	var on := _on_screen(screen.get_meta("who"))
+	screen.visible = on
+	screen.stretch = on
+	if not on:
+		(screen.get_child(0) as SubViewport).size = Vector2i(2, 2)
+
+
+## touch.gd swapped characters.
+func show_focus() -> void:
+	if not room:
+		return
+	for screen in _screens.get_child(0).get_children():
+		var who: String = screen.get_meta("who")
+		_show_screen(screen)
+		room.get_node(who).waiting = not _on_screen(who)
+	_make_equip_huds()
 
 
 func _clear_screens() -> void:
@@ -613,6 +652,15 @@ func _make_equip_huds() -> void:
 	add_child(_huds)
 	var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]   # player 1 first (left)
 	for i in order.size():
+		if not _on_screen(order[i]):
+			continue
+		if touch:   # the thumbs need the corners: no weapon slot, and the hearts and prompts go under the parchment
+			for script in [preload("res://ui/health_hearts.gd"), preload("res://ui/boss_prompts.gd")]:
+				var part: Control = script.new()
+				part.player = room.get_node(order[i])
+				part.scale = Vector2.ONE * 1.45
+				_huds.add_child(part)   # (_keep_clear puts them in place)
+			continue
 		var hud := EQUIP_HUD.new()
 		hud.player = room.get_node(order[i])
 		_huds.add_child(hud)
@@ -741,12 +789,14 @@ func _style_card(paper: bool) -> void:
 		_card.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05))
 		_card.add_theme_constant_override("outline_size", 0)
 		_card.custom_minimum_size.x = 880   # narrow and low: clear of the weapon slots and the middle of the views
+		if touch:
+			_card.add_theme_font_size_override("font_size", 30)
 	else:
 		_card.remove_theme_stylebox_override("normal")
 		_card.add_theme_font_size_override("font_size", 30)
 		_card.remove_theme_color_override("font_color")
 		_card.add_theme_constant_override("outline_size", 10)
-		_card.custom_minimum_size.x = 1400
+		_card.custom_minimum_size.x = 780 if touch else 1400   # a phone: between the thumbs
 
 
 ## Nothing covers anything: the weapon slots step aside while a page card is read, and the boss heart
@@ -757,6 +807,9 @@ func _keep_clear() -> void:
 		for c in _huds.get_children():
 			if c.get_script() == EQUIP_HUD:
 				c.visible = not reading
+		if touch:
+			for i in _huds.get_child_count():   # the hearts, then the prompts
+				_huds.get_child(i).position = parchment.note_rect().position + Vector2(0, 68 * i)
 	_card.modulate.a = 0.0 if parchment._dim.color.a > 0.05 else 1.0   # the big parchment's own text is below it
 	if _boss_bar.visible:
 		_boss_bar.modulate.a = move_toward(_boss_bar.modulate.a, 0.12 if parchment._busy else 1.0, 0.08)
@@ -779,7 +832,7 @@ func _set_note(full: String) -> void:
 func _update_note() -> void:
 	if not _note:
 		return
-	_note.visible = _note_text != "" and parchment != null and parchment.visible
+	_note.visible = _note_text != "" and parchment != null and parchment.visible and not touch   # too small on a phone
 	if not _note.visible:
 		return
 	var r: Rect2 = parchment.note_rect()

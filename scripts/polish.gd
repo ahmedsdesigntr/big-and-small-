@@ -39,6 +39,15 @@ const PERF_STEPS := [
 	{"scale": 0.77, "msaa": Viewport.MSAA_DISABLED, "atlas": 4096, "sun": 4096, "lamps": 0, "half": true, "ssil": false, "ssao": true, "fog": true, "lod": 2.0},
 	{"scale": 0.6, "msaa": Viewport.MSAA_DISABLED, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 4.0},
 ]
+## A phone's steps: its renderer has no AO, light bounce or fog, 2x MSAA is nearly free on its GPU and the
+## 3D resolution is what costs. The text and the buttons stay sharp at every step.
+const PHONE_STEPS := [
+	{"scale": 0.85, "msaa": Viewport.MSAA_2X, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 4.0},
+	{"scale": 0.7, "msaa": Viewport.MSAA_2X, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 6.0},
+	{"scale": 0.55, "msaa": Viewport.MSAA_DISABLED, "atlas": 1024, "sun": 1024, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 8.0},
+]
+const PHONE_FPS := 60            ## no faster (heat, battery)...
+const PHONE_SLOW_FPS := 40       ## ...and below this it steps down
 ## The floor of each room, for the footsteps (Sound.surface): "" = wood (the steps as they are).
 const SURFACES := ["", "", "stone", "grass", "stone", "", "marble"]
 const KAYA_COLOR := Color("#ffd27a")
@@ -116,7 +125,8 @@ var _quip_last := {}              ## event -> time it was last said
 var _stop_left := 0.0
 var _fps: Label                   ## F3
 static var _lod_meshes := {}      ## mesh -> the same mesh with distance detail levels (made once)
-var perf_level := 0               ## index in PERF_STEPS
+var steps: Array = PHONE_STEPS if Settings.touch else PERF_STEPS
+var perf_level := 0               ## index in steps
 var _slow_for := 0.0              ## seconds of play below SLOW_FPS
 var _settle := SETTLE             ## seconds before fps counts again
 var _white: ColorRect             ## the final blow's flash
@@ -247,7 +257,7 @@ func hit_stop(seconds: float) -> void:
 ## Red edges on the hurt player's half of the screen (the whole screen when it is shared).
 func hurt_flash(player: Node) -> void:
 	var f := _flash[2]
-	if Settings.split_screen:
+	if Settings.halves():
 		var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]
 		f = _flash[order.find(String(player.name))] if String(player.name) in order else _flash[2]
 	f.modulate.a = 0.85
@@ -337,10 +347,10 @@ func toggle_fullscreen() -> void:
 ##   - every room: light bounce (SSIL) and contact shadows (SSAO) on
 ##   - the room's strongest lamps and candles cast soft shadows (up to SHADOW_LIGHTS of them)
 func apply_quality() -> void:
-	var q: Dictionary = PERF_STEPS[perf_level]
+	var q: Dictionary = steps[perf_level]
 	var root := get_tree().root
 	root.scaling_3d_scale = q.scale
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 else Viewport.SCALING_3D_MODE_FSR
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 or Settings.touch else Viewport.SCALING_3D_MODE_FSR
 	root.msaa_3d = q.msaa
 	root.positional_shadow_atlas_size = q.atlas
 	root.mesh_lod_threshold = q.lod
@@ -353,7 +363,7 @@ func apply_quality() -> void:
 		v.scaling_3d_scale = q.scale
 		v.scaling_3d_mode = root.scaling_3d_mode
 		v.msaa_3d = q.msaa
-		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if Settings.touch else Viewport.SCREEN_SPACE_AA_SMAA
 		v.use_debanding = true
 		v.mesh_lod_threshold = q.lod
 		v.positional_shadow_atlas_size = q.atlas
@@ -365,7 +375,13 @@ func apply_quality() -> void:
 			env.ssao_enabled = q.ssao
 			env.ssil_enabled = q.ssil
 			env.volumetric_fog_enabled = env.get_meta("made_fog") and q.fog
+			if Settings.touch and not env.has_meta("phone_light"):
+				env.set_meta("phone_light", true)   # no bounced light in a phone's renderer, and a small screen in daylight
+				env.tonemap_exposure *= 1.3
+				env.ambient_light_energy *= 1.4
 	_light_shadows(q.lamps)
+	if Settings.touch:
+		_phone_shadows()
 	_add_lods()   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
 
 
@@ -464,9 +480,23 @@ func _light_shadows(count: int) -> void:
 		l.set_meta("polish_shadow", true)
 
 
+## Every shadow pass draws the room again, and that was most of a phone's work: the sun casts in one pass
+## instead of four, and a lamp (six passes) casts only where no sun or spot light already grounds things.
+func _phone_shadows() -> void:
+	var lights: Array = main.room.find_children("*", "Light3D", true, false).filter(func(l): return l.shadow_enabled)
+	var grounded := lights.any(func(l): return not l is OmniLight3D)
+	for l in lights:
+		if l is DirectionalLight3D:
+			l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			l.directional_shadow_max_distance = 40.0
+		elif l is OmniLight3D:
+			l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+			l.shadow_enabled = not grounded
+
+
 ## One graphics step (0 = the highest); saved.
 func set_perf_level(level: int) -> void:
-	perf_level = clampi(level, 0, PERF_STEPS.size() - 1)
+	perf_level = clampi(level, 0, steps.size() - 1)
 	_slow_for = 0.0
 	_settle = SETTLE
 	apply_quality()
@@ -476,12 +506,12 @@ func set_perf_level(level: int) -> void:
 ## A few seconds below SLOW_FPS during play: one graphics step down. Not right after a room loads (shaders
 ## warming up), never headless (tests).
 func _watch_speed(fps: float, delta: float) -> void:
-	if DisplayServer.get_name() == "headless" or perf_level >= PERF_STEPS.size() - 1:
+	if DisplayServer.get_name() == "headless" or perf_level >= steps.size() - 1:
 		return
 	if _settle > 0.0:
 		_settle -= delta
 		return
-	_slow_for = _slow_for + delta if fps > 0 and fps < SLOW_FPS else maxf(_slow_for - delta * 2.0, 0.0)
+	_slow_for = _slow_for + delta if fps > 0 and fps < (PHONE_SLOW_FPS if Settings.touch else SLOW_FPS) else maxf(_slow_for - delta * 2.0, 0.0)
 	if _slow_for >= SLOW_AFTER:
 		set_perf_level(perf_level + 1)
 
@@ -500,7 +530,9 @@ func _load_graphics() -> void:
 	var cfg := ConfigFile.new()
 	if Settings.persist and cfg.load(GRAPHICS_PATH) == OK:
 		fullscreen = cfg.get_value("graphics", "fullscreen", fullscreen)
-		perf_level = clampi(cfg.get_value("graphics", "perf_level", 0), 0, PERF_STEPS.size() - 1)
+		perf_level = clampi(cfg.get_value("graphics", "perf_level", 0), 0, steps.size() - 1)
+	if Settings.touch:
+		Engine.max_fps = PHONE_FPS
 	if fullscreen:
 		_apply_window()
 

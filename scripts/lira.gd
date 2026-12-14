@@ -26,6 +26,7 @@ const SPIRIT_LIFT := 0.3        ## the spirit floats this much above the body's 
 const IRON_MASK := 4            ## physics layer 3 = iron and room walls: the spirit can't pass
 const LAND_LIFT := 0.1          ## body lands a little above the spot, then falls onto it
 
+const SIGHT_STAYS := 20.0       ## on a phone: seconds what the spirit saw (runes) stays visible after it is back
 const FLAPS := 2               ## extra wing beats per jump
 const FLAP_HEIGHT := 1.0        ## metres each flap adds
 const GLIDE_FALL := 1.5         ## m/s: the fastest she falls while gliding
@@ -39,6 +40,7 @@ var _spirit_left := 0.0
 var _warned := false            ## the 'time is running out' sound played for this spirit walk
 var _spirit_base_y := 0.0       ## spirit height when it left the body
 var _updraft := 0.0             ## seconds left of riding hot air (shaft.gd refreshes it)
+var _sight_left := 0.0          ## seconds left of SIGHT_STAYS
 
 
 func _ready() -> void:
@@ -63,6 +65,24 @@ func _on_button(button: String) -> void:
 		_triangle()
 	else:
 		super(button)
+
+
+func button_word(button: String) -> String:
+	if dead:
+		return ""
+	if frozen:   # her spirit is out: the buttons move it
+		return {"jump": "t_rise", "use": "t_sink", "action": "t_leap", "back": "t_recall"}.get(button, "")
+	match button:
+		"jump":
+			return super(button) if carrier or is_on_floor() else "t_flap"
+		"action":
+			return "t_spirit"
+		"attack":
+			return "t_light" if _can_fight() else ""
+		"gesture":
+			if not carrier and not together_ready() and _kaya_nearby():
+				return "t_shoulder"
+	return super(button)
 
 
 func _triangle() -> void:
@@ -93,6 +113,10 @@ func _kaya_nearby() -> Node3D:
 
 func _physics_process(delta: float) -> void:
 	_updraft = maxf(_updraft - delta, 0.0)
+	if _sight_left > 0.0 and not spirit.visible:
+		_sight_left -= delta
+		if _sight_left <= 0.0:
+			get_tree().call_group("spirit_only", "hide")
 	if is_gliding():
 		launched = false  # taking the wings back from a throw gives her steering again
 		velocity.y = maxf(velocity.y, -GLIDE_FALL + GRAVITY * delta)  # super() adds this frame's gravity
@@ -193,7 +217,10 @@ func send_spirit() -> void:
 func recall_spirit(quiet := false) -> void:
 	frozen = false
 	spirit.visible = false
-	get_tree().call_group("spirit_only", "hide")
+	if Settings.touch:
+		_sight_left = SIGHT_STAYS   # one player can't look as Lira while walking as Kaya
+	else:
+		get_tree().call_group("spirit_only", "hide")
 	spirit_changed.emit(false)
 	Sound.loop_off("spirit")
 	if not quiet:

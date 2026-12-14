@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvf1f40ujw528"
-path="res://.godot/imported/wraith_king_wk_arcana_weapon_detailmask_png_23a2799e_orm_1264916668.png-4f5ce22cef067af211683972317e7b6c.ctex"
+path.s3tc="res://.godot/imported/wraith_king_wk_arcana_weapon_detailmask_png_23a2799e_orm_1264916668.png-4f5ce22cef067af211683972317e7b6c.s3tc.ctex"
+path.etc2="res://.godot/imported/wraith_king_wk_arcana_weapon_detailmask_png_23a2799e_orm_1264916668.png-4f5ce22cef067af211683972317e7b6c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "393d53e53108383fcadcc12e8e612cad"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://scenes/parts/wraith_king_wk_arcana_weapon_detailmask_png_23a2799e_orm_1264916668.png"
-dest_files=["res://.godot/imported/wraith_king_wk_arcana_weapon_detailmask_png_23a2799e_orm_1264916668.png-4f5ce22cef067af211683972317e7b6c.ctex"]
+dest_files=["res://.godot/imported/wraith_king_wk_arcana_weapon_detailmask_png_23a2799e_orm_1264916668.png-4f5ce22cef067af211683972317e7b6c.s3tc.ctex", "res://.godot/imported/wraith_king_wk_arcana_weapon_detailmask_png_23a2799e_orm_1264916668.png-4f5ce22cef067af211683972317e7b6c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

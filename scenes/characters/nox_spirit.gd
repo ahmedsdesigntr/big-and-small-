@@ -185,7 +185,7 @@ func _update_timer_ui(f: float) -> void:
 	# sits at the top of Lira's half of the screen (or the middle when the screen isn't split)
 	var win := _timeline.get_viewport().get_visible_rect().size
 	var cx := win.x * 0.5
-	if Settings.split_screen:
+	if Settings.halves():
 		cx = win.x * (0.25 if Settings.swapped else 0.75)
 	_timeline.position = Vector2(cx - _timeline.size.x * 0.5, 22.0)
 

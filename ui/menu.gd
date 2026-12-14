@@ -133,6 +133,7 @@ func open(which: String) -> void:
 	_sparkles.emitting = not Settings.reduce_motion
 	_sparkles.visible = not Settings.reduce_motion and not in_game
 	_help.text = Settings.t("menu_help")
+	_help.visible = not Settings.touch
 	_footer.text = Settings.t("team") if which == "main" else ""
 	match which:
 		"main":
@@ -141,7 +142,8 @@ func open(which: String) -> void:
 				_button("", func() -> void: main.continue_game()).text = main.polish.t("continue")
 			_button("start", func() -> void: main.play_intro())
 			_button("levels", func() -> void: open("levels"))
-			_button("characters", func() -> void: open("characters"))
+			if not Settings.touch:
+				_button("characters", func() -> void: open("characters"))
 			_button("settings", func() -> void: open("settings"))
 			_button("quit", func() -> void: get_tree().quit())
 		"pause":
@@ -149,7 +151,8 @@ func open(which: String) -> void:
 			_title.text = Settings.t("paused")
 			_button("resume", func() -> void: main.resume())
 			_button("restart", func() -> void: main.restart_room())
-			_button("characters", func() -> void: open("characters"))
+			if not Settings.touch:
+				_button("characters", func() -> void: open("characters"))
 			_button("settings", func() -> void: open("settings"))
 			_button("main_menu", func() -> void: main.to_main_menu())
 			_button("quit", func() -> void: get_tree().quit())
@@ -159,11 +162,13 @@ func open(which: String) -> void:
 			_button("sound_off" if Settings.muted else "sound_on", _then_refresh(Settings.toggle_mute))
 			_slider("volume", Settings.volume, Settings.set_volume)
 			_slider("music_volume", Settings.music_volume, Settings.set_music_volume)
-			_button("split_on" if Settings.split_screen else "split_off",
-					_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
+			if not Settings.touch:
+				_button("split_on" if Settings.split_screen else "split_off",
+						_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
 			_button("motion_off" if Settings.reduce_motion else "motion_on", _then_refresh(Settings.toggle_motion))
-			var p: Node = main.polish   # scripts/polish.gd: fullscreen (also F11)
-			_button("", _then_refresh(p.toggle_fullscreen)).text = p.t("fullscreen_on" if p.fullscreen else "fullscreen_off")
+			if not Settings.touch:
+				var p: Node = main.polish   # scripts/polish.gd: fullscreen (also F11)
+				_button("", _then_refresh(p.toggle_fullscreen)).text = p.t("fullscreen_on" if p.fullscreen else "fullscreen_off")
 			_button("back", back)
 		"characters":
 			_back = "pause" if in_game else "main"
@@ -251,7 +256,7 @@ func _then_refresh(action: Callable) -> Callable:
 func _button(key: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = Settings.t(key) if key != "" else ""
-	b.custom_minimum_size.y = 64
+	b.custom_minimum_size.y = 88 if Settings.touch else 64
 	b.pressed.connect(func() -> void: Sound.play("ui_click", -4.0))
 	b.pressed.connect(action)
 	b.focus_entered.connect(func() -> void:
@@ -280,7 +285,7 @@ func _slider(key: String, value: float, on_change: Callable) -> void:
 	s.max_value = 1.0
 	s.step = 0.1
 	s.value = value
-	s.custom_minimum_size.y = 44
+	s.custom_minimum_size.y = 72 if Settings.touch else 44
 	s.value_changed.connect(on_change)
 	_list.add_child(s)
 
@@ -377,7 +382,7 @@ func _make_theme() -> Theme:
 	font.font_names = PackedStringArray(["Cambria", "Georgia", "Palatino Linotype", "Book Antiqua", "serif"])
 	font.font_weight = 700
 	t.default_font = font
-	t.default_font_size = 32
+	t.default_font_size = 38 if Settings.touch else 32
 	t.set_stylebox("normal", "Button", _box(CARD, Color(1, 1, 1, 0.10), 2))
 	t.set_stylebox("hover", "Button", _box(CARD_HOVER, Color(GOLD, 0.55), 2))
 	t.set_stylebox("pressed", "Button", _box(CARD_PRESSED, GOLD, 2))
