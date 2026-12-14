@@ -18,12 +18,12 @@ Son güncelleme: 14 Aralık 2026, gece. Her şey yalnız bu bilgisayarda kayıtl
 - Gerçek telefonda ve gerçek Wi-Fi'da **denenmedi**.
 
 ## Eksik / bilinen
-- APK henüz yok (aşağıdaki karara bağlı).
+- Deneme APK'sı hazır: `C:\BigAndSmall-build\DevVePeri.apk` (169 MB, arm64, imza doğrulandı). Telefonda henüz denenmedi. Araçlar `C:\android-tools` içinde. Mağaza için ayrıca AAB ve yayın imza anahtarı gerekecek.
 - En ağır oda 7. oda (balo salonu).
 - **Oda hafifletme alındı:** duvarlar tek dokuya indi, dekor birleşti (`scripts/phone_room.gd`); 7. odada çizim 1585→1219, görüntü aynı. İlk açılışta bekleme: bilgisayarda en çok 1,2 sn (siyah ekranda), telefonda daha uzun olabilir.
 - İki telefonda bazı modemler cihazların birbirini görmesini engeller; elle adres yazma ekranı yok.
 - İki telefonda boss dövüşü baştan sona oynanarak denenmedi (yalnız evre ve can eşitliği).
 
 ## Ahmed'in karar vermesi gerekenler
-1. APK üretmek için yaklaşık 1,7 GB araç indirilsin mi ve Google'ın Android SDK lisansı senin adına kabul edilsin mi?
+1. ~~Araç indirme ve SDK lisansı~~ onaylandı, yapıldı.
 2. Mağazadaki paket adı `com.marajel.devveperi` olsun mu? Yayından sonra değiştirilemez.
