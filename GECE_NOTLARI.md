@@ -11,13 +11,13 @@ Son güncelleme: 14 Aralık 2026, gece. Her şey yalnız bu bilgisayarda kayıtl
 - Bütün testler tek komutla, yaklaşık 2 dakikada: `bash tests/run_all.sh "<Godot console exe>"`.
 
 ## Test sonuçları
-- Son tam koşuda 16 testin 15'i geçti. `test_camera` yalnız hızlı kipte kaldı: kare başına ölçtüğü için yanılıyor, `run_all.sh` onu artık normal hızda çalıştırıyor. Normal hızda daha önce geçmişti.
+- Son tam koşuda 16 testin hepsi ve telefon modunda baştan sona oynanış geçti.
 - Gerçek telefonda **denenmedi**.
 
 ## Eksik / bilinen
 - APK henüz yok (aşağıdaki karara bağlı).
 - En ağır oda 7. oda (balo salonu).
-- **Yarım iş, `mobile-oda-hafifletme` dalında:** duvarların üç yönlü dokusunu tek dokuya indiriyor ve dekoru birleştiriyor (`scripts/phone_room.gd`). 7. odada çizim 1585'ten 1219'a indi, ekran kartı kazancı küçük ve değişken. Eksikler: önce/sonra görüntüleri karşılaştırılmadı; 7. odanın ilk açılışını bilgisayarda 1,2 sn uzatıyor, telefonda daha uzun sürer. `mobile` dalına alınmadı.
+- **Oda hafifletme alındı:** duvarlar tek dokuya indi, dekor birleşti (`scripts/phone_room.gd`); 7. odada çizim 1585→1219, görüntü aynı. İlk açılışta bekleme: bilgisayarda en çok 1,2 sn (siyah ekranda), telefonda daha uzun olabilir.
 - 2. aşama (iki telefon, aynı Wi-Fi) **başlamadı**.
 
 ## Ahmed'in karar vermesi gerekenler
