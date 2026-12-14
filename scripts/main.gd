@@ -5,7 +5,7 @@ extends Node
 ##   split (default): each player gets half the screen and a camera behind them (camera_rig.gd), like It Takes Two
 ##   shared: each room's own RoomCamera, both players on one screen
 ## Walls in the group "cutaway" (the room's front side) are always hidden, so cameras can look in from outside.
-## Touchpad / Backspace restarts the room. Test keys while playing: 1-7 jump to that room.
+## Touchpad / Backspace restarts the room. H / D-pad up: a hint. Test keys while playing: 1-9 jump to that room.
 ## Settings (language, sound, who plays whom) live in the autoload Settings (scripts/settings.gd).
 # shortcut: this is a minimal GameManager; Person 2's GameManager (fades, page drawings, voice) replaces it.
 
@@ -17,20 +17,26 @@ const ROOMS := [
 	"res://scenes/rooms/room_05.tscn",  # iron gallery
 	"res://scenes/rooms/room_06.tscn",  # Mavren's study
 	"res://scenes/rooms/room_07.tscn",  # ballroom
+	"res://scenes/rooms/room_08.tscn",  # observatory
+	"res://scenes/rooms/room_09.tscn",  # clock tower
 ]
+## The order they are played in (a room's number in ROOMS never changes: saves, stars and its story hang on it).
+const ORDER := [0, 1, 7, 2, 3, 4, 5, 8, 6]
 ## Music per room (Sound.MUSIC): the house, then darker from the greenhouse on, then the boss.
-const ROOM_MUSIC := ["villa", "villa", "villa", "tension", "tension", "tension", "boss"]
+const ROOM_MUSIC := ["villa", "villa", "villa", "tension", "tension", "tension", "boss", "villa", "tension"]
 ## A quiet background loop per room under the music (audio/sfx, made by tools/make_sfx.gd): [sound, volume dB].
 ## The courtyard has its rain (scenes/rooms/lightning.gd) instead.
 const ROOM_AMBIENCE := [
 	["amb_house_loop", -14.0], ["amb_house_loop", -14.0], ["", 0.0], ["amb_greenhouse_loop", -12.0],
 	["amb_dungeon_loop", -11.0], ["amb_house_loop", -15.0], ["amb_boss_loop", -10.0],
+	["amb_house_loop", -16.0], ["amb_dungeon_loop", -15.0],
 ]
 ## The exit gesture and its sound grow warmer: cold nod, fist bump, high five (the plan's arc).
 const ROOM_END_SOUNDS := [
 	["gesture_nod", "room_complete_cold"], ["gesture_nod", "room_complete_cold"],
 	["gesture_fistbump", "room_complete_warm"], ["gesture_fistbump", "room_complete_warm"],
 	["gesture_fistbump", "room_complete_warm"], ["gesture_highfive", "room_complete_joy"],
+	["gesture_highfive", "room_complete_joy"], ["gesture_nod", "room_complete_cold"],
 	["gesture_highfive", "room_complete_joy"],
 ]
 const ENDING_LINES := ["ending_1", "ending_2", "ending_3", "ending_4", "ending_5", "ending_credits"]
@@ -68,12 +74,18 @@ var _note_left := 0.0
 var _paper := false   ## the card is a page (tall paper): the weapon slots hide behind it meanwhile
 var _ending := false
 var _huds: CanvasLayer
+var touch: CanvasLayer            ## phone controls (scripts/touch.gd), null on a computer
+var net: Node                     ## two phones on one Wi-Fi (scripts/net.gd), null on a computer
 var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar)
 var _skip_line := false
+var _from_host := false          ## load_room was asked by the host phone
 var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
 var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
 var polish: Node                ## scripts/polish.gd: fades, hit-stop, hurt flash, lines, end screen, graphics
+var hints: Node                 ## scripts/hints.gd: help when the players are stuck
 const PROGRESS := preload("res://scripts/progress.gd")   ## the saved game (Continue)
+const STARS := preload("res://scripts/stars.gd")         ## stars and keepsakes, kept for good
+const RELIC := preload("res://scenes/parts/relic.gd")
 
 
 func _ready() -> void:
@@ -82,6 +94,24 @@ func _ready() -> void:
 	polish = preload("res://scripts/polish.gd").new()
 	polish.main = self
 	add_child(polish)
+	hints = preload("res://scripts/hints.gd").new()
+	hints.main = self
+	add_child(hints)
+	if Settings.touch:
+		var face := FontVariation.new()
+		face.base_font = preload("res://ui/fonts/EBGaramond.ttf")
+		face.variation_opentype = {"wght": 600}
+		ThemeDB.get_default_theme().default_font = face
+		ThemeDB.fallback_font = face
+		touch = preload("res://scripts/touch.gd").new()
+		touch.main = self
+		add_child(touch)
+		net = preload("res://scripts/net.gd").new()
+		net.name = "Net"
+		net.main = self
+		add_child(net)
+		polish.apply_quality()   # the phone's settings from the first frame, not only once a room is up
+		ResourceLoader.load_threaded_request(ROOMS[0])   # read the first room while the menu and the intro play
 	_make_parchment()
 	_make_card()                  # after the parchment: the text card is drawn over the flying piece
 	var layer := CanvasLayer.new()
@@ -98,7 +128,11 @@ func _ready() -> void:
 
 
 ## Menu "Start": the intro cinematic (scenes/intro), then Room 1. Skippable with Options / Esc.
-func play_intro() -> void:
+func play_intro(from_host := false) -> void:
+	if net and net.client() and not from_host:
+		return
+	if net:
+		net.sync_intro()
 	menu.close()
 	Sound.music("")   # the intro has its own music, sounds and voices
 	var intro: Node = preload("res://scenes/intro/intro.tscn").instantiate()
@@ -142,7 +176,9 @@ func continue_game() -> void:
 	show_controllers()
 
 
-func resume() -> void:
+func resume(from_net := false) -> void:
+	if net and not from_net:
+		net.sync_pause(false)
 	get_tree().paused = false
 	menu.close()
 	Sound.play("pause_out")
@@ -153,6 +189,8 @@ func to_main_menu() -> void:
 		room.queue_free()
 		remove_child(room)
 		room = null
+	if net and net.linked:
+		net.stop()
 	_clear_screens()
 	parchment.visible = false
 	_update_note()
@@ -166,6 +204,9 @@ func to_main_menu() -> void:
 
 ## Which controller drives whom; shown at start and whenever a controller is plugged in or out.
 func show_controllers() -> void:
+	if touch:
+		show_card(Settings.t("touch_help"), 9.0)
+		return
 	var pads := Input.get_connected_joypads()
 	var lines: Array[String] = []
 	for who in ["Kaya", "Lira"]:
@@ -175,7 +216,20 @@ func show_controllers() -> void:
 	show_card("\n".join(lines))
 
 
+## Two phones, the other one: only the host says which room is loaded (net.gd).
+func follow_host(index: int) -> void:
+	if not room:   # the host started a game while this phone sat in the menu
+		parchment.reset()
+		parchment.visible = true
+		polish.new_run()
+	_from_host = true
+	load_room(index)
+	_from_host = false
+
+
 func load_room(index: int) -> void:
+	if net and net.client() and not _from_host:
+		return
 	if room:
 		room.queue_free()
 		remove_child(room)
@@ -199,10 +253,17 @@ func load_room(index: int) -> void:
 		demon.defeated.connect(play_ending)
 		demon.hp_changed.connect(_on_boss_hp)
 	apply_players()
-	room.add_child(preload("res://scenes/parts/guide.gd").new())   # prompts over parts, targets, door lights
+	var guide := preload("res://scenes/parts/guide.gd").new()   # prompts over parts, targets, door lights
+	guide.name = "Guide"
+	var relic := RELIC.of(room_index)
+	if relic:
+		room.add_child(relic)
+	room.add_child(guide)
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 	polish.room_loaded()   # fade in, the room's title card, graphics quality, save the game
+	if net:
+		net.sync_room()
 
 
 ## The room's quiet background loop (ROOM_AMBIENCE).
@@ -218,6 +279,7 @@ func apply_players() -> void:
 		return
 	for who in ["Kaya", "Lira"]:
 		room.get_node(who).device = Settings.device_for(who)
+		_set_role(who)
 	if 5 in pages:
 		room.get_node("Kaya").learn("punch")   # page 5: the giants' magic
 	if 6 in pages:
@@ -245,6 +307,7 @@ func player_died(player: Node3D) -> void:
 ## the end screen, then the main menu. Any of Cross / Options / Enter / Esc skips.
 func play_ending() -> void:
 	_ending = true
+	polish.room_done()
 	Sound.loops_off()
 	Sound.music("ending")
 	await get_tree().create_timer(1.5).timeout
@@ -306,12 +369,16 @@ func _ending_lines(layer: CanvasLayer) -> void:
 
 ## Touchpad: the room starts over (its page has to be found again).
 func restart_room(message := "") -> void:
+	if message == "":
+		polish.fresh_try()   # their own choice, not a fall: the room's time and falls count from zero
 	load_room(room_index)
 	Sound.play("room_restart")
 	show_card(message if message != "" else Settings.t("restarted"))
 
 
-func toggle_pause() -> void:
+func toggle_pause(from_net := false) -> void:
+	if net and not from_net and room and not cinematic:
+		net.sync_pause(not get_tree().paused)
 	if cinematic:
 		return   # a story cinematic holds the game paused; it ends by itself or is skipped
 	if get_tree().paused:
@@ -489,6 +556,11 @@ func _play_page_reaction(number: int) -> void:
 	apply_players()   # devices, cameras, split screens and slots back as they were
 
 
+## A hidden keepsake was taken (scenes/parts/relic.gd).
+func relic_found(text: String) -> void:
+	show_card(String(Settings.t("relic")) + "\n" + text, 9.0)
+
+
 func show_card(text: String, time := CARD_TIME, paper := false) -> void:
 	_style_card(paper)
 	_card.text = text
@@ -546,29 +618,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_card()
 	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_TOUCHPAD:
 		restart_room()
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_DPAD_UP:
+		hints.ask()
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.physical_keycode == KEY_BACKSPACE:
 		restart_room()
 	elif event.physical_keycode == KEY_TAB:
 		set_split_screen(not Settings.split_screen)
-	elif debug_keys and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_7:
-		load_room(event.physical_keycode - KEY_1)
+	elif event.physical_keycode == KEY_H:
+		hints.ask()
+	elif debug_keys and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
+		load_room(ORDER[event.physical_keycode - KEY_1])
 
 
 func _on_room_done() -> void:
 	for s in ROOM_END_SOUNDS[room_index]:
 		Sound.play(s)
 	polish.quip("room_done")
+	polish.room_done()
 	var done_room := room
-	await get_tree().create_timer(NEXT_ROOM_DELAY - polish.FADE_OUT, false).timeout  # waits while paused
-	if room == done_room and room_index + 1 < ROOMS.size():
-		polish.fade_out()   # black for the last moment, the next room fades in
-	await get_tree().create_timer(polish.FADE_OUT, false).timeout
-	var next := room_index + 1
+	var at := ORDER.find(room_index)
+	var next: int = ORDER[at + 1] if at + 1 < ORDER.size() else -1
 	if room_index == 3 and story_choice == "fight":
 		next = 6   # page 4's choice: straight to the ballroom, without the legendary weapons
-	if room == done_room and next < ROOMS.size():  # not if someone jumped rooms meanwhile
+	await get_tree().create_timer(NEXT_ROOM_DELAY - polish.FADE_OUT, false).timeout  # waits while paused
+	if room == done_room and next >= 0:
+		polish.fade_out()   # black for the last moment, the next room fades in
+	await get_tree().create_timer(polish.FADE_OUT, false).timeout
+	if room == done_room and next >= 0:  # not if someone jumped rooms meanwhile
 		load_room(next)
 
 
@@ -592,7 +670,60 @@ func _apply_camera() -> void:
 	_screens.add_child(split)
 	var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]   # player 1 on the left
 	for player_name in order:
-		split.add_child(_make_screen(room.get_node(player_name)))
+		var screen := _make_screen(room.get_node(player_name))
+		screen.set_meta("who", player_name)
+		split.add_child(screen)
+		_show_screen(screen)
+
+
+## Phone: only the character being played has a screen and a HUD.
+func _on_screen(player_name: String) -> bool:
+	return touch == null or Settings.device_for(player_name) == touch.device
+
+
+## The other character's view is not drawn, and gives its memory back (hidden, it would keep its full size).
+func _show_screen(screen: SubViewportContainer) -> void:
+	var on := _on_screen(screen.get_meta("who"))
+	screen.visible = on
+	screen.stretch = on
+	if not on:
+		(screen.get_child(0) as SubViewport).size = Vector2i(2, 2)
+
+
+## The character not played here waits, or is the other phone's.
+func _set_role(who: String) -> void:
+	var p: Node = room.get_node(who)
+	if not p.has_node("OwnGlow"):
+		p.add_child(_glow_for(who))
+	var other := not _on_screen(who)
+	p.remote = other and net != null and net.linked
+	p.waiting = other and not p.remote
+
+
+## A dark character gets lost in a dark room, most of all on a small screen in daylight: each carries a soft light of their colour
+## (Lira also a pool of it on the floor under her, she is half a metre tall).
+func _glow_for(who: String) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.name = "OwnGlow"
+	var kaya := who == "Kaya"
+	light.light_color = Color(1.0, 0.86, 0.62) if kaya else Color(0.55, 0.92, 1.0)
+	light.light_energy = 0.9 if kaya else 1.2
+	light.omni_range = 5.5 if kaya else 3.0
+	light.omni_attenuation = 1.4
+	light.light_specular = 0.2
+	light.position = Vector3(0, 3.6, 1.6) if kaya else Vector3(0, 0.9, 0.5)
+	return light
+
+
+## touch.gd swapped characters.
+func show_focus() -> void:
+	if not room:
+		return
+	for screen in _screens.get_child(0).get_children():
+		var who: String = screen.get_meta("who")
+		_show_screen(screen)
+		_set_role(who)
+	_make_equip_huds()
 
 
 func _clear_screens() -> void:
@@ -613,6 +744,15 @@ func _make_equip_huds() -> void:
 	add_child(_huds)
 	var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]   # player 1 first (left)
 	for i in order.size():
+		if not _on_screen(order[i]):
+			continue
+		if touch:   # the thumbs need the corners: no weapon slot, and the hearts and prompts go under the parchment
+			for script in [preload("res://ui/health_hearts.gd"), preload("res://ui/boss_prompts.gd")]:
+				var part: Control = script.new()
+				part.player = room.get_node(order[i])
+				part.scale = Vector2.ONE * 1.45
+				_huds.add_child(part)   # (_keep_clear puts them in place)
+			continue
 		var hud := EQUIP_HUD.new()
 		hud.player = room.get_node(order[i])
 		_huds.add_child(hud)
@@ -741,12 +881,22 @@ func _style_card(paper: bool) -> void:
 		_card.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05))
 		_card.add_theme_constant_override("outline_size", 0)
 		_card.custom_minimum_size.x = 880   # narrow and low: clear of the weapon slots and the middle of the views
+		if touch:
+			_card.add_theme_font_size_override("font_size", 30)
 	else:
 		_card.remove_theme_stylebox_override("normal")
+		if touch:
+			var dark := StyleBoxFlat.new()
+			dark.bg_color = Color(0.05, 0.035, 0.09, 0.82)
+			dark.border_color = Color(0.91, 0.69, 0.29, 0.55)
+			dark.set_border_width_all(2)
+			dark.set_corner_radius_all(16)
+			dark.set_content_margin_all(16)
+			_card.add_theme_stylebox_override("normal", dark)
 		_card.add_theme_font_size_override("font_size", 30)
 		_card.remove_theme_color_override("font_color")
 		_card.add_theme_constant_override("outline_size", 10)
-		_card.custom_minimum_size.x = 1400
+		_card.custom_minimum_size.x = 780 if touch else 1400   # a phone: between the thumbs
 
 
 ## Nothing covers anything: the weapon slots step aside while a page card is read, and the boss heart
@@ -757,6 +907,9 @@ func _keep_clear() -> void:
 		for c in _huds.get_children():
 			if c.get_script() == EQUIP_HUD:
 				c.visible = not reading
+		if touch:
+			for i in _huds.get_child_count():   # the hearts, then the prompts
+				_huds.get_child(i).position = parchment.note_rect().position + Vector2(0, 68 * i)
 	_card.modulate.a = 0.0 if parchment._dim.color.a > 0.05 else 1.0   # the big parchment's own text is below it
 	if _boss_bar.visible:
 		_boss_bar.modulate.a = move_toward(_boss_bar.modulate.a, 0.12 if parchment._busy else 1.0, 0.08)
@@ -779,7 +932,7 @@ func _set_note(full: String) -> void:
 func _update_note() -> void:
 	if not _note:
 		return
-	_note.visible = _note_text != "" and parchment != null and parchment.visible
+	_note.visible = _note_text != "" and parchment != null and parchment.visible and not touch   # too small on a phone
 	if not _note.visible:
 		return
 	var r: Rect2 = parchment.note_rect()

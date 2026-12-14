@@ -40,6 +40,12 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 		"crystal_for_lira": "Bu bir peri kristali: onu yalnız Lira kırabilir (□ ya da ışığıyla).",
 		"crystal_for_kaya": "Bu bir dev kristali: onu yalnız Kaya kırabilir (R1 ile yere vur ya da yumrukla).",
 		"boss_name": "İBLİS",
+		"t_hint": "İpucu",
+		"relic": "Mavren'in hatırası",
+		"keepsakes": "Yıldız %d / %d   ·   Hatıra %d / %d",
+		"g_turn_mirror": "Aynayı çevir",
+		"g_weight": "Ağırlık plakası: üstünde ne varsa asansörü kaldırır",
+		"g_lift_ride": "Asansör: karşı ağırlık senden ağırsa çıkar",
 		"g_pull": "Çek",
 		"g_take": "Al",
 		"g_push": "İt",
@@ -85,8 +91,8 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 		"bolt": "Işık Asası",
 		"slot_title": "Silah / Büyü",
 		"slot_empty": "Boş",
-		"slot_locked_kaya": "Gizli parşömen: Oda 5, demir galeri",
-		"slot_locked_lira": "Gizli parşömen: Oda 6, çalışma odası",
+		"slot_locked_kaya": "Gizli parşömen: demir galeride",
+		"slot_locked_lira": "Gizli parşömen: çalışma odasında",
 		"slot_equipped": "Kuşanıldı",
 		"slot_unequipped": "Çıkarıldı",
 		"slot_hint": "L2: kullan · Sağ yön: kuşan/çıkar",
@@ -109,7 +115,7 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 		"kaya": "Kaya, Dev",
 		"lira": "Lira, Peri",
 		"room": "Oda %d: %s",
-		"room_names": ["Kilitli yatak odası", "Kütüphane", "Avlu", "Sera", "Demir galeri", "Mavren'in çalışma odası", "Balo salonu"],
+		"room_names": ["Kilitli yatak odası", "Kütüphane", "Avlu", "Sera", "Demir galeri", "Mavren'in çalışma odası", "Balo salonu", "Gözlemevi", "Saat kulesi"],
 		"menu_help": "Seç: yön tuşları / sol çubuk · Onayla: Çarpı / Enter · Geri: Daire / Esc",
 		"restarted": "Oda baştan başladı.",
 		"fell": "Düştünüz! Oda baştan başlıyor.",
@@ -121,6 +127,20 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 		"doors_hint": "Kırmızı kapı: İblis, balo salonu. Altın kapı: efsanevi silahlar. Seçtiğiniz kapıda ikiniz birlikte Üçgen'e basın.",
 		"no_pad": "kol yok, klavye",
 		"pad": "kol %d: %s",
+		# the words on the phone's buttons (button_word() in player.gd, kaya.gd, lira.gd)
+		"t_jump": "Zıpla", "t_use": "Kullan", "t_put_down": "Bırak", "t_throw": "Fırlat", "t_hold": "Tut", "t_let_go": "Bırak",
+		"t_pound": "Yere vur", "t_punch": "Yumruk", "t_light": "Işık at", "t_lock": "Kilitlen", "t_unlock": "Kilidi bırak",
+		"t_together": "Birlikte", "t_flap": "Kanat çırp", "t_spirit": "Ruh", "t_rise": "Yüksel", "t_sink": "Alçal",
+		"t_leap": "Sıçra", "t_recall": "Geri dön", "t_get_off": "İn", "t_shoulder": "Omza çık",
+		"t_to_kaya": "Kaya'ya geç", "t_to_lira": "Lira'ya geç", "t_skip": "Atla",
+		"credits": "Emeği geçenler", "credits_team": "Marajel Takımı",
+		"credits_assets": "Müzik ve ses efektleri: ElevenLabs\n3B modeller ve dokular: Poly Haven (CC0)\nYazı tipi: EB Garamond (OFL)\nMotor: Godot Engine",
+		"two_phones": "İki telefon", "net_host": "Oyun kur (Kaya)", "net_join": "Oyuna katıl (Lira)", "net_stop": "Bağlantıyı kes",
+		"net_waiting": "Arkadaşın aynı Wi-Fi'da \"Oyuna katıl\"a bassın…", "net_searching": "Aynı Wi-Fi'da oyun aranıyor…",
+		"net_linked_host": "Bağlandı! Sen Kaya'sın. Oyunu sen başlat.", "net_linked_guest": "Bağlandı! Sen Lira'sın. Kurucu başlatacak.",
+		"net_failed": "Bağlanamadı. İki telefon aynı Wi-Fi'da mı?", "net_lost": "Bağlantı koptu. Yeniden katılabilirsin.",
+		"net_lost_host": "Arkadaşın koptu. İkisini de sen oynayabilirsin; yeniden katılabilir.",
+		"touch_help": "Solda sürükle: yürü, uca kadar it: koş\nSağda sürükle: etrafa bak\nSağ üstteki düğme: öbür karaktere geç",
 	},
 	"en": {
 		"seal_title": "THE KINGS' SECRET",
@@ -155,6 +175,12 @@ The Kings' secret is out: when giant and fairy stand together, the Demon's armou
 		"crystal_for_lira": "A fairy crystal: only Lira can break it (□ or her light).",
 		"crystal_for_kaya": "A giant's crystal: only Kaya can break it (R1 ground pound or a punch).",
 		"boss_name": "THE PUPPETEER",
+		"t_hint": "Hint",
+		"relic": "Mavren's keepsake",
+		"keepsakes": "Stars %d / %d   ·   Keepsakes %d / %d",
+		"g_turn_mirror": "Turn the mirror",
+		"g_weight": "Weight plate: whatever stands here lifts the lift",
+		"g_lift_ride": "Lift: rises when the counterweight is heavier than you",
 		"g_pull": "Pull",
 		"g_take": "Take",
 		"g_push": "Push",
@@ -224,7 +250,7 @@ The Kings' secret is out: when giant and fairy stand together, the Demon's armou
 		"kaya": "Kaya, the Giant",
 		"lira": "Lira, the Fairy",
 		"room": "Room %d: %s",
-		"room_names": ["Locked bedroom", "Library", "Courtyard", "Greenhouse", "Iron gallery", "Mavren's study", "Ballroom"],
+		"room_names": ["Locked bedroom", "Library", "Courtyard", "Greenhouse", "Iron gallery", "Mavren's study", "Ballroom", "Observatory", "Clock tower"],
 		"menu_help": "Move: d-pad / left stick · Confirm: Cross / Enter · Back: Circle / Esc",
 		"restarted": "The room starts over.",
 		"fell": "You fell! The room starts over.",
@@ -236,6 +262,64 @@ The Kings' secret is out: when giant and fairy stand together, the Demon's armou
 		"doors_hint": "Red door: the Demon, the ballroom. Gold door: the legendary weapons. Both press Triangle at the door you choose.",
 		"no_pad": "no controller, keyboard",
 		"pad": "controller %d: %s",
+		"t_jump": "Jump", "t_use": "Use", "t_put_down": "Put down", "t_throw": "Throw", "t_hold": "Hold", "t_let_go": "Let go",
+		"t_pound": "Ground pound", "t_punch": "Punch", "t_light": "Cast light", "t_lock": "Lock on", "t_unlock": "Unlock",
+		"t_together": "Together", "t_flap": "Flap", "t_spirit": "Spirit", "t_rise": "Rise", "t_sink": "Sink",
+		"t_leap": "Leap", "t_recall": "Come back", "t_get_off": "Get off", "t_shoulder": "Climb up",
+		"t_to_kaya": "Play Kaya", "t_to_lira": "Play Lira", "t_skip": "Skip",
+		"credits": "Credits", "credits_team": "Team Marajel",
+		"credits_assets": "Music and sound effects: ElevenLabs\n3D models and textures: Poly Haven (CC0)\nFont: EB Garamond (OFL)\nEngine: Godot Engine",
+		"two_phones": "Two phones", "net_host": "Host a game (Kaya)", "net_join": "Join a game (Lira)", "net_stop": "Disconnect",
+		"net_waiting": "Your friend taps \"Join a game\" on the same Wi-Fi…", "net_searching": "Looking for a game on this Wi-Fi…",
+		"net_linked_host": "Connected! You are Kaya. You start the game.", "net_linked_guest": "Connected! You are Lira. The host starts.",
+		"net_failed": "Could not connect. Are both phones on the same Wi-Fi?", "net_lost": "Connection lost. You can join again.",
+		"net_lost_host": "Your friend left. You can play both; they can join again.",
+		"touch_help": "Drag on the left: walk, push to the edge: run\nDrag on the right: look around\nButton at the top right: the other character",
+	},
+}
+## On a phone the texts that name controller buttons, or speak to two players, say it this way instead.
+const TOUCH_TEXTS := {
+	"tr": {
+		"close_hint": "Kapatmak için dokun",
+		"boss_fury": "Kalkan düştü, İblis peşine düştü! Kırmızı dairelerden çık. Kaya yanına gidip yumruklar, Lira uzaktan ışık atar.",
+		"boss_fury_secret": "Kalkan düştü! Krallar'ın Sırrı seninle: ikisini yakın tut, İblis'in zırhı çatlasın! Yakınken her vuruş daha güçlü.",
+		"crystal_for_lira": "Bu bir peri kristali: onu yalnız Lira kırabilir.",
+		"crystal_for_kaya": "Bu bir dev kristali: onu yalnız Kaya kırabilir (yere vur ya da yumrukla).",
+		"g_throw": "Yüksek bir yere at",
+		"g_spirit_bars": "Parmaklıktan geç",
+		"g_glide": "Basılı tut: süzül",
+		"p_spirit_crystal": "Parmaklık arkasındaki kristal",
+		"p_flap": "Havada tekrar bas: kanat çırp",
+		"g_holding": "Tutuyorsun",
+		"g_spirit_out": "Bedenini buraya sıçrat",
+		"g_safe_tiles": "Yalnız rünlü taşlara bas (Lira'nın ruh gözü gösterir)",
+		"boss_together": "İblis diz çöktü, kalbi açıkta! Lira'yı Kaya'nın omzuna çıkar, Kaya'yla kalbe yaklaş ve Birlikte'ye bas: Kaya Lira'yı ışıktan bir kuyrukluyıldız gibi kalbine fırlatsın!",
+		"boss_retry": "Darbe yedin! Bu evre baştan başlıyor.",
+		"learned_punch": "Eski Dev Kralı'nın Çelik Eldivenleri! Kaya artık çelik yumruk atabilir (yakın dövüş). Parşömen İblis'in zayıf noktasını da söylüyor: pençe darbesinden sonra daha uzun sersem kalacak.",
+		"learned_bolt": "Peri Kraliçesi'nin Işık Asası! Lira artık ışık atabilir (uzak dövüş). İblis'i en kolay bu ışık yıkar.",
+		"fell": "Düştün! Oda baştan başlıyor.",
+		"gesture_hint": "İkisi de burada: Birlikte'ye bas.",
+		"doors_hint": "Kırmızı kapı: İblis, balo salonu. Altın kapı: efsanevi silahlar. Kaya'yı ve Lira'yı seçtiğin kapıya götür, sonra Birlikte'ye bas.",
+	},
+	"en": {
+		"close_hint": "Tap to close",
+		"boss_fury": "The shield is down and the Demon comes after you! Get out of the red circles. Kaya punches up close, Lira casts light from afar.",
+		"boss_fury_secret": "The shield is down! The Kings' secret is yours: keep the two close together and his armour cracks! Every hit is stronger side by side.",
+		"crystal_for_lira": "A fairy crystal: only Lira can break it.",
+		"crystal_for_kaya": "A giant's crystal: only Kaya can break it (ground pound or a punch).",
+		"g_throw": "Aim somewhere high",
+		"g_spirit_bars": "Through the bars",
+		"g_glide": "Hold: glide up",
+		"p_spirit_crystal": "The crystal behind the bars",
+		"p_flap": "Press again in the air: flap",
+		"g_holding": "Holding it",
+		"g_spirit_out": "Leap your body here",
+		"g_safe_tiles": "Step only on tiles with runes (Lira's spirit sight shows them)",
+		"boss_together": "The Demon kneels, his heart open! Get Lira onto Kaya's shoulder, walk Kaya close to the heart and press Together: Kaya throws Lira into his heart like a comet of light!",
+		"learned_punch": "The old Giant King's Steel Gloves! Kaya can now throw a steel punch (close combat). The scroll also tells the Demon's weak point: after his claw strike he stays dazed longer.",
+		"learned_bolt": "The Fairy Queen's Light Wand! Lira can now cast light (from afar). This light brings the Demon down most easily.",
+		"gesture_hint": "Both are here: press Together.",
+		"doors_hint": "Red door: the Demon, the ballroom. Gold door: the legendary weapons. Bring Kaya and Lira to the door you choose, then press Together.",
 	},
 }
 
@@ -245,6 +329,9 @@ var muted := false
 var music_volume := 0.7    ## 0..1, the Music bus under the main volume
 var swapped := false       ## true: player 1 (controller 1) plays Lira, player 2 plays Kaya
 var split_screen := true
+## A phone (scripts/touch.gd): buttons on the glass, one player who plays both, one character on the screen
+## at a time. `-- --touch` shows it on a computer.
+var touch := OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
 var reduce_motion := false  ## true: menus skip the floating logo, sparkles and fades
 var persist := true        ## tests turn this off so they never touch the real settings file
 
@@ -260,8 +347,13 @@ func _ready() -> void:
 		swapped = cfg.get_value("game", "swapped", swapped)
 		split_screen = cfg.get_value("game", "split_screen", split_screen)
 		reduce_motion = cfg.get_value("game", "reduce_motion", reduce_motion)
+	elif touch and OS.get_locale_language() != "tr":
+		language = "en"   # the first start on a phone in another language
 	if language not in LANGUAGES:
 		language = "tr"
+	if touch:
+		split_screen = true   # one camera behind each character; main.gd shows the one being played
+		swapped = false
 	_apply_sound()
 
 
@@ -276,7 +368,14 @@ func _controller_confirms_menus() -> void:
 
 
 func t(key: String) -> Variant:
+	if touch and TOUCH_TEXTS[language].has(key):
+		return TOUCH_TEXTS[language][key]
 	return TEXTS[language].get(key, key)
+
+
+## Two players side by side on this screen, each in their own half.
+func halves() -> bool:
+	return split_screen and not touch
 
 
 ## Controller / keyboard side for each character: 0 = player 1, 1 = player 2.

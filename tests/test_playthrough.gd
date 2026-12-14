@@ -1,5 +1,5 @@
 extends SceneTree
-## The whole game in one go, the way players go through it: main menu -> intro -> rooms 1..7 (the gold door
+## The whole game in one go, the way players go through it: main menu -> intro -> all nine rooms (the gold door
 ## after page 4, so the two secret scrolls too) -> the boss -> the ending -> back to the main menu.
 ## The puzzles themselves are checked room by room in test_rooms.gd; here each room's page is taken, its
 ## cinematic skipped, and both players stand in the exit and press Triangle together.
@@ -36,7 +36,7 @@ func _initialize() -> void:
 			_shot("00_intro")
 	_check("the intro plays and hands over to room 1 (%.0f s)" % t, main.room != null and main.room_index == 0)
 
-	var order := [0, 1, 2, 3, 4, 5, 6]
+	var order: Array = main.ORDER
 	for index in order:
 		print("== ROOM %d" % (index + 1))
 		_check("room %d is loaded" % (index + 1), main.room != null and main.room_index == index)

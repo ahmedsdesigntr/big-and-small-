@@ -369,7 +369,7 @@ func _breath(gen: int) -> void:
 ## Three landing spots: where each player will be in half a second and the middle between them.
 func _breath_targets() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
-	var alive := _players().filter(func(p): return not p.dead)
+	var alive := _targets()
 	for p in alive:
 		var at: Vector3 = p.global_position + Vector3(p.velocity.x, 0, p.velocity.z) * 0.5
 		spots.append(Vector3(at.x, _home.y, at.z))
@@ -446,7 +446,7 @@ func _hit_circle(spot: Vector3, radius: float, amount: int) -> void:
 
 ## Both players close together: the middle between them; else the next one in turn.
 func _ult_target() -> Vector3:
-	var alive := _players().filter(func(p): return not p.dead)
+	var alive := _targets()
 	if alive.size() == 2 and _flat(alive[0].global_position, alive[1].global_position) < ULT_RADIUS * 1.6:
 		var m: Vector3 = (alive[0].global_position + alive[1].global_position) * 0.5
 		return Vector3(m.x, _home.y, m.z)
@@ -854,7 +854,7 @@ func _target_spot() -> Vector3:
 
 
 func _next_player() -> Node3D:
-	var alive := _players().filter(func(p): return not p.dead)
+	var alive := _targets()
 	if alive.is_empty():
 		return null
 	_next_target = (_next_target + 1) % alive.size()
@@ -864,8 +864,8 @@ func _next_player() -> Node3D:
 ## The player standing closest to him on the floor (not flying over him), or null.
 func _nearest() -> Node3D:
 	var best: Node3D = null
-	for p in _players():
-		if p.dead or p.global_position.y - _home.y > HIT_HEIGHT:
+	for p in _targets():
+		if p.global_position.y - _home.y > HIT_HEIGHT:
 			continue
 		if best == null or _flat(p.global_position, global_position) < _flat(best.global_position, global_position):
 			best = p
@@ -977,6 +977,11 @@ func fire_pools() -> Array:
 
 func _players() -> Array:
 	return get_tree().get_nodes_in_group("player")
+
+
+## Who he goes after: not the dead, nor on a phone the character who waits while the other is played.
+func _targets() -> Array:
+	return _players().filter(func(p): return not p.dead and not p.waiting)
 
 
 func _flat(a: Vector3, b: Vector3) -> float:

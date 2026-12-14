@@ -52,6 +52,10 @@ const KEYS := [
 
 ## While frozen the body ignores the stick and jump (Lira's body while her spirit is out).
 var frozen := false
+## A phone's one player is playing the other character: this one waits, and the Demon leaves them alone.
+var waiting := false
+## Two phones: this character is played on the other one (net.gd moves them and presses their buttons).
+var remote := false
 ## Fell into a pit or off the world: the death pose plays, then the room starts over.
 var dead := false
 ## The weapon / spell this player has learned ("" = none yet; Kaya: "punch", Lira: "bolt").
@@ -61,7 +65,7 @@ var equipped := true
 var _attack_wait := 0.0
 var _l2_held := false
 var _swing: Node                    ## scenes/characters/arm_swing.gd on the model's skeleton
-const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive", "highfive"]   ## per room
+const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive", "highfive", "nod", "highfive"]   ## per room
 const GESTURE_HOP := 1.2             ## metres Lira hops for the high five
 var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
 var _push_left := 0.0               ## seconds the push pose stays after the last shove
@@ -188,6 +192,35 @@ func _room_number() -> int:
 	return int(game.get("room_index")) if game and game.get("room_index") != null else 0
 
 
+
+## The word on the phone's button for this action right now (a Settings text key), "" = it does nothing
+## now, so the button hides (scripts/touch.gd). kaya.gd / lira.gd add their own moves.
+func button_word(button: String) -> String:
+	match button:
+		"jump":
+			return "t_get_off" if carrier else "t_jump"
+		"use":
+			return "t_use"
+		"gesture":
+			return "t_together" if together_ready() else ""
+		"lock":
+			return "" if lock_target_node() == null else ("t_unlock" if lock_on else "t_lock")
+	return ""
+
+
+## Both are in place for a move they make together: the room's exit, or the King's open heart.
+func together_ready() -> bool:
+	for e in get_tree().get_nodes_in_group("exit"):
+		if e.ready_to_leave() and e.overlaps_body(self):
+			return true
+	return get_tree().get_nodes_in_group("boss").any(func(b: Node) -> bool: return b.strike_ready(self))
+
+
+## Fighting makes sense here: the Demon is in the room, or there is a new weapon to try.
+func _can_fight() -> bool:
+	return ability != "" or lock_target_node() != null
+
+
 ## This player's height in metres (the collision capsule).
 func _height() -> float:
 	var shape: CollisionShape3D = get_node_or_null("Collision")
@@ -300,7 +333,7 @@ func set_health(value: int) -> void:
 ## A hit from the Demon at `from`: with hearts it costs `amount` of them, throws the player back and
 ## makes them blink for HURT_GRACE seconds (no new hit meanwhile); without hearts, or at 0, they die.
 func hurt(amount: int, from: Vector3) -> void:
-	if dead or _hurt_left > 0.0:
+	if dead or waiting or _hurt_left > 0.0:
 		return
 	if max_hp <= 0:
 		die()
@@ -331,7 +364,7 @@ func hurt(amount: int, from: Vector3) -> void:
 
 ## The Demon's breath fire burns: `amount` hearts, no throw back and no grace (it ticks while they stand in it).
 func burn(amount: int) -> void:
-	if dead or max_hp <= 0:
+	if dead or waiting or max_hp <= 0:
 		return
 	hp = maxi(hp - amount, 0)
 	health_changed.emit(hp, max_hp)
@@ -416,12 +449,14 @@ func basic_attack() -> void:
 
 
 ## Falling into a pit or out of the world. The plan has no health: the room starts over.
-func die() -> void:
-	if dead:
-		return
+func die(told := false) -> void:
+	if dead or (remote and not told):
+		return   # on two phones each one decides about its own character
 	dead = true
 	frozen = true
 	Sound.play("death_" + voice())
+	if not told:
+		get_tree().call_group("net", "sync_death")
 	if carrier:
 		carrier.let_go(self)
 	var anim := get_node_or_null("Animator")

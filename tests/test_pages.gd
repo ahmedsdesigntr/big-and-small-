@@ -33,7 +33,7 @@ func _initialize() -> void:
 	_check("no power before page 5", kaya.ability == "" and lira.ability == "")
 	var huds: Array = main._huds.get_children().filter(func(n): return n.get_script() == load("res://ui/equip_hud.gd"))
 	_check("each player has a slot on the right", huds.size() == 2 and huds[0].player == kaya and huds[1].player == lira)
-	_check("the empty slot says which page teaches it", huds[0]._power.text == "Boş" and "5" in huds[0]._state.text)
+	_check("the empty slot says which page teaches it", huds[0]._power.text == "Boş" and "demir galeri" in huds[0]._state.text)
 	await _take_page(lira)
 	await _frames(3)
 	_check("scroll 5: Kaya gets the Steel Gloves", kaya.ability == "punch" and kaya.equipped)

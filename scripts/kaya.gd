@@ -112,6 +112,28 @@ func _on_button(button: String) -> void:
 			super(button)
 
 
+func button_word(button: String) -> String:
+	if dead or (bracing and button != "action"):
+		return ""   # his hands are on the gate
+	match button:
+		"use":
+			return "t_put_down" if held else "t_use"
+		"action":
+			if held:
+				return "t_throw"
+			if bracing:
+				return "t_let_go"
+			for gate: Node3D in get_tree().get_nodes_in_group("iron_gate"):
+				if gate.can_brace(global_position) and not gate.locked:
+					return "t_hold"
+			return ""
+		"back":
+			return "t_pound"
+		"attack":
+			return "t_punch" if _can_fight() else ""
+	return super(button)
+
+
 func _physics_process(delta: float) -> void:
 	super(delta)
 	light_time = maxf(light_time - delta, 0.0)

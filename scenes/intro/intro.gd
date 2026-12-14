@@ -664,6 +664,8 @@ func _build_page() -> Dictionary:
 func _load_room() -> void:
 	_room = load(ROOM).instantiate()
 	add_child(_room)
+	if Settings.touch and get_parent().get("polish"):
+		get_parent().polish.apply_quality(_room)   # the phone's lighter drawing for the film's room too
 	for n in get_tree().get_nodes_in_group("cutaway"):
 		if _room.is_ancestor_of(n):
 			n.visible = false
@@ -757,4 +759,5 @@ func _build_ui() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
 	_hint.add_theme_font_size_override("font_size", 22)
+	_hint.visible = not Settings.touch   # the phone has a Skip button
 	_ui.add_child(_hint)

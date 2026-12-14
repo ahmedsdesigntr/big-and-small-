@@ -39,8 +39,18 @@ const PERF_STEPS := [
 	{"scale": 0.77, "msaa": Viewport.MSAA_DISABLED, "atlas": 4096, "sun": 4096, "lamps": 0, "half": true, "ssil": false, "ssao": true, "fog": true, "lod": 2.0},
 	{"scale": 0.6, "msaa": Viewport.MSAA_DISABLED, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 4.0},
 ]
+## A phone's steps: its renderer has no AO, light bounce or fog, 2x MSAA is nearly free on its GPU and the
+## 3D resolution is what costs. The text and the buttons stay sharp at every step.
+const PHONE_STEPS := [
+	{"scale": 0.85, "msaa": Viewport.MSAA_2X, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 4.0},
+	{"scale": 0.7, "msaa": Viewport.MSAA_2X, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 6.0},
+	{"scale": 0.55, "msaa": Viewport.MSAA_DISABLED, "atlas": 1024, "sun": 1024, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 8.0},
+]
+const PhoneRoom := preload("res://scripts/phone_room.gd")
+const PHONE_FPS := 60            ## no faster (heat, battery)...
+const PHONE_SLOW_FPS := 40       ## ...and below this it steps down
 ## The floor of each room, for the footsteps (Sound.surface): "" = wood (the steps as they are).
-const SURFACES := ["", "", "stone", "grass", "stone", "", "marble"]
+const SURFACES := ["", "", "stone", "grass", "stone", "", "marble", "", "stone"]
 const KAYA_COLOR := Color("#ffd27a")
 const LIRA_COLOR := Color("#8eeaff")
 const SLOW_MO := 0.2             ## the final blow: game speed
@@ -55,7 +65,7 @@ const TEXTS := {
 		"journey": "Yolculuğunuz", "time": "Süre: %s", "deaths": "Düşüşler: %d", "pages": "Bulunan sayfalar: %d / 6",
 		"choice_fight": "Seçim: doğrudan İblis'e", "choice_weapons": "Seçim: önce efsanevi silahlar",
 		"together": "Dev ve Peri. Birlikte.",
-		"badges": "Rozetler",
+		"badges": "Rozetler", "room_result": "Süre %s   ·   Düşme %d", "room_result_par": "Hiç düşmeden ve %s içinde: üç yıldız",
 		"badge_no_falls": "Hiç düşmeden", "badge_fast": "10 dakikanın altında",
 		"badge_pages": "Altı sayfanın hepsi", "badge_hard": "Zor yolu seçtiniz",
 		"room_lines": [
@@ -66,6 +76,8 @@ const TEXTS := {
 			"Demir, perinin büyüsüne direnir. Devin gücüne değil.",
 			"Mavren'in sırları tozlu rafların arasında bekliyor.",
 			"Son vals. İblis bekliyor.",
+			"Mavren yıldızlara bakardı. Ay hâlâ ona cevap veriyor.",
+			"Kule saati, barışın bozulduğu gece durmadı. Hâlâ sayıyor.",
 		],
 	},
 	"en": {
@@ -74,7 +86,7 @@ const TEXTS := {
 		"journey": "Your journey", "time": "Time: %s", "deaths": "Falls: %d", "pages": "Pages found: %d / 6",
 		"choice_fight": "Choice: straight to the Demon", "choice_weapons": "Choice: the legendary weapons first",
 		"together": "A Giant and a Fairy. Together.",
-		"badges": "Badges",
+		"badges": "Badges", "room_result": "Time %s   ·   Falls %d", "room_result_par": "Without a fall and within %s: three stars",
 		"badge_no_falls": "Not a single fall", "badge_fast": "Under 10 minutes",
 		"badge_pages": "All six pages", "badge_hard": "You chose the hard road",
 		"room_lines": [
@@ -85,6 +97,8 @@ const TEXTS := {
 			"Iron resists a fairy's magic. Not a giant's strength.",
 			"Mavren's secrets wait between the dusty shelves.",
 			"The last waltz. The Demon is waiting.",
+			"Mavren used to watch the stars. The moon still answers him.",
+			"The tower clock did not stop the night the peace broke. It is still counting.",
 		],
 	},
 }
@@ -106,6 +120,8 @@ const QUIPS := {
 var main: Node
 var fullscreen := false
 var deaths := 0
+var room_time := 0.0              ## the same for this room, through its deaths (stars.gd)
+var room_falls := 0
 var play_time := 0.0              ## seconds actually playing (not paused, not in the menu)
 var _layer: CanvasLayer
 var _fade: ColorRect
@@ -116,7 +132,8 @@ var _quip_last := {}              ## event -> time it was last said
 var _stop_left := 0.0
 var _fps: Label                   ## F3
 static var _lod_meshes := {}      ## mesh -> the same mesh with distance detail levels (made once)
-var perf_level := 0               ## index in PERF_STEPS
+var steps: Array = PHONE_STEPS if Settings.touch else PERF_STEPS
+var perf_level := 0               ## index in steps
 var _slow_for := 0.0              ## seconds of play below SLOW_FPS
 var _settle := SETTLE             ## seconds before fps counts again
 var _white: ColorRect             ## the final blow's flash
@@ -145,6 +162,8 @@ func _ready() -> void:
 		_layer.add_child(f)
 		_flash.append(f)
 	_quip = Label.new()
+	_quip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_quip.custom_minimum_size.x = 900
 	_quip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_quip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_quip.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -193,6 +212,7 @@ func _process(delta: float) -> void:
 		_fps.add_theme_color_override("font_color", Color.LIGHT_GREEN if fps >= 50 else (Color.YELLOW if fps >= 35 else Color.TOMATO))
 	if main and main.room and not get_tree().paused and not main.cinematic:
 		play_time += delta
+		room_time += delta
 		_watch_speed(fps, delta)
 	if _quip_left > 0.0:
 		_quip_left -= delta
@@ -212,6 +232,7 @@ func room_loaded() -> void:
 	preload("res://scripts/progress.gd").save(main)
 	if main.room_index != _card_room:   # a new room (not a restart of the same one): its title card
 		_card_room = main.room_index
+		fresh_try()
 		_show_card(main.room_index)
 
 
@@ -226,8 +247,53 @@ func new_run() -> void:
 	_card_room = -1   # the first room of a run always gets its card
 
 
+## This room's time and falls start from zero.
+func fresh_try() -> void:
+	room_time = 0.0
+	room_falls = 0
+
+
+## The room is finished: its stars (stars.gd), kept if they are the best so far, and shown until the next room.
+func room_done() -> void:
+	var stars: int = main.STARS.earned(main.room_index, room_time, room_falls)
+	main.STARS.finish(main.room_index, stars)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.offset_top = -180
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(box)
+	_layer.move_child(box, _fade.get_index())   # under the fade to black
+	var row: Control = preload("res://ui/star_row.gd").make(stars, -1, 52.0)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(row)
+	var lines := [t("room_result") % [_clock(room_time), room_falls]]
+	if stars < 3:
+		lines.append(t("room_result_par") % _clock(main.STARS.PAR[main.room_index]))
+	for i in lines.size():
+		var l := Label.new()
+		l.text = lines[i]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 38 if i == 0 else 28)
+		l.add_theme_color_override("font_color", Color("#ffe2a0") if i == 0 else Color("#f4e9d2"))
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 10)
+		box.add_child(l)
+	box.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(box, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(main.NEXT_ROOM_DELAY - 0.3)
+	tw.tween_callback(box.queue_free)
+
+
+func _clock(seconds: float) -> String:
+	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+
+
 func player_died() -> void:
 	deaths += 1
+	room_falls += 1
 	quip("death")
 
 
@@ -247,7 +313,7 @@ func hit_stop(seconds: float) -> void:
 ## Red edges on the hurt player's half of the screen (the whole screen when it is shared).
 func hurt_flash(player: Node) -> void:
 	var f := _flash[2]
-	if Settings.split_screen:
+	if Settings.halves():
 		var order := ["Lira", "Kaya"] if Settings.swapped else ["Kaya", "Lira"]
 		f = _flash[order.find(String(player.name))] if String(player.name) in order else _flash[2]
 	f.modulate.a = 0.85
@@ -266,11 +332,16 @@ func quip(event: String, who := "") -> void:
 	_quip_last[event] = now
 	var q: Array = QUIPS[event]
 	var speaker: String = q[0] if q[0] != "" else (who if who != "" else ["Kaya", "Lira"].pick_random())
-	var lines: Array = q[2] if main.room_index >= 3 else q[1]
-	_quip.text = "%s: %s" % [speaker, lines[1 if Settings.language == "en" else 0]]
+	var lines: Array = q[2] if main.ORDER.find(main.room_index) >= main.ORDER.find(3) else q[1]
+	say(speaker, lines[1 if Settings.language == "en" else 0], QUIP_TIME)
+
+
+## Kaya or Lira says this, at the bottom of the screen.
+func say(speaker: String, text: String, time: float) -> void:
+	_quip.text = "%s: %s" % [speaker, text]
 	_quip.add_theme_color_override("font_color", KAYA_COLOR if speaker == "Kaya" else LIRA_COLOR)
 	_quip.visible = true
-	_quip_left = QUIP_TIME
+	_quip_left = time
 
 
 # ---------------------------------------------------------------- the end screen
@@ -290,11 +361,11 @@ func end_screen() -> void:
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	box.add_theme_constant_override("separation", 18)
 	layer.add_child(box)
-	var secs := int(play_time)
 	var rows := [[t("journey"), 64, Color("#ffe2a0")],
-		[t("time") % ("%d:%02d" % [secs / 60, secs % 60]), 38, Color("#f4e9d2")],
+		[t("time") % _clock(play_time), 38, Color("#f4e9d2")],
 		[t("deaths") % deaths, 38, Color("#f4e9d2")],
 		[t("pages") % main.pages.size(), 38, Color("#f4e9d2")]]
+	rows.append([Settings.t("keepsakes") % [main.STARS.total(), main.ORDER.size() * 3, main.STARS.relics(), main.RELIC.ALL.size()], 38, Color("#f4e9d2")])
 	if main.story_choice != "":
 		rows.append([t("choice_" + main.story_choice), 38, Color("#f4e9d2")])
 	# badges: the earned ones shine gold, the others stay dim (something to come back for)
@@ -336,28 +407,30 @@ func toggle_fullscreen() -> void:
 ##   - every 3D view: full resolution, MSAA 4x + SMAA, debanding, an 8K shadow atlas, no mesh LOD
 ##   - every room: light bounce (SSIL) and contact shadows (SSAO) on
 ##   - the room's strongest lamps and candles cast soft shadows (up to SHADOW_LIGHTS of them)
-func apply_quality() -> void:
-	var q: Dictionary = PERF_STEPS[perf_level]
+func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main.room (the intro's)
+	var q: Dictionary = steps[perf_level]
+	var index: int = 0 if of else (main.room_index if main else 0)
 	var root := get_tree().root
 	root.scaling_3d_scale = q.scale
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 else Viewport.SCALING_3D_MODE_FSR
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 or Settings.touch else Viewport.SCALING_3D_MODE_FSR
 	root.msaa_3d = q.msaa
 	root.positional_shadow_atlas_size = q.atlas
 	root.mesh_lod_threshold = q.lod
 	RenderingServer.directional_shadow_atlas_set_size(q.sun, true)
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, q.half, 0.5, 2, 50.0, 300.0)
 	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH, q.half, 0.5, 4, 50.0, 300.0)
-	if not main or not main.room:
+	var room: Node3D = of if of else (main.room if main else null)
+	if not room:
 		return
 	for v: SubViewport in main.find_children("*", "SubViewport", true, false):
 		v.scaling_3d_scale = q.scale
 		v.scaling_3d_mode = root.scaling_3d_mode
 		v.msaa_3d = q.msaa
-		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if Settings.touch else Viewport.SCREEN_SPACE_AA_SMAA
 		v.use_debanding = true
 		v.mesh_lod_threshold = q.lod
 		v.positional_shadow_atlas_size = q.atlas
-	for we: WorldEnvironment in main.room.find_children("*", "WorldEnvironment", true, false):
+	for we: WorldEnvironment in room.find_children("*", "WorldEnvironment", true, false):
 		var env := we.environment
 		if env:
 			if not env.has_meta("made_fog"):   # the room's own fog, to give it back on a higher step
@@ -365,20 +438,38 @@ func apply_quality() -> void:
 			env.ssao_enabled = q.ssao
 			env.ssil_enabled = q.ssil
 			env.volumetric_fog_enabled = env.get_meta("made_fog") and q.fog
-	_light_shadows(q.lamps)
-	_add_lods()   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
+			if Settings.touch and not env.has_meta("phone_light"):
+				env.set_meta("phone_light", true)   # no bounced light in a phone's renderer, and a small screen in daylight
+				env.tonemap_exposure *= 1.3
+				env.ambient_light_energy *= 1.4
+				if index == 6:           # the ballroom's black floor swallowed the fight
+					env.tonemap_exposure *= 1.15
+					env.ambient_light_energy *= 1.25
+			if not env.has_meta("rich"):
+				env.set_meta("rich", true)
+				env.glow_enabled = true            # candles, runes and Lira's wings bloom a little
+				env.glow_intensity = maxf(env.glow_intensity, 0.8)
+				env.glow_bloom = maxf(env.glow_bloom, 0.04)
+				env.adjustment_enabled = true      # richer colour, deeper shadows
+				env.adjustment_saturation = maxf(env.adjustment_saturation, 1.14)
+				env.adjustment_contrast = maxf(env.adjustment_contrast, 1.06)
+	_light_shadows(room, q.lamps)
+	if Settings.touch:
+		_phone_shadows(room)
+		PhoneRoom.lighten(room, index)
+	_add_lods(room)   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
 
 
 ## Distance detail levels for the room's heaviest still meshes (the library's book rows are 67 000
 ## triangles each, 116 of them; the candlesticks 213 000), which the art came without. Made once per mesh.
-func _add_lods() -> void:
-	if main.room.has_meta("lods"):
+func _add_lods(room: Node3D) -> void:
+	if room.has_meta("lods"):
 		return
-	main.room.set_meta("lods", true)
-	for mi: MeshInstance3D in main.room.find_children("*", "MeshInstance3D", true, false):
+	room.set_meta("lods", true)
+	for mi: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh is ArrayMesh and mi.skin == null and not mi.get_parent() is Skeleton3D:   # still meshes only
 			mi.mesh = _with_lods(mi.mesh)
-	for mm: MultiMeshInstance3D in main.room.find_children("*", "MultiMeshInstance3D", true, false):
+	for mm: MultiMeshInstance3D in room.find_children("*", "MultiMeshInstance3D", true, false):
 		if mm.multimesh and mm.multimesh.mesh is ArrayMesh and mm.visible:
 			_split(mm, _with_lods(mm.multimesh.mesh))
 
@@ -446,8 +537,8 @@ func _with_lods(m: ArrayMesh) -> ArrayMesh:
 
 ## Soft shadows from the room's brightest lamps and candles: the strongest omni / spot lights (by
 ## brightness x reach) that the room didn't give a shadow, until `count` lights cast one.
-func _light_shadows(count: int) -> void:
-	var lights: Array = main.room.find_children("*", "Light3D", true, false).filter(func(l):
+func _light_shadows(room: Node3D, count: int) -> void:
+	var lights: Array = room.find_children("*", "Light3D", true, false).filter(func(l):
 		return (l is OmniLight3D or l is SpotLight3D) and l.visible)
 	for l in lights:   # take back the ones given before (the step may have changed)
 		if l.has_meta("polish_shadow"):
@@ -464,9 +555,23 @@ func _light_shadows(count: int) -> void:
 		l.set_meta("polish_shadow", true)
 
 
+## Every shadow pass draws the room again, and that was most of a phone's work: the sun casts in one pass
+## instead of four, and a lamp (six passes) casts only where no sun or spot light already grounds things.
+func _phone_shadows(room: Node3D) -> void:
+	var lights: Array = room.find_children("*", "Light3D", true, false).filter(func(l): return l.shadow_enabled)
+	var grounded := lights.any(func(l): return not l is OmniLight3D)
+	for l in lights:
+		if l is DirectionalLight3D:
+			l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			l.directional_shadow_max_distance = 40.0
+		elif l is OmniLight3D:
+			l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+			l.shadow_enabled = not grounded
+
+
 ## One graphics step (0 = the highest); saved.
 func set_perf_level(level: int) -> void:
-	perf_level = clampi(level, 0, PERF_STEPS.size() - 1)
+	perf_level = clampi(level, 0, steps.size() - 1)
 	_slow_for = 0.0
 	_settle = SETTLE
 	apply_quality()
@@ -476,12 +581,12 @@ func set_perf_level(level: int) -> void:
 ## A few seconds below SLOW_FPS during play: one graphics step down. Not right after a room loads (shaders
 ## warming up), never headless (tests).
 func _watch_speed(fps: float, delta: float) -> void:
-	if DisplayServer.get_name() == "headless" or perf_level >= PERF_STEPS.size() - 1:
+	if DisplayServer.get_name() == "headless" or perf_level >= steps.size() - 1:
 		return
 	if _settle > 0.0:
 		_settle -= delta
 		return
-	_slow_for = _slow_for + delta if fps > 0 and fps < SLOW_FPS else maxf(_slow_for - delta * 2.0, 0.0)
+	_slow_for = _slow_for + delta if fps > 0 and fps < (PHONE_SLOW_FPS if Settings.touch else SLOW_FPS) else maxf(_slow_for - delta * 2.0, 0.0)
 	if _slow_for >= SLOW_AFTER:
 		set_perf_level(perf_level + 1)
 
@@ -500,7 +605,9 @@ func _load_graphics() -> void:
 	var cfg := ConfigFile.new()
 	if Settings.persist and cfg.load(GRAPHICS_PATH) == OK:
 		fullscreen = cfg.get_value("graphics", "fullscreen", fullscreen)
-		perf_level = clampi(cfg.get_value("graphics", "perf_level", 0), 0, PERF_STEPS.size() - 1)
+		perf_level = clampi(cfg.get_value("graphics", "perf_level", 0), 0, steps.size() - 1)
+	if Settings.touch:
+		Engine.max_fps = PHONE_FPS
 	if fullscreen:
 		_apply_window()
 

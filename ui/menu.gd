@@ -83,6 +83,7 @@ func _ready() -> void:
 	center.add_child(_column)
 	_logo = TextureRect.new()
 	_logo.texture = preload("res://ui/logo.png")
+	_logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # smooth when a phone shows it small
 	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_logo.custom_minimum_size = Vector2(980, 450)
@@ -114,6 +115,10 @@ func _ready() -> void:
 	_footer.offset_bottom = -20
 	add_child(_footer)
 	resized.connect(_place_sparkles)
+	if main.net:
+		main.net.changed.connect(func() -> void:
+			if visible and screen in ["two_phones", "main"]:
+				open(screen))
 
 
 func open(which: String) -> void:
@@ -125,6 +130,9 @@ func open(which: String) -> void:
 	var in_game: bool = main.room != null
 	_title.text = Settings.t(which)
 	_logo.visible = which == "main"
+	if Settings.touch:
+		_logo.custom_minimum_size = Vector2(980, 330)   # six buttons have to fit under it
+		_column.add_theme_constant_override("separation", 10)
 	_title.visible = which != "main"
 	_bg.visible = not in_game          # in the game the paused room shows behind a dark shade
 	for art in _art:
@@ -133,37 +141,69 @@ func open(which: String) -> void:
 	_sparkles.emitting = not Settings.reduce_motion
 	_sparkles.visible = not Settings.reduce_motion and not in_game
 	_help.text = Settings.t("menu_help")
+	_help.visible = not Settings.touch
 	_footer.text = Settings.t("team") if which == "main" else ""
 	match which:
 		"main":
 			_back = ""
 			if main.PROGRESS.has_save():   # scripts/progress.gd: the room the players reached last time
 				_button("", func() -> void: main.continue_game()).text = main.polish.t("continue")
-			_button("start", func() -> void: main.play_intro())
-			_button("levels", func() -> void: open("levels"))
-			_button("characters", func() -> void: open("characters"))
+			var guest: bool = main.net != null and main.net.client()
+			if not guest:
+				_button("start", func() -> void: main.play_intro())
+				_button("levels", func() -> void: open("levels"))
+			if Settings.touch:
+				_button("two_phones", func() -> void: open("two_phones"))
+			if not Settings.touch:
+				_button("characters", func() -> void: open("characters"))
 			_button("settings", func() -> void: open("settings"))
+			if Settings.touch:
+				_button("credits", func() -> void: open("credits"))
 			_button("quit", func() -> void: get_tree().quit())
 		"pause":
 			_back = ""
 			_title.text = Settings.t("paused")
 			_button("resume", func() -> void: main.resume())
+			if not Settings.touch:   # (the phone has its own button on the screen)
+				_button("t_hint", func() -> void:
+					main.resume()
+					main.hints.ask())
 			_button("restart", func() -> void: main.restart_room())
-			_button("characters", func() -> void: open("characters"))
+			if not Settings.touch:
+				_button("characters", func() -> void: open("characters"))
 			_button("settings", func() -> void: open("settings"))
 			_button("main_menu", func() -> void: main.to_main_menu())
 			_button("quit", func() -> void: get_tree().quit())
+		"two_phones":
+			_back = "main"
+			var net: Node = main.net
+			if net.status != "":
+				_label(Settings.t(net.status), CYAN)
+			if not net.linked and not net.hosting:
+				_button("net_host", func() -> void: net.host())
+				_button("net_join", func() -> void: net.join())
+			else:
+				_button("net_stop", func() -> void: net.stop())
+			_button("back", back)
+		"credits":
+			_back = "main"
+			_label(Settings.t("credits_team"), GOLD_LIGHT)
+			_label("Ahmed · Murat · Muhammad · Zaid\nAbdulrahman · Kairoski18", CREAM)
+			_label(Settings.t("credits_assets"), CYAN)
+			_button("back", back)
 		"settings":
 			_back = "pause" if in_game else "main"
 			_button("language", _then_refresh(Settings.next_language))
 			_button("sound_off" if Settings.muted else "sound_on", _then_refresh(Settings.toggle_mute))
 			_slider("volume", Settings.volume, Settings.set_volume)
 			_slider("music_volume", Settings.music_volume, Settings.set_music_volume)
-			_button("split_on" if Settings.split_screen else "split_off",
-					_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
+			if not Settings.touch:
+				_button("split_on" if Settings.split_screen else "split_off",
+						_then_refresh(func() -> void: main.set_split_screen(not Settings.split_screen)))
 			_button("motion_off" if Settings.reduce_motion else "motion_on", _then_refresh(Settings.toggle_motion))
-			var p: Node = main.polish   # scripts/polish.gd: fullscreen (also F11)
-			_button("", _then_refresh(p.toggle_fullscreen)).text = p.t("fullscreen_on" if p.fullscreen else "fullscreen_off")
+			if not Settings.touch:
+				var p: Node = main.polish   # scripts/polish.gd: fullscreen (also F11)
+				_button("", _then_refresh(p.toggle_fullscreen)).text = p.t("fullscreen_on" if p.fullscreen else "fullscreen_off")
 			_button("back", back)
 		"characters":
 			_back = "pause" if in_game else "main"
@@ -178,12 +218,27 @@ func open(which: String) -> void:
 		"levels":
 			_back = "main"
 			var names: Array = Settings.t("room_names")
-			for i in names.size():
-				var b := _button("", func() -> void: main.start_game(i))
-				b.text = Settings.t("room") % [i + 1, names[i]]
+			_label(Settings.t("keepsakes") % [main.STARS.total(), main.ORDER.size() * 3, main.STARS.relics(), main.RELIC.ALL.size()], GOLD_LIGHT)
+			for i in main.ORDER.size():
+				var index: int = main.ORDER[i]
+				var b := _button("", func() -> void: main.start_game(index))
+				b.text = Settings.t("room") % [i + 1, names[index]]
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.custom_minimum_size.y = 62   # nine rooms on one screen
+				var row: Control = preload("res://ui/star_row.gd").make(main.STARS.of(index),
+						int(main.STARS.has_relic(index)) if main.RELIC.ALL.has(index) else -1, 13.0)
+				row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+				row.offset_left = -150
+				row.offset_right = -20
+				row.offset_top = -15
+				row.offset_bottom = 15
+				b.add_child(row)
 			_button("back", back)
 	_opening = true
-	_list.get_child(_first_focusable()).grab_focus.call_deferred()
+	var first: Control = _list.get_child(_first_focusable())
+	(func() -> void:
+		if is_instance_valid(first) and first.is_inside_tree():
+			first.grab_focus()).call_deferred()
 	(func() -> void: _opening = false).call_deferred()
 	_fade_in()
 
@@ -251,7 +306,7 @@ func _then_refresh(action: Callable) -> Callable:
 func _button(key: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = Settings.t(key) if key != "" else ""
-	b.custom_minimum_size.y = 64
+	b.custom_minimum_size.y = 80 if Settings.touch else 64
 	b.pressed.connect(func() -> void: Sound.play("ui_click", -4.0))
 	b.pressed.connect(action)
 	b.focus_entered.connect(func() -> void:
@@ -280,7 +335,7 @@ func _slider(key: String, value: float, on_change: Callable) -> void:
 	s.max_value = 1.0
 	s.step = 0.1
 	s.value = value
-	s.custom_minimum_size.y = 44
+	s.custom_minimum_size.y = 72 if Settings.touch else 44
 	s.value_changed.connect(on_change)
 	_list.add_child(s)
 
@@ -377,7 +432,12 @@ func _make_theme() -> Theme:
 	font.font_names = PackedStringArray(["Cambria", "Georgia", "Palatino Linotype", "Book Antiqua", "serif"])
 	font.font_weight = 700
 	t.default_font = font
-	t.default_font_size = 32
+	if Settings.touch:   # a phone has none of those: the game's own face
+		var own := FontVariation.new()
+		own.base_font = preload("res://ui/fonts/EBGaramond.ttf")
+		own.variation_opentype = {"wght": 700}
+		t.default_font = own
+	t.default_font_size = 38 if Settings.touch else 32
 	t.set_stylebox("normal", "Button", _box(CARD, Color(1, 1, 1, 0.10), 2))
 	t.set_stylebox("hover", "Button", _box(CARD_HOVER, Color(GOLD, 0.55), 2))
 	t.set_stylebox("pressed", "Button", _box(CARD_PRESSED, GOLD, 2))

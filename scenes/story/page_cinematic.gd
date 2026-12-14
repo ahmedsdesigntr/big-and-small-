@@ -848,6 +848,7 @@ func _build_ui() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
 	hint.add_theme_font_size_override("font_size", 22)
+	hint.visible = not Settings.touch   # the phone has a Skip button
 	_ui.add_child(hint)
 
 

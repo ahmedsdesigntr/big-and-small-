@@ -80,6 +80,13 @@ func _scan() -> void:
 					var kaya_p := _room.get_node_or_null("Kaya")
 					_add(n, "Lira", "move", func() -> String: return "g_stay_plate" if n.pressed else "g_stand_plate",
 							func() -> bool: return kaya_p == null or kaya_p.global_position.y < n.global_position.y - 3.5)
+			"mirror.gd":
+				_add(n, n.who, "use", "g_turn_mirror", func() -> bool: return true)
+			"lift.gd":
+				_add(n.plate, "Kaya", "move", "g_weight", func() -> bool: return n.counter == 0)
+				_add(n.car, "any", "move", "g_lift_ride", func() -> bool: return n.load_on_car == 0 and n.car.position.y < 0.5)
+			"relic.gd":
+				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.get_overlapping_bodies().size() > 0)
 			"page.gd":
 				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.visible)
 			"pushable.gd":
@@ -233,7 +240,14 @@ func _process(_delta: float) -> void:
 			# no higher than this player's camera shows (Lira's camera is close and low)
 			at.y = minf(at.y, p.global_position.y + (6.5 if p.can_push_heavy else 1.2))
 			var button := _val(best.button)
-			pr.show_prompt(best.node, at, String(GLYPH.get(button, "")), _key_text(p, button), String(Settings.t(_val(best.text))))
+			var glyph := "" if Settings.touch and button != "move" else String(GLYPH.get(button, ""))
+			pr.show_prompt(best.node, at, glyph, _key_text(p, button), String(Settings.t(_val(best.text))))
+
+
+## The word on the button this player's prompt asks for now ("" = none): the phone lights that button up.
+func wanted(p: Node) -> String:
+	var pr = _prompts.get(p)
+	return pr._key.text if is_instance_valid(pr) and pr._shown else ""
 
 
 ## Distance from the player to this entry's part if the player can act on it now, else INF.
@@ -343,9 +357,11 @@ func _on(n: Node) -> bool:
 
 
 func _key_text(p: Node, button: String) -> String:
-	if p.device in Input.get_connected_joypads() or p.device >= p.KEYS.size():
-		return ""
 	if button == "move":
+		return ""
+	if Settings.touch:
+		return String(Settings.t(p.button_word(button)))
+	if p.device in Input.get_connected_joypads() or p.device >= p.KEYS.size():
 		return ""
 	var keys: Dictionary = p.KEYS[p.device]
 	if not keys.has(button):
@@ -382,6 +398,7 @@ func _beam(door: Node3D) -> void:
 ## and the word, a little pointer under it down to the part. It pops in, floats gently, the button pulses;
 ## it stays inside the screen and hides when the part is behind the camera.
 class Prompt extends Control:
+	const THUMB := Vector2(620, 480)   ## phone: the corner its buttons fill (scripts/touch.gd), kept clear
 	var player: Node
 	var main: Node
 	var split := false   ## made for split screen (two views) or one shared screen
@@ -420,10 +437,10 @@ class Prompt extends Control:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		_panel.add_child(row)
 		_glyph = TextureRect.new()
-		_glyph.custom_minimum_size = Vector2(38, 38)
+		_glyph.custom_minimum_size = Vector2.ONE * (56 if Settings.touch else 38)
 		_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_glyph.pivot_offset = Vector2(19, 19)
+		_glyph.pivot_offset = _glyph.custom_minimum_size * 0.5
 		row.add_child(_glyph)
 		_key = Label.new()   # a key cap for the keyboard
 		var cap := StyleBoxFlat.new()
@@ -438,11 +455,11 @@ class Prompt extends Control:
 		cap.shadow_size = 1
 		_key.add_theme_stylebox_override("normal", cap)
 		_key.add_theme_color_override("font_color", Color(0.1, 0.08, 0.16))
-		_key.add_theme_font_size_override("font_size", 20)
+		_key.add_theme_font_size_override("font_size", 30 if Settings.touch else 20)
 		_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(_key)
 		_label = Label.new()
-		_label.add_theme_font_size_override("font_size", 22)
+		_label.add_theme_font_size_override("font_size", 33 if Settings.touch else 22)
 		_label.add_theme_color_override("font_color", Color("#fff3d6"))
 		_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		_label.add_theme_constant_override("outline_size", 3)
@@ -490,8 +507,9 @@ class Prompt extends Control:
 		var sz := _panel.size
 		_panel.pivot_offset = Vector2(sz.x * 0.5, sz.y)
 		var pos := spot - Vector2(sz.x * 0.5, sz.y + 18.0 + 4.0 * sin(t * 2.4))
-		pos.x = clampf(pos.x, 12.0, view.x - sz.x - 12.0)
 		pos.y = clampf(pos.y, 12.0, view.y - sz.y - 40.0)
+		var under_thumb: bool = Settings.touch and pos.y + sz.y > view.y - THUMB.y
+		pos.x = clampf(pos.x, 12.0, view.x - sz.x - (THUMB.x if under_thumb else 12.0))
 		var keep := _keep_out()
 		if keep.has_area() and Rect2(pos, sz).grow(6.0).intersects(keep):
 			if keep.end.x + 10.0 + sz.x <= view.x - 12.0:

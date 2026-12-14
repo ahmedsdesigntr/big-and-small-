@@ -669,8 +669,8 @@ text_en = "Two graves beneath the roses: Mavren's parents, a giant and a fairy.
 [node name="Exit" parent="." instance=ExtResource("8_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 19, 0, 5.5)
 page = NodePath("../Page")
-message = "Yumruk tokuşturma. Oda 4 tamam."
-message_en = "A fist bump. Room 4 done."
+message = "Yumruk tokuşturma. Oda tamam."
+message_en = "A fist bump. Room done."
 
 [node name="Plants0" type="StaticBody3D" parent="Build"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -8, 0.75, 6.25)

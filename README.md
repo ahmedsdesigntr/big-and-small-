@@ -46,6 +46,21 @@ Oyun içinde:
 | Ruh uçuşu | | Ruh dışarıdayken: Çarpı / `Enter` yüksel, Kare / `/` alçal (en fazla +3 m) |
 | Ruhu geri çağır | | R1 / `,` : ruh döner, beden yerinde kalır |
 
+## Telefon sürümü (`mobile` dalı)
+
+Aynı oyun; telefonda (`OS.has_feature("mobile")`) ya da bilgisayarda `--touch` ile açılınca `Settings.touch` doğru olur.
+Bilgisayarda denemek için (fare parmak yerine geçer):
+`Godot --path . --rendering-method mobile --resolution 1600x720 -- --touch`
+
+- **Dokunmatik tuşlar:** `scripts/touch.gd`. Sanal bir koldur, yalnız kol olayı gönderir. Sol taraf yürütür, sağ taraf kamerayı çevirir.
+  Her tuşta o an yaptığı işin adı yazar (`button_word()`: `player.gd`, `kaya.gd`, `lira.gd`); işi yoksa gizlenir, ipucunun istediği tuş parlar.
+- **Tek oyuncu ikisini de oynar:** sağ üstteki düğme öbür karaktere geçirir. Bekleyen karakter yerinde durur, zarar görmez (`waiting`),
+  çıkışta ve son darbede "Birlikte"ye basınca kendiliğinden katılır. Lira'nın ruhunun gördüğü rünler 20 sn daha görünür kalır.
+- **Yazılar:** kol tuşu adı geçen metinlerin telefon hali `Settings.TOUCH_TEXTS` içinde.
+- **İki telefon:** `scripts/net.gd`. Her telefon oyunun tamamını çalıştırır; öbürünün tuş basışlarını ve konumunu alıp ikinci kol gibi işler. Oda, sandık ve Kral'da kurucunun dediği geçerlidir. Test: `tests/test_net.gd`.
+- **Grafik:** `polish.gd` içindeki `PHONE_STEPS`; 40 FPS'in altına düşerse kendisi bir kademe iner. 3B dokular en fazla 512 piksel ve telefon biçiminde (ETC2).
+- **Araçlar:** `tools/shots_mobile.gd` telefon görüntüsü alır, `tools/cost_mobile.gd` her odanın telefona yükünü yazar. Test: `tests/test_touch.gd`.
+
 ## Odalar (plana göre, gri kutularla)
 
 | Dosya | Oda | Çözüm |

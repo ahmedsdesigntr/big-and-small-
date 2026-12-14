@@ -242,6 +242,8 @@ func _fly_in(i: int) -> void:
 	while hold > 0.0 and not _skip:
 		await get_tree().process_frame
 		hold -= get_process_delta_time()
+	if not is_instance_valid(big):
+		return   # a new game started meanwhile (reset)
 	var r := _hud_rect()
 	big.pivot_offset = Vector2.ZERO
 	big.scale = Vector2.ONE
@@ -251,6 +253,8 @@ func _fly_in(i: int) -> void:
 	m.tween_property(big, "size", r.size, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	m.tween_property(glow, "modulate:a", 0.0, 0.8)
 	await m.finished
+	if not is_instance_valid(big):
+		return
 	big.queue_free()
 	glow.queue_free()
 	_scratch.erase(big)

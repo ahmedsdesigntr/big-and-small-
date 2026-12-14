@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/parts/pushable.gd" id="1_warhq"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_diff_1k.jpg" id="2_jb3bb"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.jpg" id="3_pxc7j"]
+[ext_resource type="Texture2D" path="res://art/environment/polyhaven/textures/dark_wooden_planks/dark_wooden_planks_rough_1k.jpg" id="4_nnb0m"]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.36, 0.22, 0.13, 1)
+
+[sub_resource type="BoxMesh" id="M_BodyMesh_0"]
+material = SubResource("wood")
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxShape3D" id="crate_s"]
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="crate_planks"]
+albedo_color = Color(0.85, 0.62, 0.45, 1)
+albedo_texture = ExtResource("2_jb3bb")
+roughness_texture = ExtResource("4_nnb0m")
+normal_enabled = true
+normal_texture = ExtResource("3_pxc7j")
+uv1_scale = Vector3(0.9, 0.9, 0.9)
+uv1_triplanar = true
+
+[sub_resource type="BoxMesh" id="crate_core"]
+material = SubResource("crate_planks")
+size = Vector3(1.32, 1.32, 1.32)
+
+[sub_resource type="StandardMaterial3D" id="crate_frame"]
+albedo_color = Color(0.5, 0.33, 0.22, 1)
+albedo_texture = ExtResource("2_jb3bb")
+roughness = 0.9
+uv1_scale = Vector3(1.5, 1.5, 1.5)
+uv1_triplanar = true
+
+[sub_resource type="BoxMesh" id="crate_post"]
+material = SubResource("crate_frame")
+size = Vector3(0.16, 1.4, 0.16)
+
+[sub_resource type="BoxMesh" id="crate_rail"]
+material = SubResource("crate_frame")
+size = Vector3(1.4, 0.16, 0.16)
+
+[sub_resource type="BoxMesh" id="crate_brace"]
+material = SubResource("crate_frame")
+size = Vector3(1.6, 0.14, 0.05)
+
+[node name="Crate" type="CharacterBody3D" unique_id=304041206 groups=["blocks_shaft", "heavy", "liftable"]]
+script = ExtResource("1_warhq")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=422472556]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+visible = false
+mesh = SubResource("M_BodyMesh_0")
+
+[node name="BodyShape" type="CollisionShape3D" parent="." unique_id=267344708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("crate_s")
+
+[node name="Look" type="Node3D" parent="." unique_id=678650198]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Core" type="MeshInstance3D" parent="Look" unique_id=1147544761]
+mesh = SubResource("crate_core")
+
+[node name="Post0" type="MeshInstance3D" parent="Look" unique_id=1991244170]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post1" type="MeshInstance3D" parent="Look" unique_id=269743382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post2" type="MeshInstance3D" parent="Look" unique_id=1707950977]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, -0.62)
+mesh = SubResource("crate_post")
+
+[node name="Post3" type="MeshInstance3D" parent="Look" unique_id=37082189]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0, 0.62)
+mesh = SubResource("crate_post")
+
+[node name="RailX0" type="MeshInstance3D" parent="Look" unique_id=619118889]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ0" type="MeshInstance3D" parent="Look" unique_id=420457369]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX1" type="MeshInstance3D" parent="Look" unique_id=179187736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ1" type="MeshInstance3D" parent="Look" unique_id=472836971]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, -0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX2" type="MeshInstance3D" parent="Look" unique_id=346438108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, -0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ2" type="MeshInstance3D" parent="Look" unique_id=599919715]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="RailX3" type="MeshInstance3D" parent="Look" unique_id=1190173311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0.62)
+mesh = SubResource("crate_rail")
+
+[node name="RailZ3" type="MeshInstance3D" parent="Look" unique_id=544000880]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.62, 0.62, 0)
+mesh = SubResource("crate_rail")
+
+[node name="BraceF" type="MeshInstance3D" parent="Look" unique_id=985779914]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, 0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceB" type="MeshInstance3D" parent="Look" unique_id=1976736170]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, 0, 0, -0.68)
+mesh = SubResource("crate_brace")
+
+[node name="BraceL" type="MeshInstance3D" parent="Look" unique_id=355544967]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, -0.68, 0, 0)
+mesh = SubResource("crate_brace")
+
+[node name="BraceR" type="MeshInstance3D" parent="Look" unique_id=1462472759]
+transform = Transform3D(0, 0, -1, 0.7071, 0.7071, 0, 0.7071, -0.7071, 0, 0.68, 0, 0)
+mesh = SubResource("crate_brace")
