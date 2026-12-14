@@ -46,7 +46,6 @@ const PHONE_STEPS := [
 	{"scale": 0.7, "msaa": Viewport.MSAA_2X, "atlas": 2048, "sun": 2048, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 6.0},
 	{"scale": 0.55, "msaa": Viewport.MSAA_DISABLED, "atlas": 1024, "sun": 1024, "lamps": 0, "half": true, "ssil": false, "ssao": false, "fog": false, "lod": 8.0},
 ]
-const PhoneRoom := preload("res://scripts/phone_room.gd")
 const PHONE_FPS := 60            ## no faster (heat, battery)...
 const PHONE_SLOW_FPS := 40       ## ...and below this it steps down
 ## The floor of each room, for the footsteps (Sound.surface): "" = wood (the steps as they are).
@@ -383,7 +382,6 @@ func apply_quality() -> void:
 	_light_shadows(q.lamps)
 	if Settings.touch:
 		_phone_shadows()
-		PhoneRoom.lighten(main.room, main.room_index)
 	_add_lods()   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
 
 
