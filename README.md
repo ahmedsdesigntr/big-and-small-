@@ -57,6 +57,7 @@ Bilgisayarda denemek için (fare parmak yerine geçer):
 - **Tek oyuncu ikisini de oynar:** sağ üstteki düğme öbür karaktere geçirir. Bekleyen karakter yerinde durur, zarar görmez (`waiting`),
   çıkışta ve son darbede "Birlikte"ye basınca kendiliğinden katılır. Lira'nın ruhunun gördüğü rünler 20 sn daha görünür kalır.
 - **Yazılar:** kol tuşu adı geçen metinlerin telefon hali `Settings.TOUCH_TEXTS` içinde.
+- **İki telefon:** `scripts/net.gd`. Her telefon oyunun tamamını çalıştırır; öbürünün tuş basışlarını ve konumunu alıp ikinci kol gibi işler. Oda, sandık ve Kral'da kurucunun dediği geçerlidir. Test: `tests/test_net.gd`.
 - **Grafik:** `polish.gd` içindeki `PHONE_STEPS`; 40 FPS'in altına düşerse kendisi bir kademe iner. 3B dokular en fazla 512 piksel ve telefon biçiminde (ETC2).
 - **Araçlar:** `tools/shots_mobile.gd` telefon görüntüsü alır, `tools/cost_mobile.gd` her odanın telefona yükünü yazar. Test: `tests/test_touch.gd`.
 

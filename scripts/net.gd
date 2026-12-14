@@ -57,6 +57,7 @@ func join(address := "") -> void:
 		_connect(address)
 		return
 	_beacon = PacketPeerUDP.new()
+	_beacon.set_broadcast_enabled(true)   # on Android this lets the Wi-Fi hand us broadcasts
 	if _beacon.bind(BEACON_PORT) != OK:
 		stop("net_failed")
 

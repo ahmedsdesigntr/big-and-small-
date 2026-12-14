@@ -10,15 +10,19 @@ Son güncelleme: 14 Aralık 2026, gece. Her şey yalnız bu bilgisayarda kayıtl
 - "Tut" düğmesi artık yalnız kapı tutulabilecek kadar yakınken görünüyor. Lira'nın bedeni yeniden oluşurken işe yaramayan düğmeler gizleniyor.
 - Bütün testler tek komutla, yaklaşık 2 dakikada: `bash tests/run_all.sh "<Godot console exe>"`.
 
+- **2. aşama, iki telefon (aynı Wi-Fi):** menüde "İki telefon" → "Oyun kur (Kaya)" / "Oyuna katıl (Lira)" (`scripts/net.gd`). Kurucu oyunu başlatır; oda, sayfa, bulmaca, duraklatma ve boss durumu ikisinde de aynı. Biri koparsa kurucu ikisini tek başına oynayabilir, öbürü yeniden katılabilir.
+
 ## Test sonuçları
-- Son tam koşuda 16 testin hepsi ve telefon modunda baştan sona oynanış geçti.
-- Gerçek telefonda **denenmedi**.
+- 17 testin hepsi geçti (`bash tests/run_all.sh "<Godot console exe>"`), telefon modunda baştan sona oynanış da.
+- İki telefon testi (`tests/test_net.gd`) bu bilgisayarda iki oyun kopyasıyla: hepsi geçti; adres yazmadan bulma da çalıştı.
+- Gerçek telefonda ve gerçek Wi-Fi'da **denenmedi**.
 
 ## Eksik / bilinen
 - APK henüz yok (aşağıdaki karara bağlı).
 - En ağır oda 7. oda (balo salonu).
 - **Oda hafifletme alındı:** duvarlar tek dokuya indi, dekor birleşti (`scripts/phone_room.gd`); 7. odada çizim 1585→1219, görüntü aynı. İlk açılışta bekleme: bilgisayarda en çok 1,2 sn (siyah ekranda), telefonda daha uzun olabilir.
-- 2. aşama (iki telefon, aynı Wi-Fi) **başlamadı**.
+- İki telefonda bazı modemler cihazların birbirini görmesini engeller; elle adres yazma ekranı yok.
+- İki telefonda boss dövüşü baştan sona oynanarak denenmedi (yalnız evre ve can eşitliği).
 
 ## Ahmed'in karar vermesi gerekenler
 1. APK üretmek için yaklaşık 1,7 GB araç indirilsin mi ve Google'ın Android SDK lisansı senin adına kabul edilsin mi?
