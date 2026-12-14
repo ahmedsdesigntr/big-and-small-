@@ -86,6 +86,11 @@ func _ready() -> void:
 	polish.main = self
 	add_child(polish)
 	if Settings.touch:
+		var face := FontVariation.new()
+		face.base_font = preload("res://ui/fonts/EBGaramond.ttf")
+		face.variation_opentype = {"wght": 600}
+		ThemeDB.get_default_theme().default_font = face
+		ThemeDB.fallback_font = face
 		touch = preload("res://scripts/touch.gd").new()
 		touch.main = self
 		add_child(touch)
@@ -657,9 +662,26 @@ func _show_screen(screen: SubViewportContainer) -> void:
 ## The character not played here waits, or is the other phone's.
 func _set_role(who: String) -> void:
 	var p: Node = room.get_node(who)
+	if touch and not p.has_node("PhoneGlow"):
+		p.add_child(_glow_for(who))
 	var other := not _on_screen(who)
 	p.remote = other and net != null and net.linked
 	p.waiting = other and not p.remote
+
+
+## A small screen in daylight loses a dark character in a dark room: each carries a soft light of their colour
+## (Lira also a pool of it on the floor under her, she is half a metre tall).
+func _glow_for(who: String) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.name = "PhoneGlow"
+	var kaya := who == "Kaya"
+	light.light_color = Color(1.0, 0.86, 0.62) if kaya else Color(0.55, 0.92, 1.0)
+	light.light_energy = 0.9 if kaya else 1.2
+	light.omni_range = 5.5 if kaya else 3.0
+	light.omni_attenuation = 1.4
+	light.light_specular = 0.2
+	light.position = Vector3(0, 3.6, 1.6) if kaya else Vector3(0, 0.9, 0.5)
+	return light
 
 
 ## touch.gd swapped characters.
@@ -832,6 +854,14 @@ func _style_card(paper: bool) -> void:
 			_card.add_theme_font_size_override("font_size", 30)
 	else:
 		_card.remove_theme_stylebox_override("normal")
+		if touch:
+			var dark := StyleBoxFlat.new()
+			dark.bg_color = Color(0.05, 0.035, 0.09, 0.82)
+			dark.border_color = Color(0.91, 0.69, 0.29, 0.55)
+			dark.set_border_width_all(2)
+			dark.set_corner_radius_all(16)
+			dark.set_content_margin_all(16)
+			_card.add_theme_stylebox_override("normal", dark)
 		_card.add_theme_font_size_override("font_size", 30)
 		_card.remove_theme_color_override("font_color")
 		_card.add_theme_constant_override("outline_size", 10)

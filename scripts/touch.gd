@@ -31,6 +31,9 @@ const MOVES := {
 const KAYA := Color("#e8b04a")
 const LIRA := Color("#7fe6f7")
 
+var _face: GradientTexture2D          ## a button's dark, softly lit face
+var _icons := {}                     ## icon name -> Texture2D (ui/icons/touch/, tools/make_touch_art.py)
+var _font: Font
 var main: Node
 var device := 0                      ## the controller we are: the character whose device this is (Settings.device_for)
 var _pad := Control.new()
@@ -50,6 +53,20 @@ func _ready() -> void:
 	_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pad.draw.connect(_draw_pad)
 	add_child(_pad)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.62, 0.96, 1.0])
+	g.colors = PackedColorArray([Color(0.27, 0.21, 0.4, 0.82), Color(0.11, 0.08, 0.19, 0.78), Color(0.06, 0.045, 0.11, 0.72), Color(0.06, 0.045, 0.11, 0.0)])
+	_face = GradientTexture2D.new()
+	_face.gradient = g
+	_face.fill = GradientTexture2D.FILL_RADIAL
+	_face.fill_from = Vector2(0.5, 0.5)
+	_face.fill_to = Vector2(0.5, 1.0)
+	_face.width = 256
+	_face.height = 256
+	var face := FontVariation.new()
+	face.base_font = preload("res://ui/fonts/EBGaramond.ttf")
+	face.variation_opentype = {"wght": 700}
+	_font = face
 	if not OS.has_feature("mobile"):
 		Input.emulate_touch_from_mouse = true   # trying it on a computer: the mouse is the finger
 
@@ -102,14 +119,14 @@ func _player() -> Node3D:
 func _layout() -> Dictionary:
 	var size := _pad.size - Vector2(_notch(), 0.0)
 	if not _playing():
-		return {JOY_BUTTON_A: {"at": Vector2(size.x - 110, size.y - 110), "r": 72.0, "word": Settings.t("t_skip"), "color": Color.WHITE, "glow": false}}
+		return {JOY_BUTTON_A: {"at": Vector2(size.x - 110, size.y - 110), "r": 72.0, "word": Settings.t("t_skip"), "icon": "skip", "color": Color.WHITE, "glow": false}}
 	var p := _player()
 	var kaya: bool = p.can_push_heavy
 	var out := {
-		JOY_BUTTON_START: {"at": Vector2(size.x - 90, 90), "r": 60.0, "word": "", "color": Color.WHITE, "glow": false},
+		JOY_BUTTON_START: {"at": Vector2(size.x - 90, 90), "r": 60.0, "word": "", "icon": "pause", "color": Color.WHITE, "glow": false},
 	}
 	if not main.net.linked:   # with two phones each one keeps their own character
-		out[SWAP] = {"at": Vector2(size.x - 270, 110), "r": 84.0, "word": Settings.t("t_to_lira" if kaya else "t_to_kaya"), "color": LIRA if kaya else KAYA, "glow": false}
+		out[SWAP] = {"at": Vector2(size.x - 270, 110), "r": 84.0, "word": Settings.t("t_to_lira" if kaya else "t_to_kaya"), "icon": "swap", "color": LIRA if kaya else KAYA, "glow": false}
 	var guide: Node = main.room.get_node_or_null("Guide")
 	var wanted: String = guide.wanted(p) if guide else ""
 	for move: String in MOVES:
@@ -118,7 +135,7 @@ func _layout() -> Dictionary:
 			continue
 		var word: String = Settings.t(key)
 		var m: Array = MOVES[move]
-		out[m[0]] = {"at": size + m[1], "r": m[2], "word": word, "color": KAYA if kaya else LIRA,
+		out[m[0]] = {"at": size + m[1], "r": m[2], "word": word, "icon": key.trim_prefix("t_"), "color": KAYA if kaya else LIRA,
 				"glow": word == wanted or key == "t_together"}
 	return out
 
@@ -155,6 +172,7 @@ func _down(finger: int, at: Vector2) -> void:
 				swap()
 			else:
 				_held[finger] = [id, device]
+				Input.vibrate_handheld(12, 0.35)
 				_send(id, true, device)
 				if id == JOY_BUTTON_Y and _playing() and not main.net.linked and _player().together_ready():
 					_send(id, true, 1 - device)   # the one who waits joins in
@@ -235,28 +253,53 @@ func swap() -> void:
 	main.show_focus()
 
 
+func _icon(name: String) -> Texture2D:
+	if not _icons.has(name):
+		var path := "res://ui/icons/touch/%s.png" % name
+		_icons[name] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[name]
+
+
 func _draw_pad() -> void:
-	var font := ThemeDB.fallback_font
 	var pressed := _held.values().map(func(h: Array) -> int: return h[0])
 	for id: int in _buttons:
 		var b: Dictionary = _buttons[id]
-		var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006) if b.glow else 0.0
-		_pad.draw_circle(b.at, b.r, Color(b.color, 0.45) if id in pressed else Color(0.06, 0.045, 0.11, 0.5).lerp(Color(b.color, 0.5), pulse * 0.5))
-		_pad.draw_arc(b.at, b.r, 0.0, TAU, 64, Color(b.color, 1.0 if b.glow else 0.6), 6.0 if b.glow else 3.0, true)
-		if id == JOY_BUTTON_START:
-			for x: float in [-14.0, 14.0]:
-				_pad.draw_rect(Rect2(b.at + Vector2(x - 6.0, -20.0), Vector2(12, 40)), Color.WHITE)
-			continue
-		var lines: PackedStringArray = b.word.split(" ")
-		var size := 34 if b.r > 90.0 else 29
-		var step := size * 1.1
+		var down := id in pressed
+		var r: float = b.r * (0.92 if down else 1.0)
+		var tint: Color = b.color
+		if b.glow:   # the one to press: a breathing halo
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+			for i in 3:
+				_pad.draw_arc(b.at, r + 8.0 + i * 7.0 + pulse * 6.0, 0.0, TAU, 64, Color(tint, 0.34 - i * 0.1), 7.0, true)
+		_pad.draw_texture_rect(_face, Rect2(b.at - Vector2.ONE * r * 1.04, Vector2.ONE * r * 2.08), false)
+		if down:
+			_pad.draw_circle(b.at, r * 0.95, Color(tint, 0.4))
+		_pad.draw_arc(b.at, r, 0.0, TAU, 72, Color(tint, 1.0 if b.glow or down else 0.75), 5.0 if b.glow else 3.5, true)
+		_pad.draw_arc(b.at, r - 9.0, 0.0, TAU, 72, Color(tint, 0.18), 2.0, true)
+		var icon := _icon(b.icon)
+		var lines: PackedStringArray = b.word.split(" ") if b.word != "" else PackedStringArray()
+		var size := int(clampf(r * 0.36, 27.0, 36.0))
+		var lift := 0.0 if lines.is_empty() else r * (0.24 if lines.size() == 1 else 0.42)
+		if icon:
+			var side := r * (0.86 if lines.is_empty() else (0.78 if lines.size() == 1 else 0.58))
+			_pad.draw_texture_rect(icon, Rect2(b.at - Vector2(side * 0.5, side * 0.5 + lift), Vector2.ONE * side), false,
+					Color.WHITE if down else tint.lerp(Color.WHITE, 0.55))
+		var top: float = b.at.y + r * (0.44 if lines.size() == 1 else 0.17) if icon else b.at.y
 		for i in lines.size():
-			var at: Vector2 = b.at + Vector2(-b.r, step * (i - lines.size() * 0.5) + font.get_ascent(size) * 0.9)
-			_pad.draw_string_outline(font, at, lines[i], HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, size, 8, Color(0, 0, 0, 0.6))
-			_pad.draw_string(font, at, lines[i], HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, size)
+			var at := Vector2(b.at.x - r, top + i * size * 0.98)
+			_pad.draw_string_outline(_font, at, lines[i], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, 8, Color(0, 0, 0, 0.75))
+			_pad.draw_string(_font, at, lines[i], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color("#f8efd9"))
 	if not _playing():
 		return
 	var base := _walk_from if _walk >= 0 else Vector2(280, _pad.size.y - 260)   # at rest: where the stick is
-	var seen := 0.4 if _walk >= 0 else 0.18
-	_pad.draw_arc(base, STICK, 0.0, TAU, 64, Color(1, 1, 1, seen), 4.0, true)
-	_pad.draw_circle(base + (_walk_at - _walk_from).limit_length(STICK), 56.0, Color(1, 1, 1, seen * 0.8))
+	var seen := 1.0 if _walk >= 0 else 0.5
+	var gold := KAYA if Settings.device_for("Kaya") == device else LIRA
+	_pad.draw_texture_rect(_face, Rect2(base - Vector2.ONE * STICK * 1.04, Vector2.ONE * STICK * 2.08), false, Color(1, 1, 1, 0.55 * seen))
+	_pad.draw_arc(base, STICK, 0.0, TAU, 72, Color(gold, 0.6 * seen), 3.5, true)
+	for i in 4:   # four little arrows round the ring
+		var out := Vector2.UP.rotated(i * PI / 2.0)
+		var side := out.orthogonal() * 11.0
+		_pad.draw_colored_polygon(PackedVector2Array([base + out * (STICK - 12.0), base + out * (STICK - 28.0) + side, base + out * (STICK - 28.0) - side]), Color(gold, 0.55 * seen))
+	var knob := base + (_walk_at - _walk_from).limit_length(STICK)
+	_pad.draw_texture_rect(_face, Rect2(knob - Vector2.ONE * 66.0, Vector2.ONE * 132.0), false, Color(1, 1, 1, seen + 0.2))
+	_pad.draw_arc(knob, 60.0, 0.0, TAU, 48, Color(gold, 0.9 * seen), 4.0, true)

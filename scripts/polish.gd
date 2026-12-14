@@ -380,6 +380,15 @@ func apply_quality() -> void:
 				env.set_meta("phone_light", true)   # no bounced light in a phone's renderer, and a small screen in daylight
 				env.tonemap_exposure *= 1.3
 				env.ambient_light_energy *= 1.4
+				if main.room_index == 6:           # the ballroom's black floor swallowed the fight
+					env.tonemap_exposure *= 1.15
+					env.ambient_light_energy *= 1.25
+				env.glow_enabled = true            # candles, runes and Lira's wings bloom a little
+				env.glow_intensity = maxf(env.glow_intensity, 0.8)
+				env.glow_bloom = maxf(env.glow_bloom, 0.04)
+				env.adjustment_enabled = true      # richer colour, deeper shadows
+				env.adjustment_saturation = maxf(env.adjustment_saturation, 1.14)
+				env.adjustment_contrast = maxf(env.adjustment_contrast, 1.06)
 	_light_shadows(q.lamps)
 	if Settings.touch:
 		_phone_shadows()

@@ -129,6 +129,9 @@ func open(which: String) -> void:
 	var in_game: bool = main.room != null
 	_title.text = Settings.t(which)
 	_logo.visible = which == "main"
+	if Settings.touch:
+		_logo.custom_minimum_size = Vector2(980, 330)   # six buttons have to fit under it
+		_column.add_theme_constant_override("separation", 10)
 	_title.visible = which != "main"
 	_bg.visible = not in_game          # in the game the paused room shows behind a dark shade
 	for art in _art:
@@ -153,6 +156,8 @@ func open(which: String) -> void:
 			if not Settings.touch:
 				_button("characters", func() -> void: open("characters"))
 			_button("settings", func() -> void: open("settings"))
+			if Settings.touch:
+				_button("credits", func() -> void: open("credits"))
 			_button("quit", func() -> void: get_tree().quit())
 		"pause":
 			_back = ""
@@ -174,6 +179,12 @@ func open(which: String) -> void:
 				_button("net_join", func() -> void: net.join())
 			else:
 				_button("net_stop", func() -> void: net.stop())
+			_button("back", back)
+		"credits":
+			_back = "main"
+			_label(Settings.t("credits_team"), GOLD_LIGHT)
+			_label("Ahmed · Murat · Muhammad · Zaid\nAbdulrahman · Kairoski18", CREAM)
+			_label(Settings.t("credits_assets"), CYAN)
 			_button("back", back)
 		"settings":
 			_back = "pause" if in_game else "main"
@@ -278,7 +289,7 @@ func _then_refresh(action: Callable) -> Callable:
 func _button(key: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = Settings.t(key) if key != "" else ""
-	b.custom_minimum_size.y = 88 if Settings.touch else 64
+	b.custom_minimum_size.y = 80 if Settings.touch else 64
 	b.pressed.connect(func() -> void: Sound.play("ui_click", -4.0))
 	b.pressed.connect(action)
 	b.focus_entered.connect(func() -> void:
@@ -404,6 +415,11 @@ func _make_theme() -> Theme:
 	font.font_names = PackedStringArray(["Cambria", "Georgia", "Palatino Linotype", "Book Antiqua", "serif"])
 	font.font_weight = 700
 	t.default_font = font
+	if Settings.touch:   # a phone has none of those: the game's own face
+		var own := FontVariation.new()
+		own.base_font = preload("res://ui/fonts/EBGaramond.ttf")
+		own.variation_opentype = {"wght": 700}
+		t.default_font = own
 	t.default_font_size = 38 if Settings.touch else 32
 	t.set_stylebox("normal", "Button", _box(CARD, Color(1, 1, 1, 0.10), 2))
 	t.set_stylebox("hover", "Button", _box(CARD_HOVER, Color(GOLD, 0.55), 2))
