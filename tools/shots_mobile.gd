@@ -26,7 +26,7 @@ func _initialize() -> void:
 		if n.has_method("_finish"):
 			n._finish()
 	await _seconds(1.0)
-	for i in 7:
+	for i in 9:
 		main.start_game(i)
 		await _shot("1%d_kaya" % (i + 1), 6.0)
 		main.touch.swap()

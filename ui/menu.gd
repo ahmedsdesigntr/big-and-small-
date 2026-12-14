@@ -214,9 +214,21 @@ func open(which: String) -> void:
 		"levels":
 			_back = "main"
 			var names: Array = Settings.t("room_names")
-			for i in names.size():
-				var b := _button("", func() -> void: main.start_game(i))
-				b.text = Settings.t("room") % [i + 1, names[i]]
+			_label(Settings.t("keepsakes") % [main.STARS.total(), main.ORDER.size() * 3, main.STARS.relics(), main.RELIC.ALL.size()], GOLD_LIGHT)
+			for i in main.ORDER.size():
+				var index: int = main.ORDER[i]
+				var b := _button("", func() -> void: main.start_game(index))
+				b.text = Settings.t("room") % [i + 1, names[index]]
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.custom_minimum_size.y = 62   # nine rooms on one screen
+				var row: Control = preload("res://ui/star_row.gd").make(main.STARS.of(index),
+						int(main.STARS.has_relic(index)) if main.RELIC.ALL.has(index) else -1, 13.0)
+				row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+				row.offset_left = -150
+				row.offset_right = -20
+				row.offset_top = -15
+				row.offset_bottom = 15
+				b.add_child(row)
 			_button("back", back)
 	_opening = true
 	var first: Control = _list.get_child(_first_focusable())

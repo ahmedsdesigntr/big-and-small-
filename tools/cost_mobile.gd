@@ -11,7 +11,7 @@ func _initialize() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await _seconds(0.5)
-	for i in 7:
+	for i in 9:
 		main.start_game(i)
 		await _seconds(3.0)
 		for who in ["Kaya", "Lira"]:

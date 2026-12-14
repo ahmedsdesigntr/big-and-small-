@@ -5,7 +5,7 @@ extends Node
 ##   split (default): each player gets half the screen and a camera behind them (camera_rig.gd), like It Takes Two
 ##   shared: each room's own RoomCamera, both players on one screen
 ## Walls in the group "cutaway" (the room's front side) are always hidden, so cameras can look in from outside.
-## Touchpad / Backspace restarts the room. Test keys while playing: 1-7 jump to that room.
+## Touchpad / Backspace restarts the room. H / D-pad up: a hint. Test keys while playing: 1-9 jump to that room.
 ## Settings (language, sound, who plays whom) live in the autoload Settings (scripts/settings.gd).
 # shortcut: this is a minimal GameManager; Person 2's GameManager (fades, page drawings, voice) replaces it.
 
@@ -17,20 +17,26 @@ const ROOMS := [
 	"res://scenes/rooms/room_05.tscn",  # iron gallery
 	"res://scenes/rooms/room_06.tscn",  # Mavren's study
 	"res://scenes/rooms/room_07.tscn",  # ballroom
+	"res://scenes/rooms/room_08.tscn",  # observatory
+	"res://scenes/rooms/room_09.tscn",  # clock tower
 ]
+## The order they are played in (a room's number in ROOMS never changes: saves, stars and its story hang on it).
+const ORDER := [0, 1, 7, 2, 3, 4, 5, 8, 6]
 ## Music per room (Sound.MUSIC): the house, then darker from the greenhouse on, then the boss.
-const ROOM_MUSIC := ["villa", "villa", "villa", "tension", "tension", "tension", "boss"]
+const ROOM_MUSIC := ["villa", "villa", "villa", "tension", "tension", "tension", "boss", "villa", "tension"]
 ## A quiet background loop per room under the music (audio/sfx, made by tools/make_sfx.gd): [sound, volume dB].
 ## The courtyard has its rain (scenes/rooms/lightning.gd) instead.
 const ROOM_AMBIENCE := [
 	["amb_house_loop", -14.0], ["amb_house_loop", -14.0], ["", 0.0], ["amb_greenhouse_loop", -12.0],
 	["amb_dungeon_loop", -11.0], ["amb_house_loop", -15.0], ["amb_boss_loop", -10.0],
+	["amb_house_loop", -16.0], ["amb_dungeon_loop", -15.0],
 ]
 ## The exit gesture and its sound grow warmer: cold nod, fist bump, high five (the plan's arc).
 const ROOM_END_SOUNDS := [
 	["gesture_nod", "room_complete_cold"], ["gesture_nod", "room_complete_cold"],
 	["gesture_fistbump", "room_complete_warm"], ["gesture_fistbump", "room_complete_warm"],
 	["gesture_fistbump", "room_complete_warm"], ["gesture_highfive", "room_complete_joy"],
+	["gesture_highfive", "room_complete_joy"], ["gesture_nod", "room_complete_cold"],
 	["gesture_highfive", "room_complete_joy"],
 ]
 const ENDING_LINES := ["ending_1", "ending_2", "ending_3", "ending_4", "ending_5", "ending_credits"]
@@ -76,7 +82,10 @@ var _from_host := false          ## load_room was asked by the host phone
 var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
 var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
 var polish: Node                ## scripts/polish.gd: fades, hit-stop, hurt flash, lines, end screen, graphics
+var hints: Node                 ## scripts/hints.gd: help when the players are stuck
 const PROGRESS := preload("res://scripts/progress.gd")   ## the saved game (Continue)
+const STARS := preload("res://scripts/stars.gd")         ## stars and keepsakes, kept for good
+const RELIC := preload("res://scenes/parts/relic.gd")
 
 
 func _ready() -> void:
@@ -85,6 +94,9 @@ func _ready() -> void:
 	polish = preload("res://scripts/polish.gd").new()
 	polish.main = self
 	add_child(polish)
+	hints = preload("res://scripts/hints.gd").new()
+	hints.main = self
+	add_child(hints)
 	if Settings.touch:
 		var face := FontVariation.new()
 		face.base_font = preload("res://ui/fonts/EBGaramond.ttf")
@@ -243,6 +255,9 @@ func load_room(index: int) -> void:
 	apply_players()
 	var guide := preload("res://scenes/parts/guide.gd").new()   # prompts over parts, targets, door lights
 	guide.name = "Guide"
+	var relic := RELIC.of(room_index)
+	if relic:
+		room.add_child(relic)
 	room.add_child(guide)
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
@@ -292,6 +307,7 @@ func player_died(player: Node3D) -> void:
 ## the end screen, then the main menu. Any of Cross / Options / Enter / Esc skips.
 func play_ending() -> void:
 	_ending = true
+	polish.room_done()
 	Sound.loops_off()
 	Sound.music("ending")
 	await get_tree().create_timer(1.5).timeout
@@ -353,6 +369,8 @@ func _ending_lines(layer: CanvasLayer) -> void:
 
 ## Touchpad: the room starts over (its page has to be found again).
 func restart_room(message := "") -> void:
+	if message == "":
+		polish.fresh_try()   # their own choice, not a fall: the room's time and falls count from zero
 	load_room(room_index)
 	Sound.play("room_restart")
 	show_card(message if message != "" else Settings.t("restarted"))
@@ -538,6 +556,11 @@ func _play_page_reaction(number: int) -> void:
 	apply_players()   # devices, cameras, split screens and slots back as they were
 
 
+## A hidden keepsake was taken (scenes/parts/relic.gd).
+func relic_found(text: String) -> void:
+	show_card(String(Settings.t("relic")) + "\n" + text, 9.0)
+
+
 func show_card(text: String, time := CARD_TIME, paper := false) -> void:
 	_style_card(paper)
 	_card.text = text
@@ -595,29 +618,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_card()
 	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_TOUCHPAD:
 		restart_room()
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_DPAD_UP:
+		hints.ask()
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.physical_keycode == KEY_BACKSPACE:
 		restart_room()
 	elif event.physical_keycode == KEY_TAB:
 		set_split_screen(not Settings.split_screen)
-	elif debug_keys and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_7:
-		load_room(event.physical_keycode - KEY_1)
+	elif event.physical_keycode == KEY_H:
+		hints.ask()
+	elif debug_keys and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
+		load_room(ORDER[event.physical_keycode - KEY_1])
 
 
 func _on_room_done() -> void:
 	for s in ROOM_END_SOUNDS[room_index]:
 		Sound.play(s)
 	polish.quip("room_done")
+	polish.room_done()
 	var done_room := room
-	await get_tree().create_timer(NEXT_ROOM_DELAY - polish.FADE_OUT, false).timeout  # waits while paused
-	if room == done_room and room_index + 1 < ROOMS.size():
-		polish.fade_out()   # black for the last moment, the next room fades in
-	await get_tree().create_timer(polish.FADE_OUT, false).timeout
-	var next := room_index + 1
+	var at := ORDER.find(room_index)
+	var next: int = ORDER[at + 1] if at + 1 < ORDER.size() else -1
 	if room_index == 3 and story_choice == "fight":
 		next = 6   # page 4's choice: straight to the ballroom, without the legendary weapons
-	if room == done_room and next < ROOMS.size():  # not if someone jumped rooms meanwhile
+	await get_tree().create_timer(NEXT_ROOM_DELAY - polish.FADE_OUT, false).timeout  # waits while paused
+	if room == done_room and next >= 0:
+		polish.fade_out()   # black for the last moment, the next room fades in
+	await get_tree().create_timer(polish.FADE_OUT, false).timeout
+	if room == done_room and next >= 0:  # not if someone jumped rooms meanwhile
 		load_room(next)
 
 

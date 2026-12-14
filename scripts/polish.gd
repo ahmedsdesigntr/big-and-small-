@@ -50,7 +50,7 @@ const PhoneRoom := preload("res://scripts/phone_room.gd")
 const PHONE_FPS := 60            ## no faster (heat, battery)...
 const PHONE_SLOW_FPS := 40       ## ...and below this it steps down
 ## The floor of each room, for the footsteps (Sound.surface): "" = wood (the steps as they are).
-const SURFACES := ["", "", "stone", "grass", "stone", "", "marble"]
+const SURFACES := ["", "", "stone", "grass", "stone", "", "marble", "", "stone"]
 const KAYA_COLOR := Color("#ffd27a")
 const LIRA_COLOR := Color("#8eeaff")
 const SLOW_MO := 0.2             ## the final blow: game speed
@@ -65,7 +65,7 @@ const TEXTS := {
 		"journey": "Yolculuğunuz", "time": "Süre: %s", "deaths": "Düşüşler: %d", "pages": "Bulunan sayfalar: %d / 6",
 		"choice_fight": "Seçim: doğrudan İblis'e", "choice_weapons": "Seçim: önce efsanevi silahlar",
 		"together": "Dev ve Peri. Birlikte.",
-		"badges": "Rozetler",
+		"badges": "Rozetler", "room_result": "Süre %s   ·   Düşme %d", "room_result_par": "Hiç düşmeden ve %s içinde: üç yıldız",
 		"badge_no_falls": "Hiç düşmeden", "badge_fast": "10 dakikanın altında",
 		"badge_pages": "Altı sayfanın hepsi", "badge_hard": "Zor yolu seçtiniz",
 		"room_lines": [
@@ -76,6 +76,8 @@ const TEXTS := {
 			"Demir, perinin büyüsüne direnir. Devin gücüne değil.",
 			"Mavren'in sırları tozlu rafların arasında bekliyor.",
 			"Son vals. İblis bekliyor.",
+			"Mavren yıldızlara bakardı. Ay hâlâ ona cevap veriyor.",
+			"Kule saati, barışın bozulduğu gece durmadı. Hâlâ sayıyor.",
 		],
 	},
 	"en": {
@@ -84,7 +86,7 @@ const TEXTS := {
 		"journey": "Your journey", "time": "Time: %s", "deaths": "Falls: %d", "pages": "Pages found: %d / 6",
 		"choice_fight": "Choice: straight to the Demon", "choice_weapons": "Choice: the legendary weapons first",
 		"together": "A Giant and a Fairy. Together.",
-		"badges": "Badges",
+		"badges": "Badges", "room_result": "Time %s   ·   Falls %d", "room_result_par": "Without a fall and within %s: three stars",
 		"badge_no_falls": "Not a single fall", "badge_fast": "Under 10 minutes",
 		"badge_pages": "All six pages", "badge_hard": "You chose the hard road",
 		"room_lines": [
@@ -95,6 +97,8 @@ const TEXTS := {
 			"Iron resists a fairy's magic. Not a giant's strength.",
 			"Mavren's secrets wait between the dusty shelves.",
 			"The last waltz. The Demon is waiting.",
+			"Mavren used to watch the stars. The moon still answers him.",
+			"The tower clock did not stop the night the peace broke. It is still counting.",
 		],
 	},
 }
@@ -116,6 +120,8 @@ const QUIPS := {
 var main: Node
 var fullscreen := false
 var deaths := 0
+var room_time := 0.0              ## the same for this room, through its deaths (stars.gd)
+var room_falls := 0
 var play_time := 0.0              ## seconds actually playing (not paused, not in the menu)
 var _layer: CanvasLayer
 var _fade: ColorRect
@@ -156,6 +162,8 @@ func _ready() -> void:
 		_layer.add_child(f)
 		_flash.append(f)
 	_quip = Label.new()
+	_quip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_quip.custom_minimum_size.x = 900
 	_quip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_quip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_quip.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -204,6 +212,7 @@ func _process(delta: float) -> void:
 		_fps.add_theme_color_override("font_color", Color.LIGHT_GREEN if fps >= 50 else (Color.YELLOW if fps >= 35 else Color.TOMATO))
 	if main and main.room and not get_tree().paused and not main.cinematic:
 		play_time += delta
+		room_time += delta
 		_watch_speed(fps, delta)
 	if _quip_left > 0.0:
 		_quip_left -= delta
@@ -223,6 +232,7 @@ func room_loaded() -> void:
 	preload("res://scripts/progress.gd").save(main)
 	if main.room_index != _card_room:   # a new room (not a restart of the same one): its title card
 		_card_room = main.room_index
+		fresh_try()
 		_show_card(main.room_index)
 
 
@@ -237,8 +247,53 @@ func new_run() -> void:
 	_card_room = -1   # the first room of a run always gets its card
 
 
+## This room's time and falls start from zero.
+func fresh_try() -> void:
+	room_time = 0.0
+	room_falls = 0
+
+
+## The room is finished: its stars (stars.gd), kept if they are the best so far, and shown until the next room.
+func room_done() -> void:
+	var stars: int = main.STARS.earned(main.room_index, room_time, room_falls)
+	main.STARS.finish(main.room_index, stars)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.offset_top = -180
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(box)
+	_layer.move_child(box, _fade.get_index())   # under the fade to black
+	var row: Control = preload("res://ui/star_row.gd").make(stars, -1, 52.0)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(row)
+	var lines := [t("room_result") % [_clock(room_time), room_falls]]
+	if stars < 3:
+		lines.append(t("room_result_par") % _clock(main.STARS.PAR[main.room_index]))
+	for i in lines.size():
+		var l := Label.new()
+		l.text = lines[i]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 38 if i == 0 else 28)
+		l.add_theme_color_override("font_color", Color("#ffe2a0") if i == 0 else Color("#f4e9d2"))
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 10)
+		box.add_child(l)
+	box.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(box, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(main.NEXT_ROOM_DELAY - 0.3)
+	tw.tween_callback(box.queue_free)
+
+
+func _clock(seconds: float) -> String:
+	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+
+
 func player_died() -> void:
 	deaths += 1
+	room_falls += 1
 	quip("death")
 
 
@@ -277,11 +332,16 @@ func quip(event: String, who := "") -> void:
 	_quip_last[event] = now
 	var q: Array = QUIPS[event]
 	var speaker: String = q[0] if q[0] != "" else (who if who != "" else ["Kaya", "Lira"].pick_random())
-	var lines: Array = q[2] if main.room_index >= 3 else q[1]
-	_quip.text = "%s: %s" % [speaker, lines[1 if Settings.language == "en" else 0]]
+	var lines: Array = q[2] if main.ORDER.find(main.room_index) >= main.ORDER.find(3) else q[1]
+	say(speaker, lines[1 if Settings.language == "en" else 0], QUIP_TIME)
+
+
+## Kaya or Lira says this, at the bottom of the screen.
+func say(speaker: String, text: String, time: float) -> void:
+	_quip.text = "%s: %s" % [speaker, text]
 	_quip.add_theme_color_override("font_color", KAYA_COLOR if speaker == "Kaya" else LIRA_COLOR)
 	_quip.visible = true
-	_quip_left = QUIP_TIME
+	_quip_left = time
 
 
 # ---------------------------------------------------------------- the end screen
@@ -301,11 +361,11 @@ func end_screen() -> void:
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	box.add_theme_constant_override("separation", 18)
 	layer.add_child(box)
-	var secs := int(play_time)
 	var rows := [[t("journey"), 64, Color("#ffe2a0")],
-		[t("time") % ("%d:%02d" % [secs / 60, secs % 60]), 38, Color("#f4e9d2")],
+		[t("time") % _clock(play_time), 38, Color("#f4e9d2")],
 		[t("deaths") % deaths, 38, Color("#f4e9d2")],
 		[t("pages") % main.pages.size(), 38, Color("#f4e9d2")]]
+	rows.append([Settings.t("keepsakes") % [main.STARS.total(), main.ORDER.size() * 3, main.STARS.relics(), main.RELIC.ALL.size()], 38, Color("#f4e9d2")])
 	if main.story_choice != "":
 		rows.append([t("choice_" + main.story_choice), 38, Color("#f4e9d2")])
 	# badges: the earned ones shine gold, the others stay dim (something to come back for)

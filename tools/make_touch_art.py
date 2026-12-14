@@ -168,8 +168,15 @@ def pause(d):
         d.rounded_rectangle([x, 110, x + 74, 402], radius=20, fill="white")
 
 
+def hint(d):
+    d.ellipse([136, 60, 376, 300], outline="white", width=W)
+    for y in (350, 410):
+        line(d, [(206, y), (306, y)], 34)
+    line(d, [(256, 180), (256, 300)], 30)
+
+
 ICONS = [jump, use, put_down, throw, hold, let_go, pound, punch, light, lock, unlock, together, flap, spirit,
-         rise, sink, leap, recall, get_off, shoulder, swap, skip, pause]
+         rise, sink, leap, recall, get_off, shoulder, swap, skip, pause, hint]
 for f in ICONS:
     im, d = canvas()
     f(d)

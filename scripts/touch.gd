@@ -18,6 +18,7 @@ const LOOK := 0.0032                 ## radians the camera turns per pixel
 const LEFT := 0.42                   ## this share of the screen walks
 const ATTACK := -2                   ## L2 is an axis, not a joypad button
 const SWAP := -3
+const HINT := -4
 ## action (player.gd BUTTONS) -> [joypad button, centre from the bottom right corner, radius]
 const MOVES := {
 	"jump": [JOY_BUTTON_A, Vector2(-150, -150), 96.0],
@@ -125,6 +126,7 @@ func _layout() -> Dictionary:
 	var out := {
 		JOY_BUTTON_START: {"at": Vector2(size.x - 90, 90), "r": 60.0, "word": "", "icon": "pause", "color": Color.WHITE, "glow": false},
 	}
+	out[HINT] = {"at": Vector2(size.x - 90, 222), "r": 46.0, "word": "", "icon": "hint", "color": Color.WHITE, "glow": false}
 	if not main.net.linked:   # with two phones each one keeps their own character
 		out[SWAP] = {"at": Vector2(size.x - 270, 110), "r": 84.0, "word": Settings.t("t_to_lira" if kaya else "t_to_kaya"), "icon": "swap", "color": LIRA if kaya else KAYA, "glow": false}
 	var guide: Node = main.room.get_node_or_null("Guide")
@@ -170,6 +172,8 @@ func _down(finger: int, at: Vector2) -> void:
 		if at.distance_to(b.at) <= b.r + 8.0:
 			if id == SWAP:
 				swap()
+			elif id == HINT:
+				main.hints.ask()
 			else:
 				_held[finger] = [id, device]
 				Input.vibrate_handheld(12, 0.35)

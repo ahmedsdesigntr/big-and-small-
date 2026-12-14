@@ -494,8 +494,8 @@ text_en = "Behind the old painting: two crowned figures fallen, and a horned sha
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 8.5, 8, -6)
 page = NodePath("../Page")
-message = "İlk yumruk tokuşturma! Oda 3 tamam."
-message_en = "The first fist bump! Room 3 done."
+message = "İlk yumruk tokuşturma! Oda tamam."
+message_en = "The first fist bump! Room done."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)

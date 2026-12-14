@@ -475,8 +475,8 @@ text_en = "A family portrait: a giant, a fairy and a small child with wings. Sig
 [node name="Exit" parent="." instance=ExtResource("6_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 0, 4)
 page = NodePath("../Page")
-message = "Soğuk bir baş selamı… Oda 1 tamam."
-message_en = "A cold nod… Room 1 done."
+message = "Soğuk bir baş selamı… Oda tamam."
+message_en = "A cold nod… Room done."
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.5736, 0.8192, 0, -0.8192, 0.5736, 0, 20, 0)

@@ -8,7 +8,7 @@ extends "res://tests/touch_robot.gd"
 func _initialize() -> void:
 	await open_game()
 	var args := OS.get_cmdline_user_args()
-	for i in 7:
+	for i in 9:
 		if args.size() > 0 and args[0] != str(i + 1):
 			continue
 		print("== ROOM %d" % (i + 1))
@@ -25,7 +25,7 @@ func _room_1() -> void:
 	check("1: her spirit leaves the cage", await walk(Vector3(4.5, 0, 4.5), 3.0))
 	await tap(ACTION)
 	check("1: her body leaps after it", who("Lira").global_position.x > 3.5 and not who("Lira").frozen)
-	check("1: no buttons that do nothing while her body takes shape", touch._buttons.keys().filter(func(b): return b not in [SWAP, JOY_BUTTON_START]).is_empty())
+	check("1: no buttons that do nothing while her body takes shape", touch._buttons.keys().filter(func(b): return b not in [SWAP, touch.HINT, JOY_BUTTON_START]).is_empty())
 	await formed()
 	await tap(ACTION)
 	check("1: her spirit passes the barred vent", await walk(Vector3(7.4, 0, 4.5), 4.0))
@@ -386,3 +386,75 @@ func _leave(at: Vector3) -> void:
 	await frames(10)
 	await tap(TOGETHER)
 	check("one press of Together leaves the room", exit.done)
+
+
+## The observatory (room_08.tscn, played third).
+func _room_8() -> void:
+	var r: Node3D = main.room
+	await be("Kaya")
+	await put("Kaya", Vector3(-8, 0.1, -0.6))
+	await tap(USE)
+	check("8: Kaya turns the big mirror", not r.get_node("Mirror1").back)
+	await put("Kaya", Vector3(-9, 0.1, -6.2))
+	await tap(USE)
+	await frames(20)
+	check("8: he lifts the crate and the light passes", r.get_node("Mirror2").lit)
+	await walk(Vector3(-11, 0, -1), 4.0)
+	await tap(USE)
+	await be("Lira")
+	await put("Lira", Vector3(-5.2, 0.1, -8.4))
+	await tap(USE)
+	check("8: Lira's mirror sends it through the bars", r.get_node("Mirror3").lit)
+	await put("Lira", Vector3(-1.2, 0.1, -9))
+	await tap(ACTION)
+	check("8: her spirit passes the bars", await walk(Vector3(1.8, 0, -9), 4.0))
+	await tap(ACTION)
+	await formed()
+	check("8: she follows", who("Lira").global_position.x > 1.0)
+	await walk(Vector3(5.2, 0, -8.4), 4.0)
+	await tap(USE)
+	await frames(60)
+	check("8: the first moonstone opens Kaya's door", r.get_node("Door").is_open)
+	await tap(USE)
+	await be("Kaya")
+	await put("Kaya", Vector3(-2.5, 0.1, 1))
+	check("8: he walks through", await walk(Vector3(3.2, 0, 1), 5.0))
+	await walk(Vector3(4.4, 0, -0.9), 4.0)
+	await tap(USE)
+	await frames(60)
+	check("8: the second one opens the way out", r.get_node("ExitDoor").is_open)
+	await _leave(Vector3(17.5, 0.1, -9))
+
+
+## The clock tower (room_09.tscn, played before the ballroom).
+func _room_9() -> void:
+	var r: Node3D = main.room
+	var lift: Node3D = r.get_node("Lift")
+	await be("Kaya")
+	await put("Kaya", Vector3(-7, 0.2, 0.5))
+	check("9: Kaya steps onto the plate", await walk(Vector3(-7, 0, -3), 4.0))
+	await be("Lira")
+	await put("Lira", Vector3(2.6, 0.2, -1.5))
+	await walk(Vector3(0.5, 0, -3.5), 4.0)
+	await frames(270)
+	check("9: the lift carries Lira up while he waits there", who("Lira").global_position.y > 6.3)
+	check("9: she walks to the lever", await walk(Vector3(-1, 6.5, -9), 4.0))
+	await tap(USE)
+	check("9: it opens the store", r.get_node("Door").is_open)
+	await be("Kaya")
+	for at in [[Vector3(-12.2, 0.1, -0.6), -8.3], [Vector3(-12.2, 0.1, -4.2), -5.9]]:
+		await put("Kaya", at[0])
+		await face(Vector3.FORWARD)
+		await tap(USE)
+		check("9: he lifts a crate in the store", who("Kaya").held != null)
+		await walk(Vector3(-12.2, 0, 1), 4.0)
+		check("9: and carries it out", await walk(Vector3(at[1], 0, 1.3), 6.0))
+		await walk(Vector3(at[1], 0, -0.2), 3.0)
+		await tap(USE)
+		await frames(40)
+	check("9: both crates on the plate (%d)" % lift.counter, lift.counter >= 6)
+	await put("Kaya", Vector3(-2.2, 0.1, 1.6))
+	await walk(Vector3(0, 0, -2.6), 4.0)
+	await frames(270)
+	check("9: now the lift carries Kaya", who("Kaya").global_position.y > 6.3)
+	await _leave(Vector3(11.4, 6.6, 0.6))

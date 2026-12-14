@@ -334,8 +334,8 @@ text_en = "A secret scroll sealed with the Giant King's seal; inside, the old Gi
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11.5, 0, 0)
 page = NodePath("../Page")
 page_required = false
-message = "Yumruk tokuşturma. Oda 5 tamam."
-message_en = "A fist bump. Room 5 done."
+message = "Yumruk tokuşturma. Oda tamam."
+message_en = "A fist bump. Room done."
 
 [node name="Cold0" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10, 6, 0)

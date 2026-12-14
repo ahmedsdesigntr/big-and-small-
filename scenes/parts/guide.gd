@@ -80,6 +80,13 @@ func _scan() -> void:
 					var kaya_p := _room.get_node_or_null("Kaya")
 					_add(n, "Lira", "move", func() -> String: return "g_stay_plate" if n.pressed else "g_stand_plate",
 							func() -> bool: return kaya_p == null or kaya_p.global_position.y < n.global_position.y - 3.5)
+			"mirror.gd":
+				_add(n, n.who, "use", "g_turn_mirror", func() -> bool: return true)
+			"lift.gd":
+				_add(n.plate, "Kaya", "move", "g_weight", func() -> bool: return n.counter == 0)
+				_add(n.car, "any", "move", "g_lift_ride", func() -> bool: return n.load_on_car == 0 and n.car.position.y < 0.5)
+			"relic.gd":
+				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.get_overlapping_bodies().size() > 0)
 			"page.gd":
 				_add(n, "any", "use", "g_take", func() -> bool: return not n.is_taken and n.visible)
 			"pushable.gd":

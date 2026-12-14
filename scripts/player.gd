@@ -65,7 +65,7 @@ var equipped := true
 var _attack_wait := 0.0
 var _l2_held := false
 var _swing: Node                    ## scenes/characters/arm_swing.gd on the model's skeleton
-const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive", "highfive"]   ## per room
+const GESTURES := ["nod", "nod", "fistbump", "fistbump", "fistbump", "highfive", "highfive", "nod", "highfive"]   ## per room
 const GESTURE_HOP := 1.2             ## metres Lira hops for the high five
 var _weapon: Node3D                 ## the weapon in the hands while the ability is learned
 var _push_left := 0.0               ## seconds the push pose stays after the last shove

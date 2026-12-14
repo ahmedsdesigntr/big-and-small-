@@ -486,8 +486,8 @@ text_en = "A history book; one page torn by a claw.
 [node name="Exit" parent="." instance=ExtResource("5_exit")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 10, 0, 3)
 page = NodePath("../Page")
-message = "Soğuk bir baş selamı… Oda 2 tamam."
-message_en = "A cold nod… Room 2 done."
+message = "Soğuk bir baş selamı… Oda tamam."
+message_en = "A cold nod… Room done."
 
 [node name="WarmA" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5, 5, 0)
