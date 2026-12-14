@@ -89,7 +89,7 @@ func _playing() -> bool:
 
 func _follow_throw() -> void:
 	var lira: Node3D = main.room.get_node("Lira")
-	if _lifted and lira.launched and lira.waiting:
+	if _lifted and lira.launched and lira.waiting and not main.net.linked:
 		swap()
 	_lifted = main.room.get_node("Kaya").held == lira
 
@@ -107,8 +107,9 @@ func _layout() -> Dictionary:
 	var kaya: bool = p.can_push_heavy
 	var out := {
 		JOY_BUTTON_START: {"at": Vector2(size.x - 90, 90), "r": 60.0, "word": "", "color": Color.WHITE, "glow": false},
-		SWAP: {"at": Vector2(size.x - 270, 110), "r": 84.0, "word": Settings.t("t_to_lira" if kaya else "t_to_kaya"), "color": LIRA if kaya else KAYA, "glow": false},
 	}
+	if not main.net.linked:   # with two phones each one keeps their own character
+		out[SWAP] = {"at": Vector2(size.x - 270, 110), "r": 84.0, "word": Settings.t("t_to_lira" if kaya else "t_to_kaya"), "color": LIRA if kaya else KAYA, "glow": false}
 	var guide: Node = main.room.get_node_or_null("Guide")
 	var wanted: String = guide.wanted(p) if guide else ""
 	for move: String in MOVES:
@@ -155,7 +156,7 @@ func _down(finger: int, at: Vector2) -> void:
 			else:
 				_held[finger] = [id, device]
 				_send(id, true, device)
-				if id == JOY_BUTTON_Y and _playing() and _player().together_ready():
+				if id == JOY_BUTTON_Y and _playing() and not main.net.linked and _player().together_ready():
 					_send(id, true, 1 - device)   # the one who waits joins in
 					_send(id, false, 1 - device)
 			return
@@ -198,6 +199,8 @@ func _turn(by: Vector2) -> void:
 
 
 func _send(id: int, pressed: bool, to: int) -> void:
+	if to == device and id != ATTACK and id != JOY_BUTTON_START:   # pause goes its own way (net.sync_pause)
+		main.net.send_input(false, id, 1.0 if pressed else 0.0)
 	if id == ATTACK:
 		_axis(JOY_AXIS_TRIGGER_LEFT, 1.0 if pressed else 0.0, to)
 		return
@@ -209,6 +212,8 @@ func _send(id: int, pressed: bool, to: int) -> void:
 
 
 func _axis(axis: JoyAxis, value: float, to: int) -> void:
+	if to == device:
+		main.net.send_input(true, axis, value)
 	var e := InputEventJoypadMotion.new()
 	e.device = to
 	e.axis = axis

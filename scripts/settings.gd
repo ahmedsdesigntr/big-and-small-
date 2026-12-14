@@ -127,6 +127,11 @@ Kralların sırrı ortaya çıktı: dev ile peri el ele verince İblis'in zırh�
 		"t_together": "Birlikte", "t_flap": "Kanat çırp", "t_spirit": "Ruh", "t_rise": "Yüksel", "t_sink": "Alçal",
 		"t_leap": "Sıçra", "t_recall": "Geri dön", "t_get_off": "İn", "t_shoulder": "Omza çık",
 		"t_to_kaya": "Kaya'ya geç", "t_to_lira": "Lira'ya geç", "t_skip": "Atla",
+		"two_phones": "İki telefon", "net_host": "Oyun kur (Kaya)", "net_join": "Oyuna katıl (Lira)", "net_stop": "Bağlantıyı kes",
+		"net_waiting": "Arkadaşın aynı Wi-Fi'da \"Oyuna katıl\"a bassın…", "net_searching": "Aynı Wi-Fi'da oyun aranıyor…",
+		"net_linked_host": "Bağlandı! Sen Kaya'sın. Oyunu sen başlat.", "net_linked_guest": "Bağlandı! Sen Lira'sın. Kurucu başlatacak.",
+		"net_failed": "Bağlanamadı. İki telefon aynı Wi-Fi'da mı?", "net_lost": "Bağlantı koptu. Yeniden katılabilirsin.",
+		"net_lost_host": "Arkadaşın koptu. İkisini de sen oynayabilirsin; yeniden katılabilir.",
 		"touch_help": "Solda sürükle: yürü, uca kadar it: koş\nSağda sürükle: etrafa bak\nSağ üstteki düğme: öbür karaktere geç",
 	},
 	"en": {
@@ -248,6 +253,11 @@ The Kings' secret is out: when giant and fairy stand together, the Demon's armou
 		"t_together": "Together", "t_flap": "Flap", "t_spirit": "Spirit", "t_rise": "Rise", "t_sink": "Sink",
 		"t_leap": "Leap", "t_recall": "Come back", "t_get_off": "Get off", "t_shoulder": "Climb up",
 		"t_to_kaya": "Play Kaya", "t_to_lira": "Play Lira", "t_skip": "Skip",
+		"two_phones": "Two phones", "net_host": "Host a game (Kaya)", "net_join": "Join a game (Lira)", "net_stop": "Disconnect",
+		"net_waiting": "Your friend taps \"Join a game\" on the same Wi-Fi…", "net_searching": "Looking for a game on this Wi-Fi…",
+		"net_linked_host": "Connected! You are Kaya. You start the game.", "net_linked_guest": "Connected! You are Lira. The host starts.",
+		"net_failed": "Could not connect. Are both phones on the same Wi-Fi?", "net_lost": "Connection lost. You can join again.",
+		"net_lost_host": "Your friend left. You can play both; they can join again.",
 		"touch_help": "Drag on the left: walk, push to the edge: run\nDrag on the right: look around\nButton at the top right: the other character",
 	},
 }

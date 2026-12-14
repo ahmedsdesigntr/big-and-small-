@@ -69,8 +69,10 @@ var _paper := false   ## the card is a page (tall paper): the weapon slots hide 
 var _ending := false
 var _huds: CanvasLayer
 var touch: CanvasLayer            ## phone controls (scripts/touch.gd), null on a computer
+var net: Node                     ## two phones on one Wi-Fi (scripts/net.gd), null on a computer
 var _boss_bar: Control   ## ui/boss_heart.gd (value / max_value like the old bar)
 var _skip_line := false
+var _from_host := false          ## load_room was asked by the host phone
 var cinematic: Node             ## the story page cinematic playing now (scenes/story/page_cinematic.gd), or null
 var story_choice := ""          ## after page 4: "fight" (straight to the ballroom) or "weapons" (rooms 5-6 first)
 var polish: Node                ## scripts/polish.gd: fades, hit-stop, hurt flash, lines, end screen, graphics
@@ -87,6 +89,10 @@ func _ready() -> void:
 		touch = preload("res://scripts/touch.gd").new()
 		touch.main = self
 		add_child(touch)
+		net = preload("res://scripts/net.gd").new()
+		net.name = "Net"
+		net.main = self
+		add_child(net)
 	_make_parchment()
 	_make_card()                  # after the parchment: the text card is drawn over the flying piece
 	var layer := CanvasLayer.new()
@@ -103,7 +109,11 @@ func _ready() -> void:
 
 
 ## Menu "Start": the intro cinematic (scenes/intro), then Room 1. Skippable with Options / Esc.
-func play_intro() -> void:
+func play_intro(from_host := false) -> void:
+	if net and net.client() and not from_host:
+		return
+	if net:
+		net.sync_intro()
 	menu.close()
 	Sound.music("")   # the intro has its own music, sounds and voices
 	var intro: Node = preload("res://scenes/intro/intro.tscn").instantiate()
@@ -147,7 +157,9 @@ func continue_game() -> void:
 	show_controllers()
 
 
-func resume() -> void:
+func resume(from_net := false) -> void:
+	if net and not from_net:
+		net.sync_pause(false)
 	get_tree().paused = false
 	menu.close()
 	Sound.play("pause_out")
@@ -158,6 +170,8 @@ func to_main_menu() -> void:
 		room.queue_free()
 		remove_child(room)
 		room = null
+	if net and net.linked:
+		net.stop()
 	_clear_screens()
 	parchment.visible = false
 	_update_note()
@@ -183,7 +197,20 @@ func show_controllers() -> void:
 	show_card("\n".join(lines))
 
 
+## Two phones, the other one: only the host says which room is loaded (net.gd).
+func follow_host(index: int) -> void:
+	if not room:   # the host started a game while this phone sat in the menu
+		parchment.reset()
+		parchment.visible = true
+		polish.new_run()
+	_from_host = true
+	load_room(index)
+	_from_host = false
+
+
 func load_room(index: int) -> void:
+	if net and net.client() and not _from_host:
+		return
 	if room:
 		room.queue_free()
 		remove_child(room)
@@ -213,6 +240,8 @@ func load_room(index: int) -> void:
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there
 	polish.room_loaded()   # fade in, the room's title card, graphics quality, save the game
+	if net:
+		net.sync_room()
 
 
 ## The room's quiet background loop (ROOM_AMBIENCE).
@@ -228,7 +257,7 @@ func apply_players() -> void:
 		return
 	for who in ["Kaya", "Lira"]:
 		room.get_node(who).device = Settings.device_for(who)
-		room.get_node(who).waiting = not _on_screen(who)
+		_set_role(who)
 	if 5 in pages:
 		room.get_node("Kaya").learn("punch")   # page 5: the giants' magic
 	if 6 in pages:
@@ -322,7 +351,9 @@ func restart_room(message := "") -> void:
 	show_card(message if message != "" else Settings.t("restarted"))
 
 
-func toggle_pause() -> void:
+func toggle_pause(from_net := false) -> void:
+	if net and not from_net and room and not cinematic:
+		net.sync_pause(not get_tree().paused)
 	if cinematic:
 		return   # a story cinematic holds the game paused; it ends by itself or is skipped
 	if get_tree().paused:
@@ -623,6 +654,14 @@ func _show_screen(screen: SubViewportContainer) -> void:
 		(screen.get_child(0) as SubViewport).size = Vector2i(2, 2)
 
 
+## The character not played here waits, or is the other phone's.
+func _set_role(who: String) -> void:
+	var p: Node = room.get_node(who)
+	var other := not _on_screen(who)
+	p.remote = other and net != null and net.linked
+	p.waiting = other and not p.remote
+
+
 ## touch.gd swapped characters.
 func show_focus() -> void:
 	if not room:
@@ -630,7 +669,7 @@ func show_focus() -> void:
 	for screen in _screens.get_child(0).get_children():
 		var who: String = screen.get_meta("who")
 		_show_screen(screen)
-		room.get_node(who).waiting = not _on_screen(who)
+		_set_role(who)
 	_make_equip_huds()
 
 

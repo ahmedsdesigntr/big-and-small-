@@ -54,6 +54,8 @@ const KEYS := [
 var frozen := false
 ## A phone's one player is playing the other character: this one waits, and the Demon leaves them alone.
 var waiting := false
+## Two phones: this character is played on the other one (net.gd moves them and presses their buttons).
+var remote := false
 ## Fell into a pit or off the world: the death pose plays, then the room starts over.
 var dead := false
 ## The weapon / spell this player has learned ("" = none yet; Kaya: "punch", Lira: "bolt").
@@ -447,12 +449,14 @@ func basic_attack() -> void:
 
 
 ## Falling into a pit or out of the world. The plan has no health: the room starts over.
-func die() -> void:
-	if dead:
-		return
+func die(told := false) -> void:
+	if dead or (remote and not told):
+		return   # on two phones each one decides about its own character
 	dead = true
 	frozen = true
 	Sound.play("death_" + voice())
+	if not told:
+		get_tree().call_group("net", "sync_death")
 	if carrier:
 		carrier.let_go(self)
 	var anim := get_node_or_null("Animator")

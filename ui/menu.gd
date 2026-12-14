@@ -114,6 +114,10 @@ func _ready() -> void:
 	_footer.offset_bottom = -20
 	add_child(_footer)
 	resized.connect(_place_sparkles)
+	if main.net:
+		main.net.changed.connect(func() -> void:
+			if visible and screen in ["two_phones", "main"]:
+				open(screen))
 
 
 func open(which: String) -> void:
@@ -140,8 +144,12 @@ func open(which: String) -> void:
 			_back = ""
 			if main.PROGRESS.has_save():   # scripts/progress.gd: the room the players reached last time
 				_button("", func() -> void: main.continue_game()).text = main.polish.t("continue")
-			_button("start", func() -> void: main.play_intro())
-			_button("levels", func() -> void: open("levels"))
+			var guest: bool = main.net != null and main.net.client()
+			if not guest:
+				_button("start", func() -> void: main.play_intro())
+				_button("levels", func() -> void: open("levels"))
+			if Settings.touch:
+				_button("two_phones", func() -> void: open("two_phones"))
 			if not Settings.touch:
 				_button("characters", func() -> void: open("characters"))
 			_button("settings", func() -> void: open("settings"))
@@ -156,6 +164,17 @@ func open(which: String) -> void:
 			_button("settings", func() -> void: open("settings"))
 			_button("main_menu", func() -> void: main.to_main_menu())
 			_button("quit", func() -> void: get_tree().quit())
+		"two_phones":
+			_back = "main"
+			var net: Node = main.net
+			if net.status != "":
+				_label(Settings.t(net.status), CYAN)
+			if not net.linked and not net.hosting:
+				_button("net_host", func() -> void: net.host())
+				_button("net_join", func() -> void: net.join())
+			else:
+				_button("net_stop", func() -> void: net.stop())
+			_button("back", back)
 		"settings":
 			_back = "pause" if in_game else "main"
 			_button("language", _then_refresh(Settings.next_language))
@@ -188,7 +207,10 @@ func open(which: String) -> void:
 				b.text = Settings.t("room") % [i + 1, names[i]]
 			_button("back", back)
 	_opening = true
-	_list.get_child(_first_focusable()).grab_focus.call_deferred()
+	var first: Control = _list.get_child(_first_focusable())
+	(func() -> void:
+		if is_instance_valid(first) and first.is_inside_tree():
+			first.grab_focus()).call_deferred()
 	(func() -> void: _opening = false).call_deferred()
 	_fade_in()
 
