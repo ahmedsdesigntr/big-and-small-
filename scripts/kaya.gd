@@ -124,7 +124,7 @@ func button_word(button: String) -> String:
 			if bracing:
 				return "t_let_go"
 			for gate: Node3D in get_tree().get_nodes_in_group("iron_gate"):
-				if gate.global_position.distance_to(global_position) < 6.0:
+				if gate.can_brace(global_position) and not gate.locked:
 					return "t_hold"
 			return ""
 		"back":

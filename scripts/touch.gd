@@ -8,7 +8,8 @@ extends CanvasLayer
 ##                  asks for glows
 ##   top right      pause, and over to the other character: one player plays both. The other one waits
 ##                  where they stand, can't be hurt (player.gd `waiting`), and joins in by themselves in
-##                  the moves the two make together (the exits, the final strike)
+##                  the moves the two make together (the exits, the final strike). When Kaya throws Lira
+##                  the player goes with her: she has to be flown
 ##   cinematics     only a Skip button
 ## Android: back = pause / one menu back; leaving the app pauses the game.
 
@@ -39,6 +40,7 @@ var _walk := -1                      ## the finger on the stick, -1 = none
 var _walk_from := Vector2.ZERO
 var _walk_at := Vector2.ZERO
 var _look := -1                      ## the finger turning the camera
+var _lifted := false                 ## Kaya had Lira in his hands last frame
 
 
 func _ready() -> void:
@@ -74,6 +76,8 @@ func _process(_delta: float) -> void:
 	get_window().disable_3d = not story   # the room is drawn in the character's own view; only story scenes use this one
 	if not visible:
 		release_all()
+	elif _playing():
+		_follow_throw()
 	_buttons = _layout() if visible else {}
 	_pad.queue_redraw()
 
@@ -81,6 +85,13 @@ func _process(_delta: float) -> void:
 ## A room is being played (not the intro, a cinematic or the ending).
 func _playing() -> bool:
 	return main.room != null and not main.cinematic and not main._ending
+
+
+func _follow_throw() -> void:
+	var lira: Node3D = main.room.get_node("Lira")
+	if _lifted and lira.launched and lira.waiting:
+		swap()
+	_lifted = main.room.get_node("Kaya").held == lira
 
 
 func _player() -> Node3D:

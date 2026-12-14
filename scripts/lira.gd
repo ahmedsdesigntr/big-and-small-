@@ -70,6 +70,8 @@ func _on_button(button: String) -> void:
 func button_word(button: String) -> String:
 	if dead:
 		return ""
+	if speed == 0.0:
+		return ""   # her body is still taking shape after a spirit walk (nox_spirit.gd)
 	if frozen:   # her spirit is out: the buttons move it
 		return {"jump": "t_rise", "use": "t_sink", "action": "t_leap", "back": "t_recall"}.get(button, "")
 	match button:
