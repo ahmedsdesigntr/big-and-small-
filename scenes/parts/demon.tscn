@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/parts/demon.gd" id="1_s"]
-[ext_resource type="PackedScene" path="res://scenes/parts/wraith_king.glb" id="2_model"]
+[ext_resource type="Script" path="res://scenes/parts/puppeteer.gd" id="2_model"]
 
 [sub_resource type="BoxShape3D" id="S_body"]
 size = Vector3(2.6, 10, 2.4)
@@ -16,8 +16,8 @@ script = ExtResource("1_s")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
 shape = SubResource("S_body")
 
-; 10 m tall = two Kayas (Kaya is 5 m). The model is 5.16 units tall (feet 0.05 below its origin), so scale 1.94.
+; 10 m tall = two Kayas (Kaya is 5 m). The model is built in code (puppeteer.gd).
 [node name="Body" type="Node3D" parent="."]
 
-[node name="Model" parent="Body" instance=ExtResource("2_model")]
-transform = Transform3D(1.94, 0, 0, 0, 1.94, 0, 0, 0, 1.94, 0, 0.1, 0)
+[node name="Model" type="Node3D" parent="Body"]
+script = ExtResource("2_model")

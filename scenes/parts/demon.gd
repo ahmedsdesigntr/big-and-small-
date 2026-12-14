@@ -1,5 +1,5 @@
 extends AnimatableBody3D
-## The Demon, the final boss (room 7), a 10 m Wraith King (two Kayas). Three phases:
+## The Demon (İblis), the final boss (room 7), a 10 m puppeteer (puppeteer.gd, two Kayas tall). Three phases:
 ##   SHIELD:   six crystals feed his shield (shield.gd). He stands at his place and breathes fire at the
 ##             players (_breath): three gobs of violet spirit fire land at once, one at each player and one
 ##             between them; each leaves a burning pool (fx/demon_breath.gd) that costs a heart a second
@@ -26,12 +26,6 @@ extends AnimatableBody3D
 ## they blink a moment). The breath fire burns a heart a second (player.gd burn(): no throw back). At 0
 ## hearts the player dies and only the current phase starts over (main.gd calls restart_phase()); the
 ## hearts fill up again at every phase start, and he goes back to his place.
-## The model is the Wraith King (scenes/parts/wraith_king.glb). Its animations: channel (idle, he feeds
-## the shield), attack (the overhead swing), kick, stab. No walk or breath clip: his walk is a heavy bob
-## and sway of the body (_physics_process); BreathPose throws the head back and opens the jaw.
-
-const SWORD_SCALE := 0.45     ## his sword is shrunk to this size (bone "sword_JNT")
-
 signal defeated
 signal hp_changed(hp: int, max_hp: int)
 
@@ -94,31 +88,28 @@ var _strike := {}             ## player -> time of their Triangle press in the T
 var _shadow: MeshInstance3D
 var _glow: ShaderMaterial    ## overlay on every mesh (fx/armour_cracks): the hit flash and the secret's cracks
 var _cracks := 0.0            ## 0..1: how far the Kings' secret has cracked his armour right now
-var _anim: AnimationPlayer
+var _model: Node3D            ## puppeteer.gd
 var _turn := 0                ## fury attacks from afar so far: breath and sword blow take turns
 var breath_spots: Array[Vector3] = []   ## where the last breath lands (tests dodge it)
-var _pose: BreathPose         ## rears his head back and opens his jaw for the breath
-var _mouth: Node3D            ## the fire glowing in his mouth (on the jaw bone)
-var _blade_glow: Node3D       ## his raised sword burning red before the swing (on the sword bone)
+var _pose: Node3D             ## the model again: its `rear` throws his head back for the breath
+var _mouth: Node3D            ## the fire glowing under his hood
+var _blade_glow: Node3D       ## his raised hand burning red before the blow
 var _circle: MeshInstance3D   ## the red rune circle where the swung sword will come down
 var kick_spot := Vector3.INF  ## where his kick will land (tests step out of it)
 var chasing: Node3D = null    ## the player he walks after right now
 var _chase_left := 0.0
 var _step := 0.0              ## time into the current step
-var _steps := 0
 
 
 func _ready() -> void:
 	add_to_group("boss")
 	_home = global_position
 	collision_mask = 4            # his walk tests the room's walls, pillars and pedestal (layer 3), not the players
-	_clean_model()
+	_model = $Body/Model
 	_glow = ShaderMaterial.new()
 	_glow.shader = preload("res://scenes/parts/fx/armour_cracks.gdshader")
 	for m in _meshes():
 		m.material_overlay = _glow
-	_anim = $Body.find_child("AnimationPlayer", true, false)
-	_play("channel", 1.0)
 	_shadow = _make_shadow()
 	add_child(_shadow)
 	_circle = _make_circle()
@@ -129,20 +120,6 @@ func _ready() -> void:
 	if not shield.is_empty():
 		get_node(shield).down.connect(_start_fury)
 	_begin(Phase.SHIELD)
-	_center_model.call_deferred()
-
-
-## The model's body stands well in front of its own origin (its hips are offset in the clips): move the
-## model back so his spine is over this node, where the collision box, the shield and the heart are.
-func _center_model() -> void:
-	await get_tree().process_frame   # one animated frame, so the bones are posed
-	var sk: Skeleton3D = $Body.find_child("Skeleton3D", true, false)
-	var model: Node3D = $Body.get_node_or_null("Model")
-	if sk == null or model == null or sk.find_bone("spine_base") < 0:
-		return
-	var spine: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("spine_base")).origin
-	var off: Vector3 = $Body.global_basis.inverse() * (spine - $Body.global_position)
-	model.position -= Vector3(off.x, 0.0, off.z)
 
 
 ## True while the fight is on: a death restarts only the phase, not the whole room.
@@ -212,6 +189,7 @@ func damage(amount: int) -> void:
 	hp = maxi(hp - amount, 0)
 	hp_changed.emit(hp, FURY_HP)
 	Sound.play("crystal_shield_hit")
+	_model.flinch()
 	_flash(Color(1, 0.3, 0.2))
 	if hp <= 0:
 		_begin(Phase.TOGETHER)
@@ -256,13 +234,14 @@ func _begin(next: Phase) -> void:
 		pool.queue_free()   # a phase starting again: no fire left burning where the players stand up
 	_heart.visible = false
 	$Body.scale = Vector3.ONE
-	if _anim:
-		_anim.speed_scale = 1.0
+	$Body.visible = true
+	_model.set_mode("channel" if next == Phase.SHIELD else "idle")
+	_model.crown.visible = true
+	_model.heart.visible = true
 	if next == Phase.SHIELD or next == Phase.FURY:
 		global_position = _home   # back at his place, facing the room
 		_fwd = Vector3(0, 0, 1)
 		$Body.rotation = Vector3.ZERO
-		_play("channel", 1.0)
 		for p in _players():
 			p.set_health(KAYA_HP if p.can_push_heavy else LIRA_HP)
 	match next:
@@ -309,6 +288,7 @@ func _attack_loop(gen: int) -> void:
 ## He stomps after the next player in turn for CHASE_TIME or until he is close (_physics_process walks).
 func _chase(gen: int) -> void:
 	chasing = _next_player()
+	_model.set_mode("chase")
 	_chase_left = CHASE_TIME
 	_step = 0.0
 	while gen == _gen and chasing != null:
@@ -317,13 +297,13 @@ func _chase(gen: int) -> void:
 
 func _stop_chase() -> void:
 	chasing = null
-	$Body.position.y = 0.0
-	$Body.rotation.z = 0.0
+	if _model.mode == "chase":
+		_model.set_mode("idle")
 	var a: float = $Body.rotation.y
 	_fwd = Vector3(sin(a), 0, cos(a))
 
 
-## His walk: toward the one he chases, slowly turning; every step the body bobs and sways, a thud.
+## He glides after the one he chases, turning slowly, a rush of smoke with every surge.
 func _physics_process(delta: float) -> void:
 	if chasing == null:
 		return
@@ -336,14 +316,9 @@ func _physics_process(delta: float) -> void:
 	_walk(to.normalized() * WALK_SPEED * delta)
 	$Body.rotation.y = lerp_angle($Body.rotation.y, atan2(to.x, to.z), minf(delta * 5.0, 1.0))
 	_step += delta
-	if _step >= STEP_TIME:
-		_step -= STEP_TIME
-		_steps += 1
-		Sound.play_at("ground_slam", global_position, -16.0)
-		get_tree().call_group("camera_rigs", "quake", global_position, 0.35)
-	var lift := sin(_step / STEP_TIME * PI)
-	$Body.position.y = lift * 0.22
-	$Body.rotation.z = lift * 0.04 * (1.0 if _steps % 2 == 0 else -1.0)
+	if _step >= STEP_TIME * 2.0:
+		_step = 0.0
+		Sound.play_at("mavren_spirit_dash", global_position, -20.0)
 
 
 ## One step's move, kept in the ballroom; blocked by a pillar or the pedestal he slides along it.
@@ -425,15 +400,11 @@ func _swing_down(gen: int) -> void:
 	_circle_at(spot, ULT_WARN)
 	_shadow_at(spot, ULT_WARN)
 	_glow_up(_blade_glow, 1.0, ULT_WARN * 0.6)
-	_play("attack", 1.0)   # heaves it up...
-	await _wait(0.3)
-	if _anim:
-		_anim.speed_scale = 0.04   # ...and holds it there, burning
-	await _wait(ULT_WARN - 0.75)
+	_model.set_mode("raise")   # both hands up, the right one burning
+	await _wait(ULT_WARN - 0.45)
 	if gen != _gen:
 		return
-	if _anim:
-		_anim.speed_scale = 1.6     # the swing
+	_model.slam(spot)
 	Sound.play("mavren_spirit_dash")
 	await _wait(0.45)
 	if gen != _gen:
@@ -454,15 +425,12 @@ func _swing_down(gen: int) -> void:
 
 ## After the blow he stands bent over, the sword in the floor, slow to move again.
 func _recover(gen: int) -> void:
-	if _anim:
-		_anim.speed_scale = 0.05
+	_model.set_mode("daze")
 	Sound.play("mavren_stunned")
 	await _wait(RECOVER_WEAK_POINT if _knows_page(5) else RECOVER)
 	if gen != _gen:
 		return
-	if _anim:
-		_anim.speed_scale = 1.0
-	_play("channel", 1.0)
+	_model.set_mode("idle")
 
 
 ## A blow lands: everyone on the floor (not gliding over it) within `radius` of the spot loses `amount`.
@@ -519,15 +487,14 @@ func _kick(gen: int, at: Node3D) -> void:
 	warn.visible = true
 	var mat: ShaderMaterial = warn.material_override
 	var fill: ShaderMaterial = warn.get_node("Fill").material_override
+	_model.smash(spot, KICK_WARN)
 	var t := create_tween().set_parallel()
 	t.tween_property(warn, "scale", Vector3.ONE * (KICK_RADIUS / ULT_RADIUS), KICK_WARN * 0.3)
 	t.tween_method(func(v: float) -> void:
 		mat.set_shader_parameter("alpha", 0.55 + 0.45 * sin(v * v * 30.0))
 		fill.set_shader_parameter("fill", v), 0.0, 1.0, KICK_WARN)
 	Sound.play("mavren_shadow_warning", -6.0)
-	await _wait(maxf(KICK_WARN - 0.45, 0.0))
-	_play("kick", 1.0)
-	await _wait(minf(0.45, KICK_WARN))
+	await _wait(KICK_WARN)
 	warn.queue_free()
 	kick_spot = Vector3.INF
 	if gen != _gen or phase != Phase.FURY:
@@ -539,7 +506,7 @@ func _kick(gen: int, at: Node3D) -> void:
 	_hit_circle(spot, KICK_RADIUS, KICK_DAMAGE)
 	await _wait(0.7)
 	if gen == _gen and phase == Phase.FURY:
-		_play("channel", 1.0)
+		_model.set_mode("idle")
 
 
 ## His heart is broken: he kneels facing the room, the heart low and open for the final strike.
@@ -551,9 +518,8 @@ func _stagger_and_kneel(gen: int) -> void:
 		return
 	Sound.play("mavren_stunned")
 	Sound.play("ground_slam", -6.0)
-	$Body.scale = Vector3(1, 0.7, 1)   # on one knee
-	if _anim:
-		_anim.speed_scale = 0.1
+	_model.set_mode("kneel")   # sunk to the floor, hands limp, the strings gone slack
+	_model.heart.visible = false
 	_heart.global_position = heart_point()
 	_heart.visible = true
 	_hint("boss_together")
@@ -645,6 +611,7 @@ func _final_strike() -> void:
 	_heart.visible = false
 	_shards(heart)
 	_ash(heart)
+	_model.crown.visible = false
 	_crown(kaya)
 	var gone := create_tween().set_parallel(true)
 	for m in _meshes():
@@ -953,58 +920,8 @@ func _flash(color: Color) -> void:
 	t.tween_method(func(v: float) -> void: _glow.set_shader_parameter("flash", v), 1.0, 0.0, 0.6)
 
 
-## The model's materials glow white and it carries a second "alt" skin on top of the first: switch both off,
-## and shrink the sword.
-func _clean_model() -> void:
-	for m in $Body.find_children("*", "MeshInstance3D"):
-		var mi := m as MeshInstance3D
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(i)
-			if mat is BaseMaterial3D:
-				if String(mat.resource_name).contains("alt"):
-					mi.visible = false
-				mat.emission_enabled = false
-	var sk: Skeleton3D = $Body.find_child("Skeleton3D", true, false)
-	if sk and sk.find_bone("sword_JNT") >= 0:
-		var shrink := SwordShrink.new()
-		shrink.bone = sk.find_bone("sword_JNT")
-		shrink.factor = SWORD_SCALE
-		sk.add_child(shrink)
-
-
-## Runs after the animation each frame and keeps the sword bone small.
-class SwordShrink extends SkeletonModifier3D:
-	var bone := -1
-	var factor := 1.0
-
-	func _process_modification_with_delta(_delta: float) -> void:
-		var sk := get_skeleton()
-		if sk and bone >= 0:
-			sk.set_bone_pose_scale(bone, Vector3.ONE * factor)
-
-
 func _meshes() -> Array:
-	return $Body.find_children("*", "GeometryInstance3D")
-
-
-## The animation names are long (wk_arc_sk_attack_versus ...): find one by a short key.
-func _play(key: String, speed: float) -> void:
-	if _anim == null:
-		return
-	var wanted := {"channel": "channel_versus", "attack": "wk_sk_attack_versus", "stab": "attack3_stab",
-			"kick": "attack4_kick_versus"}[key] as String
-	for a in _anim.get_animation_list():
-		if String(a).ends_with(wanted):
-			_anim.play(a, 0.15, speed)
-			return
-
-
-## One swing, then back to the channel loop.
-func _swing(key: String) -> void:
-	_play(key, 1.0)
-	await _wait(1.1)
-	if phase == Phase.SHIELD or phase == Phase.FURY:
-		_play("channel", 1.0)
+	return $Body.find_children("*", "GeometryInstance3D", true, false)
 
 
 ## Turns him toward a spot (the model faces +Z).
@@ -1038,6 +955,8 @@ func _secret_bonus() -> int:
 
 
 func _process(delta: float) -> void:
+	var prey := _nearest()
+	_model.look_point = prey.global_position + Vector3.UP * 2.0 if prey else Vector3.INF
 	var want := 1.0 if secret_active() or phase == Phase.DONE else 0.0   # the final strike: light cracks through him
 	if not is_equal_approx(_cracks, want):
 		_cracks = move_toward(_cracks, want, delta * 1.5)
@@ -1121,29 +1040,17 @@ func _circle_at(spot: Vector3, time: float) -> void:
 		fill.set_shader_parameter("fill", v), 0.0, 1.0, time)
 
 
-## The fire in his mouth (jaw bone) and the red burn on his sword (sword bone): a glow and a light each.
+## The fire under his hood and the red burn on the striking hand: a glow and a light each.
 func _make_glows() -> void:
-	var sk: Skeleton3D = $Body.find_child("Skeleton3D", true, false)
-	_pose = BreathPose.new()
-	if sk:
-		_pose.neck = sk.find_bone("neck1")
-		_pose.head = sk.find_bone("head")
-		_pose.jaw = sk.find_bone("jaw")
-		sk.add_child(_pose)
-	_mouth = _glow_on(sk, "jaw", Color(0.75, 0.3, 1.0), Vector3(0, 0, 0.35), 2.2)
-	_blade_glow = _glow_on(sk, "sword_JNT", Color(1.0, 0.18, 0.08), Vector3(0, 0, 0), 4.0)
+	_pose = _model
+	_mouth = _glow_on(_model.mouth, Color(0.75, 0.3, 1.0), Vector3.ZERO, 2.2)
+	_blade_glow = _glow_on(_model.hand_r, Color(1.0, 0.18, 0.08), Vector3(0, -0.6, 0.3), 4.0)
 
 
-func _glow_on(sk: Skeleton3D, bone: String, color: Color, offset: Vector3, size: float) -> Node3D:
-	var holder := BoneAttachment3D.new()
-	if sk and sk.find_bone(bone) >= 0:
-		holder.bone_name = bone
-		sk.add_child(holder)
-	else:
-		add_child(holder)
+func _glow_on(parent: Node3D, color: Color, offset: Vector3, size: float) -> Node3D:
 	var g := Node3D.new()
 	g.position = offset
-	holder.add_child(g)
+	parent.add_child(g)
 	var halo := MeshInstance3D.new()
 	halo.mesh = AttackFx.glow_quad(color, size)
 	g.add_child(halo)
@@ -1177,27 +1084,6 @@ func _glows_off() -> void:
 			g.scale = Vector3.ONE * 0.01
 	if _pose:
 		_pose.rear = 0.0
-
-
-## Runs after the animation: `rear` > 0 throws his head back and opens the jaw, < 0 thrusts it forward.
-class BreathPose extends SkeletonModifier3D:
-	var neck := -1
-	var head := -1
-	var jaw := -1
-	var rear := 0.0
-
-	func _process_modification_with_delta(_delta: float) -> void:
-		var sk := get_skeleton()
-		if sk == null or is_zero_approx(rear):
-			return
-		var open := absf(rear)
-		for b in [neck, head]:
-			if b >= 0:
-				var q := sk.get_bone_pose_rotation(b)
-				sk.set_bone_pose_rotation(b, q * Quaternion(Vector3.RIGHT, deg_to_rad(-18.0 * rear)))
-		if jaw >= 0:
-			var qj := sk.get_bone_pose_rotation(jaw)
-			sk.set_bone_pose_rotation(jaw, qj * Quaternion(Vector3.RIGHT, deg_to_rad(28.0 * open)))
 
 
 func _make_shadow() -> MeshInstance3D:
