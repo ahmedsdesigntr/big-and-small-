@@ -175,17 +175,19 @@ for f in ICONS:
     f(d)
     im.resize((128, 128), Image.LANCZOS).save("ui/icons/touch/%s.png" % f.__name__)
 
-# the start-up picture: the logo on the menu's night
+# the start-up picture: the logo, at its own size, on the menu's night
 logo = Image.open("ui/logo.png").convert("RGBA")
-night = Image.new("RGBA", (1280, 720), (21, 17, 28, 255))
-glow = Image.new("L", night.size, 0)
-gd = ImageDraw.Draw(glow)
-for i in range(60):
-    t = i / 59
-    gd.ellipse([640 - 640 * (1 - t), 330 - 420 * (1 - t), 640 + 640 * (1 - t), 330 + 420 * (1 - t)], fill=int(255 * t))
-night = Image.composite(Image.new("RGBA", night.size, (52, 40, 82, 255)), night, glow)
-w = 900
-lg = logo.resize((w, round(logo.height * w / logo.width)), Image.LANCZOS)
-night.alpha_composite(lg, ((1280 - w) // 2, (720 - lg.height) // 2))
+size = (1600, 900)
+night = Image.new("RGBA", size, (21, 17, 28, 255))
+yy, xx = __import__("numpy").mgrid[0:900, 0:1600]
+import numpy as np
+d = np.sqrt(((xx - 800) / 720.0) ** 2 + ((yy - 440) / 460.0) ** 2)
+glow = np.clip(1.0 - d, 0, 1) ** 1.4
+base = np.array(night)[..., :3].astype(float)
+light = np.array([58, 44, 92], float)
+mix = base + (light - base) * glow[..., None]
+mix += np.random.default_rng(1).uniform(-0.6, 0.6, mix.shape)   # no bands in the gradient
+night = Image.fromarray(np.dstack([np.clip(mix, 0, 255), np.full((900, 1600), 255)]).astype("uint8"), "RGBA")
+night.alpha_composite(logo, ((1600 - logo.width) // 2, (900 - logo.height) // 2))
 night.convert("RGB").save("ui/boot_splash.png")
 print(len(ICONS), "icons and the start-up picture")

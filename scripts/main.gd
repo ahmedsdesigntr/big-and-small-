@@ -98,6 +98,8 @@ func _ready() -> void:
 		net.name = "Net"
 		net.main = self
 		add_child(net)
+		polish.apply_quality()   # the phone's settings from the first frame, not only once a room is up
+		ResourceLoader.load_threaded_request(ROOMS[0])   # read the first room while the menu and the intro play
 	_make_parchment()
 	_make_card()                  # after the parchment: the text card is drawn over the flying piece
 	var layer := CanvasLayer.new()

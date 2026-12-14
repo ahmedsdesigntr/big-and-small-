@@ -347,8 +347,9 @@ func toggle_fullscreen() -> void:
 ##   - every 3D view: full resolution, MSAA 4x + SMAA, debanding, an 8K shadow atlas, no mesh LOD
 ##   - every room: light bounce (SSIL) and contact shadows (SSAO) on
 ##   - the room's strongest lamps and candles cast soft shadows (up to SHADOW_LIGHTS of them)
-func apply_quality() -> void:
+func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main.room (the intro's)
 	var q: Dictionary = steps[perf_level]
+	var index: int = 0 if of else (main.room_index if main else 0)
 	var root := get_tree().root
 	root.scaling_3d_scale = q.scale
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 or Settings.touch else Viewport.SCALING_3D_MODE_FSR
@@ -358,7 +359,8 @@ func apply_quality() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(q.sun, true)
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, q.half, 0.5, 2, 50.0, 300.0)
 	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH, q.half, 0.5, 4, 50.0, 300.0)
-	if not main or not main.room:
+	var room: Node3D = of if of else (main.room if main else null)
+	if not room:
 		return
 	for v: SubViewport in main.find_children("*", "SubViewport", true, false):
 		v.scaling_3d_scale = q.scale
@@ -368,7 +370,7 @@ func apply_quality() -> void:
 		v.use_debanding = true
 		v.mesh_lod_threshold = q.lod
 		v.positional_shadow_atlas_size = q.atlas
-	for we: WorldEnvironment in main.room.find_children("*", "WorldEnvironment", true, false):
+	for we: WorldEnvironment in room.find_children("*", "WorldEnvironment", true, false):
 		var env := we.environment
 		if env:
 			if not env.has_meta("made_fog"):   # the room's own fog, to give it back on a higher step
@@ -380,7 +382,7 @@ func apply_quality() -> void:
 				env.set_meta("phone_light", true)   # no bounced light in a phone's renderer, and a small screen in daylight
 				env.tonemap_exposure *= 1.3
 				env.ambient_light_energy *= 1.4
-				if main.room_index == 6:           # the ballroom's black floor swallowed the fight
+				if index == 6:           # the ballroom's black floor swallowed the fight
 					env.tonemap_exposure *= 1.15
 					env.ambient_light_energy *= 1.25
 				env.glow_enabled = true            # candles, runes and Lira's wings bloom a little
@@ -389,23 +391,23 @@ func apply_quality() -> void:
 				env.adjustment_enabled = true      # richer colour, deeper shadows
 				env.adjustment_saturation = maxf(env.adjustment_saturation, 1.14)
 				env.adjustment_contrast = maxf(env.adjustment_contrast, 1.06)
-	_light_shadows(q.lamps)
+	_light_shadows(room, q.lamps)
 	if Settings.touch:
-		_phone_shadows()
-		PhoneRoom.lighten(main.room, main.room_index)
-	_add_lods()   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
+		_phone_shadows(room)
+		PhoneRoom.lighten(room, index)
+	_add_lods(room)   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
 
 
 ## Distance detail levels for the room's heaviest still meshes (the library's book rows are 67 000
 ## triangles each, 116 of them; the candlesticks 213 000), which the art came without. Made once per mesh.
-func _add_lods() -> void:
-	if main.room.has_meta("lods"):
+func _add_lods(room: Node3D) -> void:
+	if room.has_meta("lods"):
 		return
-	main.room.set_meta("lods", true)
-	for mi: MeshInstance3D in main.room.find_children("*", "MeshInstance3D", true, false):
+	room.set_meta("lods", true)
+	for mi: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh is ArrayMesh and mi.skin == null and not mi.get_parent() is Skeleton3D:   # still meshes only
 			mi.mesh = _with_lods(mi.mesh)
-	for mm: MultiMeshInstance3D in main.room.find_children("*", "MultiMeshInstance3D", true, false):
+	for mm: MultiMeshInstance3D in room.find_children("*", "MultiMeshInstance3D", true, false):
 		if mm.multimesh and mm.multimesh.mesh is ArrayMesh and mm.visible:
 			_split(mm, _with_lods(mm.multimesh.mesh))
 
@@ -473,8 +475,8 @@ func _with_lods(m: ArrayMesh) -> ArrayMesh:
 
 ## Soft shadows from the room's brightest lamps and candles: the strongest omni / spot lights (by
 ## brightness x reach) that the room didn't give a shadow, until `count` lights cast one.
-func _light_shadows(count: int) -> void:
-	var lights: Array = main.room.find_children("*", "Light3D", true, false).filter(func(l):
+func _light_shadows(room: Node3D, count: int) -> void:
+	var lights: Array = room.find_children("*", "Light3D", true, false).filter(func(l):
 		return (l is OmniLight3D or l is SpotLight3D) and l.visible)
 	for l in lights:   # take back the ones given before (the step may have changed)
 		if l.has_meta("polish_shadow"):
@@ -493,8 +495,8 @@ func _light_shadows(count: int) -> void:
 
 ## Every shadow pass draws the room again, and that was most of a phone's work: the sun casts in one pass
 ## instead of four, and a lamp (six passes) casts only where no sun or spot light already grounds things.
-func _phone_shadows() -> void:
-	var lights: Array = main.room.find_children("*", "Light3D", true, false).filter(func(l): return l.shadow_enabled)
+func _phone_shadows(room: Node3D) -> void:
+	var lights: Array = room.find_children("*", "Light3D", true, false).filter(func(l): return l.shadow_enabled)
 	var grounded := lights.any(func(l): return not l is OmniLight3D)
 	for l in lights:
 		if l is DirectionalLight3D:

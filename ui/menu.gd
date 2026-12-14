@@ -83,6 +83,7 @@ func _ready() -> void:
 	center.add_child(_column)
 	_logo = TextureRect.new()
 	_logo.texture = preload("res://ui/logo.png")
+	_logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # smooth when a phone shows it small
 	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_logo.custom_minimum_size = Vector2(980, 450)

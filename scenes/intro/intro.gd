@@ -664,6 +664,8 @@ func _build_page() -> Dictionary:
 func _load_room() -> void:
 	_room = load(ROOM).instantiate()
 	add_child(_room)
+	if Settings.touch and get_parent().get("polish"):
+		get_parent().polish.apply_quality(_room)   # the phone's lighter drawing for the film's room too
 	for n in get_tree().get_nodes_in_group("cutaway"):
 		if _room.is_ancestor_of(n):
 			n.visible = false
