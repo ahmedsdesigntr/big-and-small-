@@ -1,7 +1,7 @@
 extends "res://tests/touch_robot.gd"
-## One person on one phone solves every room's puzzle, with nothing but finger events: one character at a time,
-## the other one waiting where they were left. The walks between the puzzles are skipped (put).
-##   <godot console exe> --headless --path . --script res://tests/test_solo.gd
+## One person on one phone solves every room's puzzle and beats the King, with nothing but finger events: one
+## character at a time, the other one waiting where they were left. The walks between the puzzles are skipped (put).
+##   <godot console exe> --headless --path . --fixed-fps 60 --script res://tests/test_solo.gd
 ##   one room only:  ... -- 5
 
 
@@ -231,7 +231,6 @@ func _room_7() -> void:
 		await physics_frame
 		if touch._buttons.has(ATTACK):
 			break
-	var t := Time.get_ticks_msec()
 	await be("Kaya")
 	for c in ["CrystalFloor", "CrystalGiant"]:
 		await put("Kaya", r.get_node(c).global_position + Vector3(0, 0.1, 2.8))
@@ -292,7 +291,70 @@ func _room_7() -> void:
 	await tap(USE)
 	check("7: the hot air carries her to the high one", r.get_node("CrystalHigh").broken)
 	await frames(20)
-	check("7: six crystals: the shield falls (%.0f s)" % ((Time.get_ticks_msec() - t) / 1000.0), demon.phase == demon.Phase.FURY)
+	check("7: six crystals: the shield falls", demon.phase == demon.Phase.FURY)
+	await put("Lira", Vector3(12, 0.1, -4))
+	await _fight(demon)
+	check("7: alone she brings the King to his knees", demon.phase == demon.Phase.TOGETHER)
+	await frames(60)
+	var heart: Vector3 = demon.heart_point()
+	await put("Kaya", Vector3(heart.x, 0.1, heart.z + 9.0))
+	await put("Lira", Vector3(heart.x + 1.8, 0.1, heart.z + 9.0))
+	await tap(TOGETHER)
+	check("7: she climbs onto Kaya's shoulder", who("Lira").carrier == who("Kaya"))
+	await be("Kaya")
+	await walk(Vector3(heart.x, 0, heart.z + 4.5), 5.0)
+	await tap(TOGETHER)
+	check("7: the light comet: the King falls", demon.phase == demon.Phase.DONE)
+
+
+## Lira against the King: locked on, light whenever it is ready, out of his circles on foot.
+func _fight(demon: Node) -> void:
+	await tap(JOY_BUTTON_RIGHT_STICK)
+	var i := 0
+	while demon.phase == demon.Phase.FURY and i < 60 * 240:
+		await physics_frame
+		i += 1
+		var lira := who("Lira")
+		if lira.dead:
+			stick(Vector3.ZERO)
+			continue
+		var at := lira.global_position
+		var away := Vector3.ZERO
+		for d: Array in _danger(demon):   # [centre, radius]
+			var v := Vector3(at.x - d[0].x, 0, at.z - d[0].z)
+			if v.length() < d[1]:
+				away += (v.normalized() if v.length() > 0.05 else Vector3.RIGHT) * (d[1] - v.length())
+		var from: Vector3 = at - demon.global_position
+		from.y = 0.0
+		var dir := away * 3.0
+		if away.length() < 0.1 and absf(from.length() - 11.0) > 1.0:
+			dir = from * signf(11.0 - from.length())
+		for edge: Array in [[at.x < 0.5, Vector3.RIGHT], [at.x > 28.0, Vector3.LEFT], [at.z < -26.0, Vector3.BACK], [at.z > 2.0, Vector3.FORWARD]]:
+			if edge[0]:
+				dir += edge[1] * 4.0
+		stick(dir, away.length() > 0.1)
+		if i % 40 == 0 and touch._buttons.has(ATTACK):
+			finger(5, touch._buttons[ATTACK].at, true)
+		elif i % 40 == 8:
+			finger(5, Vector2.ZERO, false)
+	stick(Vector3.ZERO)
+	finger(5, Vector2.ZERO, false)
+	print("      the fight took %d s" % (i / 60))
+
+
+func _danger(demon: Node) -> Array:
+	var out := []
+	for b: Vector3 in demon.breath_spots:
+		out.append([b, 4.0])
+	for pool: Node3D in demon.fire_pools():
+		out.append([pool.global_position, 4.0])
+	if demon._shadow.visible:
+		for k in 6:
+			out.append([demon.global_position.lerp(demon._shadow.global_position, k / 5.0), demon.BLADE_REACH + 1.1])
+		out.append([demon._shadow.global_position, demon.ULT_RADIUS + 1.2])
+	if demon.kick_spot != Vector3.INF:
+		out.append([demon.kick_spot, demon.KICK_RADIUS + 1.2])
+	return out
 
 
 ## Jumps and flaps until she is `height` above the floor.
