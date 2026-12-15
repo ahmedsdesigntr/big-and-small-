@@ -1,0 +1,51 @@
+# iPhone build: GitHub's Mac exports the Xcode project with Godot, builds it unsigned and puts DevVePeri.ipa on
+# the Releases page. Sideloadly (Windows) signs it with the player's own Apple ID and installs it (7 days).
+name: iPhone
+on:
+  push:
+    branches: [mobile]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ios:
+    runs-on: macos-15
+    env:
+      GODOT: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot and its export templates
+        run: |
+          for repo in godot godot-builds; do
+            base="https://github.com/godotengine/$repo/releases/download/$GODOT-stable"
+            curl -fsSL -o godot.zip "$base/Godot_v$GODOT-stable_macos.universal.zip" && \
+            curl -fsSL -o templates.tpz "$base/Godot_v$GODOT-stable_export_templates.tpz" && break
+          done
+          unzip -q godot.zip
+          t="$HOME/Library/Application Support/Godot/export_templates/$GODOT.stable"
+          mkdir -p "$t"
+          unzip -q templates.tpz -d tpl
+          mv tpl/templates/* "$t/"
+          rm -rf godot.zip templates.tpz tpl
+      - name: Export the Xcode project
+        run: |
+          G="$PWD/Godot.app/Contents/MacOS/Godot"
+          "$G" --headless --path . --import || true
+          mkdir -p build/ios
+          "$G" --headless --path . --export-release iOS build/ios/DevVePeri.ipa
+          ls build/ios
+      - name: Build without signing
+        run: |
+          cd build/ios
+          xcodebuild -project DevVePeri.xcodeproj -scheme DevVePeri -configuration Release -sdk iphoneos \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
+          mkdir Payload
+          cp -R dd/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry DevVePeri.ipa Payload
+          ls -la DevVePeri.ipa
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iphone-${{ github.run_number }}
+          name: iPhone deneme ${{ github.run_number }}
+          prerelease: true
+          files: build/ios/DevVePeri.ipa
