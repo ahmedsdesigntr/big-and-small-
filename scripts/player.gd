@@ -56,6 +56,8 @@ var frozen := false
 var waiting := false
 ## Two phones: this character is played on the other one (net.gd moves them and presses their buttons).
 var remote := false
+## A mini game this player is in (scenes/parts/tug.gd): it gets every button press instead of the character.
+var minigame: Node = null
 ## Fell into a pit or off the world: the death pose plays, then the room starts over.
 var dead := false
 ## The weapon / spell this player has learned ("" = none yet; Kaya: "punch", Lira: "bolt").
@@ -89,6 +91,7 @@ var carrier: Node3D = null
 var launched := false
 var _spawn: Vector3
 var _jump_queued := false
+var _squash_tween: Tween
 var _coyote := 0.0                  ## seconds left to jump after leaving the ground
 var _buffer := 0.0                  ## seconds a jump press is still waiting to happen
 var _step_walked := 0.0
@@ -125,7 +128,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		for name: String in ["jump", "action", "back", "use", "gesture", "die", "attack", "equip", "lock"]:
 			if event.physical_keycode == KEYS[device][name]:
 				button = name
-	if button != "":
+	if button != "" and minigame:
+		minigame.pressed(self, button)
+	elif button != "":
 		_on_button(button)
 
 
@@ -263,6 +268,7 @@ func _physics_process(delta: float) -> void:
 	if _buffer > 0.0 and _coyote > 0.0:
 		velocity.y = sqrt(2.0 * GRAVITY * jump_height)
 		Sound.play("jump_" + voice())
+		squash(Vector3(0.9, 1.12, 0.9))
 		_buffer = 0.0
 		_coyote = 0.0
 	_buffer = maxf(_buffer - delta, 0.0)
@@ -494,6 +500,21 @@ func _revive_here() -> void:
 		anim.revive()
 
 
+## Squash and stretch: the model is scaled by `by` for a blink and springs back (a jump stretches, a landing squashes).
+func squash(by: Vector3) -> void:
+	var model := get_node_or_null("Model") as Node3D
+	if model == null:
+		return
+	if not has_meta("model_scale"):
+		set_meta("model_scale", model.scale)
+	var base: Vector3 = get_meta("model_scale")
+	if _squash_tween:
+		_squash_tween.kill()
+	model.scale = base * by
+	_squash_tween = create_tween()
+	_squash_tween.tween_property(model, "scale", base, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 ## One-shot "press" animation for pulling levers and taking pages.
 func play_press() -> void:
 	var anim := get_node_or_null("Animator")
@@ -540,6 +561,7 @@ func _sounds(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor and _was_in_air and _fall_speed > 6.0:
 		Sound.play("land_crate" if can_push_heavy else "step_lira")
+		squash(Vector3(1.12, 0.86, 1.12))
 		if can_push_heavy:
 			_giant_step(GIANT_LAND_POWER)
 		_step_walked = 0.0
