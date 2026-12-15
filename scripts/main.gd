@@ -258,6 +258,10 @@ func load_room(index: int) -> void:
 	var relic := RELIC.of(room_index)
 	if relic:
 		room.add_child(relic)
+	preload("res://scenes/parts/toy.gd").spawn_all(room, room_index)   # things to kick about
+	var tug := preload("res://scenes/parts/tug.gd").of(room_index)      # the tug of war mini game
+	if tug:
+		room.add_child(tug)
 	room.add_child(guide)
 	if room_index == 3 and 4 in pages:
 		_raise_story_doors(false)   # the greenhouse again after page 4: the two doors are already there

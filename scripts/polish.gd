@@ -115,6 +115,13 @@ const QUIPS := {
 			["Bir daha deneyelim. Birlikte.", "Let's try again. Together."]],
 	"room_done": ["", ["Bu hiçbir şeyi değiştirmez.", "This changes nothing."],
 			["Seninle iyi bir takımız.", "We make a good team."]],
+	"tug_kaya": ["Kaya", ["Güç her zaman kazanır, böcek.", "Strength always wins, bug."],
+			["Bu sefer ben kazandım. Rövanş ister misin?", "My win this time. Want a rematch?"]],
+	"tug_lira": ["Lira", ["Koca kollar, küçük akıl!", "Big arms, little brain!"],
+			["Büyü kaslardan güçlüdür, koca adam!", "Magic beats muscle, big guy!"]],
+	"tug_tie": ["", ["Bu bitmedi.", "This isn't over."], ["Berabere. Bir daha?", "A draw. Again?"]],
+	"toy_kick": ["Lira", ["Her şeyi devirmek zorunda mısın?", "Do you have to knock everything over?"],
+			["Dikkat, koca ayak!", "Careful, big foot!"]],
 }
 
 var main: Node
