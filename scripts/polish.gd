@@ -203,6 +203,14 @@ func _ready() -> void:
 	_load_graphics()
 
 
+func _memory_report() -> void:
+	var m := func(k: int) -> int: return RenderingServer.get_rendering_info(k) / 1048576
+	print("MEMDBG room ", main.room_index, " texture ", m.call(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), " MB buffer ",
+		m.call(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED), " MB step ", perf_level, " fps ", Performance.get_monitor(Performance.TIME_FPS),
+		" tris ", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), " draws ", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" objects ", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)))
+
+
 func t(key: String) -> String:
 	return TEXTS[Settings.language if Settings.language in TEXTS else "en"].get(key, key)
 
@@ -231,6 +239,9 @@ func _process(delta: float) -> void:
 
 ## main.load_room: a new room is in. Fade in, apply the graphics quality, save the game.
 func room_loaded() -> void:
+	if Settings.touch:   # memory report for logcat (adb logcat -s godot)
+		for k in 3:
+			get_tree().create_timer(4.0 + 6.0 * k).timeout.connect(_memory_report)
 	_fade.color.a = 1.0
 	create_tween().tween_property(_fade, "color:a", 0.0, FADE_IN)
 	Sound.surface = SURFACES[main.room_index] if main.room_index < SURFACES.size() else ""
@@ -420,7 +431,7 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 	var root := get_tree().root
 	root.scaling_3d_scale = q.scale
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 or Settings.touch else Viewport.SCALING_3D_MODE_FSR
-	root.msaa_3d = q.msaa
+	root.msaa_3d = Viewport.MSAA_DISABLED if "nomsaa" in Settings.exp else q.msaa
 	root.positional_shadow_atlas_size = q.atlas
 	root.mesh_lod_threshold = q.lod
 	RenderingServer.directional_shadow_atlas_set_size(q.sun, true)
@@ -432,7 +443,7 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 	for v: SubViewport in main.find_children("*", "SubViewport", true, false):
 		v.scaling_3d_scale = q.scale
 		v.scaling_3d_mode = root.scaling_3d_mode
-		v.msaa_3d = q.msaa
+		v.msaa_3d = Viewport.MSAA_DISABLED if "nomsaa" in Settings.exp else q.msaa
 		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if Settings.touch else Viewport.SCREEN_SPACE_AA_SMAA
 		v.use_debanding = true
 		v.mesh_lod_threshold = q.lod
@@ -454,23 +465,27 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 					env.ambient_light_energy *= 1.25
 			if not env.has_meta("rich"):
 				env.set_meta("rich", true)
-				env.glow_enabled = true            # candles, runes and Lira's wings bloom a little
+				env.glow_enabled = not "noglow" in Settings.exp   # candles, runes and Lira's wings bloom a little
 				env.glow_intensity = maxf(env.glow_intensity, 0.8)
 				env.glow_bloom = maxf(env.glow_bloom, 0.04)
-				env.adjustment_enabled = true      # richer colour, deeper shadows
+				env.adjustment_enabled = not "noadjust" in Settings.exp   # richer colour, deeper shadows
 				env.adjustment_saturation = maxf(env.adjustment_saturation, 1.14)
 				env.adjustment_contrast = maxf(env.adjustment_contrast, 1.06)
 	_light_shadows(room, q.lamps)
+	if "noshadows" in Settings.exp:
+		for l: Light3D in room.find_children("*", "Light3D", true, false):
+			l.shadow_enabled = false
 	if Settings.touch:
 		_phone_shadows(room)
-		PhoneRoom.lighten(room, index)
+		if not "nolight" in Settings.exp:
+			PhoneRoom.lighten(room, index)
 	_add_lods(room)   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
 
 
 ## Distance detail levels for the room's heaviest still meshes (the library's book rows are 67 000
 ## triangles each, 116 of them; the candlesticks 213 000), which the art came without. Made once per mesh.
 func _add_lods(room: Node3D) -> void:
-	if room.has_meta("lods"):
+	if room.has_meta("lods") or "nolods" in Settings.exp:
 		return
 	room.set_meta("lods", true)
 	for mi: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
@@ -588,7 +603,7 @@ func set_perf_level(level: int) -> void:
 ## A few seconds below SLOW_FPS during play: one graphics step down. Not right after a room loads (shaders
 ## warming up), never headless (tests).
 func _watch_speed(fps: float, delta: float) -> void:
-	if DisplayServer.get_name() == "headless" or perf_level >= steps.size() - 1:
+	if DisplayServer.get_name() == "headless" or perf_level >= steps.size() - 1 or "nostep" in Settings.exp:
 		return
 	if _settle > 0.0:
 		_settle -= delta

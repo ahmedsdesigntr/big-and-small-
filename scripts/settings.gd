@@ -339,6 +339,8 @@ var split_screen := true
 ## at a time. `-- --touch` shows it on a computer.
 var touch := OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
 var reduce_motion := false  ## true: menus skip the floating logo, sparkles and fades
+## Debug switches for a phone under test: words in user://exp.txt (adb run-as ... > files/exp.txt), e.g. "nolods nolight".
+var exp: PackedStringArray = FileAccess.get_file_as_string("user://exp.txt").split(" ", false) if FileAccess.file_exists("user://exp.txt") else PackedStringArray()
 var persist := true        ## tests turn this off so they never touch the real settings file
 
 
