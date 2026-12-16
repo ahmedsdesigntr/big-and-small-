@@ -25,6 +25,7 @@ func _initialize() -> void:
 	await _toys()
 	await _tug()
 	await _squash()
+	_address()
 	print("ALL PASSED" if _failed == 0 else "%d FAILED" % _failed)
 	quit(1 if _failed else 0)
 
@@ -137,3 +138,13 @@ func _check(what: String, ok: bool) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
 		_failed += 1
+
+
+func _address() -> void:
+	print("== ADDRESS")
+	var net = load("res://scripts/net.gd")
+	_check("a whole address is taken as it is", net.address_of(" 192.168.1.23 ") == "192.168.1.23")
+	_check("rubbish is refused", net.address_of("abc") == "" and net.address_of("300") == "" and net.address_of("") == "")
+	var mine: String = net.local_ip()
+	if mine != "":
+		_check("a last number gets this phone's own start", net.address_of("7") == mine.substr(0, mine.rfind(".") + 1) + "7")

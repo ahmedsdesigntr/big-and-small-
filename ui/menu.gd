@@ -179,9 +179,27 @@ func open(which: String) -> void:
 			var net: Node = main.net
 			if net.status != "":
 				_label(Settings.t(net.status), CYAN)
+			if net.hosting and not net.linked:
+				_label(Settings.t("net_your_address") % net.local_ip(), GOLD_LIGHT)   # the friend can type this
 			if not net.linked and not net.hosting:
 				_button("net_host", func() -> void: net.host())
 				_button("net_join", func() -> void: net.join())
+				_label(Settings.t("net_type_hint"), MUTED)
+				var field := LineEdit.new()
+				field.placeholder_text = "192.168.1.23"
+				field.text = _typed_address
+				field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+				field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+				field.custom_minimum_size.y = 80 if Settings.touch else 64
+				field.add_theme_font_size_override("font_size", 32)
+				field.text_changed.connect(func(s: String) -> void: _typed_address = s)
+				_list.add_child(field)
+				_button("net_join_typed", func() -> void:
+					var address: String = net.address_of(_typed_address)
+					if address == "":
+						net.stop("net_bad_address")
+					else:
+						net.join(address))
 			else:
 				_button("net_stop", func() -> void: net.stop())
 			_button("back", back)
@@ -301,6 +319,9 @@ func _then_refresh(action: Callable) -> Callable:
 		open(screen)
 		if index >= 0:
 			_list.get_child(index).grab_focus.call_deferred()
+
+
+var _typed_address := ""   ## what is in the two phones' address box (the screen is rebuilt on every change)
 
 
 func _button(key: String, action: Callable) -> Button:
