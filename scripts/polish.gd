@@ -153,6 +153,15 @@ var _card_room := -1              ## the room whose card was shown last (no card
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("polish")
+	var shade := CanvasLayer.new()   # a soft dark rim round the picture: the eye goes to the middle
+	shade.layer = 1
+	add_child(shade)
+	var rim := TextureRect.new()
+	rim.texture = _vignette()
+	rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rim.stretch_mode = TextureRect.STRETCH_SCALE
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.add_child(rim)
 	_layer = CanvasLayer.new()
 	_layer.layer = 5               # over the rooms and HUD, under nothing the players must read through
 	add_child(_layer)
@@ -480,6 +489,7 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 		if not "nolight" in Settings.exp:
 			PhoneRoom.lighten(room, index)
 	_ambient(room, index)
+	preload("res://scripts/room_art.gd").dress(room, index)
 	_add_lods(room)   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
 
 
@@ -534,6 +544,25 @@ func _ambient(room: Node3D, index: int) -> void:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	room.add_child(p)
 	p.global_position = box.get_center()
+
+
+static var _rim: Texture2D
+
+
+func _vignette() -> Texture2D:
+	if _rim == null:
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		g.width = 128
+		g.height = 128
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+		grad.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5)])
+		g.gradient = grad
+		_rim = g
+	return _rim
 
 
 static var _dot: Texture2D
