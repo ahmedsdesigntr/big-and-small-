@@ -479,7 +479,79 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 		_phone_shadows(room)
 		if not "nolight" in Settings.exp:
 			PhoneRoom.lighten(room, index)
+	_ambient(room, index)
 	_add_lods(room)   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
+
+
+## What floats in each room's air (room index -> [colour, size m, how many, rise m/s]): dust in the sunbeams,
+## fireflies in the greenhouse, cold sparks under the stars. Cheap particles; made once per room.
+const AMBIENT := {
+	0: [Color(1.0, 0.85, 0.55, 0.5), 0.05, 50, 0.04], 1: [Color(1.0, 0.8, 0.45, 0.5), 0.05, 70, 0.05],
+	2: [Color(0.7, 0.8, 1.0, 0.4), 0.04, 30, 0.1], 3: [Color(0.8, 1.0, 0.4, 0.9), 0.09, 36, 0.12],
+	4: [Color(0.9, 0.55, 0.4, 0.5), 0.05, 40, 0.06], 5: [Color(0.85, 0.7, 0.5, 0.5), 0.05, 60, 0.04],
+	6: [Color(0.8, 0.5, 1.0, 0.7), 0.08, 40, 0.1], 7: [Color(0.6, 0.85, 1.0, 0.9), 0.07, 60, 0.05],
+	8: [Color(1.0, 0.75, 0.4, 0.6), 0.05, 50, 0.08],
+}
+
+
+func _ambient(room: Node3D, index: int) -> void:
+	if room.has_meta("ambient") or not AMBIENT.has(index) or "noambient" in Settings.exp:
+		return
+	room.set_meta("ambient", true)
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in room.get_node("Build").find_children("*", "MeshInstance3D", true, false):
+		var b := mi.global_transform * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return
+	var a: Array = AMBIENT[index]
+	var p := CPUParticles3D.new()
+	p.name = "Ambient"
+	p.amount = int(a[2] * (0.6 if Settings.touch else 1.0))
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(box.size.x * 0.5, minf(box.size.y, 7.0) * 0.5, box.size.z * 0.5)
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = a[3] * 0.5
+	p.initial_velocity_max = a[3] * 1.5
+	p.gravity = Vector3.ZERO
+	p.color = a[0]
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * a[1]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _soft_dot()
+	quad.material = m
+	p.mesh = quad
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(p)
+	p.global_position = box.get_center()
+
+
+static var _dot: Texture2D
+
+## A soft round spot (white, fading to clear at the edge) for the particles.
+func _soft_dot() -> Texture2D:
+	if _dot == null:
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(0.5, 0.0)
+		g.width = 64
+		g.height = 64
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		g.gradient = grad
+		_dot = g
+	return _dot
 
 
 ## Distance detail levels for the room's heaviest still meshes (the library's book rows are 67 000
