@@ -8,10 +8,17 @@ const FLICKER := preload("res://scenes/rooms/torch_flicker.gd")
 const WOOD := Color(0.16, 0.09, 0.06)
 const SKIRT := Vector2(0.5, 0.14)    ## height, depth (m)
 const CROWN := Vector2(0.4, 0.22)
-## room -> [[where, warm energy], ...]
+## room -> [[where, energy, (colour)], ...]; the stone rooms (courtyard, greenhouse, iron gallery, clock tower)
+## already have textured walls and plenty of lamps, so they are left out: mouldings on bare brick would look wrong.
 const DRESS := {
 	0: [[Vector3(7.5, 3.2, -5.0), 1.1], [Vector3(-1.5, 3.0, 8.0), 0.9], [Vector3(11.0, 3.0, 8.5), 0.8]],
+	1: [[Vector3(-8.5, 2.8, 3.5), 0.9], [Vector3(12.0, 2.8, 3.5), 0.9]],
+	7: [[Vector3(-11.0, 3.0, -10.5), 0.9, Color(0.55, 0.7, 1.0)], [Vector3(18.0, 3.0, -10.5), 0.9, Color(0.55, 0.7, 1.0)]],
+	5: [[Vector3(-7.0, 3.0, -4.5), 0.9], [Vector3(8.0, 3.0, 5.0), 0.8]],
+	6: [],
 }
+## room -> colour of its moulding (the wood rooms only)
+const MOULD := {0: WOOD, 1: Color(0.2, 0.11, 0.06), 7: Color(0.07, 0.09, 0.17), 5: Color(0.15, 0.08, 0.09), 6: Color(0.1, 0.05, 0.14)}
 
 
 static func dress(room: Node3D, index: int) -> void:
@@ -25,7 +32,7 @@ static func dress(room: Node3D, index: int) -> void:
 	holder.name = "Dressing"
 	room.add_child(holder)
 	var wood := StandardMaterial3D.new()
-	wood.albedo_color = WOOD
+	wood.albedo_color = MOULD.get(index, WOOD)
 	wood.roughness = 0.5
 	wood.metallic_specular = 0.6
 	var centre := _bounds(build).get_center()
@@ -44,7 +51,7 @@ static func dress(room: Node3D, index: int) -> void:
 		var l := OmniLight3D.new()
 		l.set_script(FLICKER)
 		l.base = spot[1]
-		l.light_color = Color(1.0, 0.72, 0.42)
+		l.light_color = spot[2] if spot.size() > 2 else Color(1.0, 0.72, 0.42)
 		l.omni_range = 7.0
 		l.shadow_enabled = false
 		holder.add_child(l)
@@ -74,4 +81,10 @@ static func _bounds(node: Node3D) -> AABB:
 		var b := mi.global_transform * mi.get_aabb()
 		out = b if first else out.merge(b)
 		first = false
+	if first or out.size == Vector3.ZERO:   # a wall with no mesh of its own (its brick comes from elsewhere): use its collision box
+		for cs: CollisionShape3D in node.find_children("*", "CollisionShape3D", true, false):
+			if cs.shape is BoxShape3D:
+				var s: Vector3 = cs.shape.size
+				var b := cs.global_transform * AABB(-s * 0.5, s)
+				out = b if out.size == Vector3.ZERO else out.merge(b)
 	return out
