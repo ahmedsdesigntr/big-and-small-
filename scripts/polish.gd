@@ -153,6 +153,15 @@ var _card_room := -1              ## the room whose card was shown last (no card
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("polish")
+	var shade := CanvasLayer.new()   # a soft dark rim round the picture: the eye goes to the middle
+	shade.layer = 1
+	add_child(shade)
+	var rim := TextureRect.new()
+	rim.texture = _vignette()
+	rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rim.stretch_mode = TextureRect.STRETCH_SCALE
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.add_child(rim)
 	_layer = CanvasLayer.new()
 	_layer.layer = 5               # over the rooms and HUD, under nothing the players must read through
 	add_child(_layer)
@@ -203,6 +212,14 @@ func _ready() -> void:
 	_load_graphics()
 
 
+func _memory_report() -> void:
+	var m := func(k: int) -> int: return RenderingServer.get_rendering_info(k) / 1048576
+	print("MEMDBG room ", main.room_index, " texture ", m.call(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), " MB buffer ",
+		m.call(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED), " MB step ", perf_level, " fps ", Performance.get_monitor(Performance.TIME_FPS),
+		" tris ", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), " draws ", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" objects ", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)))
+
+
 func t(key: String) -> String:
 	return TEXTS[Settings.language if Settings.language in TEXTS else "en"].get(key, key)
 
@@ -231,6 +248,9 @@ func _process(delta: float) -> void:
 
 ## main.load_room: a new room is in. Fade in, apply the graphics quality, save the game.
 func room_loaded() -> void:
+	if Settings.touch:   # memory report for logcat (adb logcat -s godot)
+		for k in 3:
+			get_tree().create_timer(4.0 + 6.0 * k).timeout.connect(_memory_report)
 	_fade.color.a = 1.0
 	create_tween().tween_property(_fade, "color:a", 0.0, FADE_IN)
 	Sound.surface = SURFACES[main.room_index] if main.room_index < SURFACES.size() else ""
@@ -420,7 +440,7 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 	var root := get_tree().root
 	root.scaling_3d_scale = q.scale
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if q.scale >= 1.0 or Settings.touch else Viewport.SCALING_3D_MODE_FSR
-	root.msaa_3d = q.msaa
+	root.msaa_3d = Viewport.MSAA_DISABLED if "nomsaa" in Settings.exp else q.msaa
 	root.positional_shadow_atlas_size = q.atlas
 	root.mesh_lod_threshold = q.lod
 	RenderingServer.directional_shadow_atlas_set_size(q.sun, true)
@@ -432,7 +452,7 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 	for v: SubViewport in main.find_children("*", "SubViewport", true, false):
 		v.scaling_3d_scale = q.scale
 		v.scaling_3d_mode = root.scaling_3d_mode
-		v.msaa_3d = q.msaa
+		v.msaa_3d = Viewport.MSAA_DISABLED if "nomsaa" in Settings.exp else q.msaa
 		v.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if Settings.touch else Viewport.SCREEN_SPACE_AA_SMAA
 		v.use_debanding = true
 		v.mesh_lod_threshold = q.lod
@@ -454,23 +474,119 @@ func apply_quality(of: Node3D = null) -> void:   # `of`: a room that is not main
 					env.ambient_light_energy *= 1.25
 			if not env.has_meta("rich"):
 				env.set_meta("rich", true)
-				env.glow_enabled = true            # candles, runes and Lira's wings bloom a little
+				env.glow_enabled = not "noglow" in Settings.exp   # candles, runes and Lira's wings bloom a little
 				env.glow_intensity = maxf(env.glow_intensity, 0.8)
 				env.glow_bloom = maxf(env.glow_bloom, 0.04)
-				env.adjustment_enabled = true      # richer colour, deeper shadows
+				env.adjustment_enabled = not "noadjust" in Settings.exp   # richer colour, deeper shadows
 				env.adjustment_saturation = maxf(env.adjustment_saturation, 1.14)
 				env.adjustment_contrast = maxf(env.adjustment_contrast, 1.06)
 	_light_shadows(room, q.lamps)
+	if "noshadows" in Settings.exp:
+		for l: Light3D in room.find_children("*", "Light3D", true, false):
+			l.shadow_enabled = false
 	if Settings.touch:
 		_phone_shadows(room)
-		PhoneRoom.lighten(room, index)
+		if not "nolight" in Settings.exp:
+			PhoneRoom.lighten(room, index)
+	_ambient(room, index)
+	preload("res://scripts/room_art.gd").dress(room, index)
 	_add_lods(room)   # at step 0 (lod 0) the meshes still draw at full detail; the pieces only cull better
+
+
+## What floats in each room's air (room index -> [colour, size m, how many, rise m/s]): dust in the sunbeams,
+## fireflies in the greenhouse, cold sparks under the stars. Cheap particles; made once per room.
+const AMBIENT := {
+	0: [Color(1.0, 0.85, 0.55, 0.5), 0.05, 50, 0.04], 1: [Color(1.0, 0.8, 0.45, 0.5), 0.05, 70, 0.05],
+	2: [Color(0.7, 0.8, 1.0, 0.4), 0.04, 30, 0.1], 3: [Color(0.8, 1.0, 0.4, 0.9), 0.09, 36, 0.12],
+	4: [Color(0.9, 0.55, 0.4, 0.5), 0.05, 40, 0.06], 5: [Color(0.85, 0.7, 0.5, 0.5), 0.05, 60, 0.04],
+	6: [Color(0.8, 0.5, 1.0, 0.7), 0.08, 40, 0.1], 7: [Color(0.6, 0.85, 1.0, 0.9), 0.07, 60, 0.05],
+	8: [Color(1.0, 0.75, 0.4, 0.6), 0.05, 50, 0.08],
+}
+
+
+func _ambient(room: Node3D, index: int) -> void:
+	if room.has_meta("ambient") or not AMBIENT.has(index) or "noambient" in Settings.exp:
+		return
+	room.set_meta("ambient", true)
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in room.get_node("Build").find_children("*", "MeshInstance3D", true, false):
+		var b := mi.global_transform * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return
+	var a: Array = AMBIENT[index]
+	var p := CPUParticles3D.new()
+	p.name = "Ambient"
+	p.amount = int(a[2] * (0.6 if Settings.touch else 1.0))
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(box.size.x * 0.5, minf(box.size.y, 7.0) * 0.5, box.size.z * 0.5)
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = a[3] * 0.5
+	p.initial_velocity_max = a[3] * 1.5
+	p.gravity = Vector3.ZERO
+	p.color = a[0]
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * a[1]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _soft_dot()
+	quad.material = m
+	p.mesh = quad
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(p)
+	p.global_position = box.get_center()
+
+
+static var _rim: Texture2D
+
+
+func _vignette() -> Texture2D:
+	if _rim == null:
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		g.width = 128
+		g.height = 128
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+		grad.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.5)])
+		g.gradient = grad
+		_rim = g
+	return _rim
+
+
+static var _dot: Texture2D
+
+## A soft round spot (white, fading to clear at the edge) for the particles.
+func _soft_dot() -> Texture2D:
+	if _dot == null:
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(0.5, 0.0)
+		g.width = 64
+		g.height = 64
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		g.gradient = grad
+		_dot = g
+	return _dot
 
 
 ## Distance detail levels for the room's heaviest still meshes (the library's book rows are 67 000
 ## triangles each, 116 of them; the candlesticks 213 000), which the art came without. Made once per mesh.
 func _add_lods(room: Node3D) -> void:
-	if room.has_meta("lods"):
+	if room.has_meta("lods") or "nolods" in Settings.exp:
 		return
 	room.set_meta("lods", true)
 	for mi: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
@@ -588,7 +704,7 @@ func set_perf_level(level: int) -> void:
 ## A few seconds below SLOW_FPS during play: one graphics step down. Not right after a room loads (shaders
 ## warming up), never headless (tests).
 func _watch_speed(fps: float, delta: float) -> void:
-	if DisplayServer.get_name() == "headless" or perf_level >= steps.size() - 1:
+	if DisplayServer.get_name() == "headless" or perf_level >= steps.size() - 1 or "nostep" in Settings.exp:
 		return
 	if _settle > 0.0:
 		_settle -= delta

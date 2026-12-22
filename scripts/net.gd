@@ -82,6 +82,31 @@ func stop(why := "") -> void:
 	_say(why)
 
 
+## This phone's Wi-Fi address (192.168.x.x first), for the host to show: the friend types it when the search finds nothing.
+static func local_ip() -> String:
+	var best := ""
+	for a: String in IP.get_local_addresses():
+		if a.count(".") != 3 or a.begins_with("127.") or a.begins_with("169.254."):
+			continue
+		if a.begins_with("192.168."):
+			return a
+		if best == "" and (a.begins_with("10.") or a.begins_with("172.")):
+			best = a
+	return best
+
+
+## What the friend typed: a whole address (192.168.1.23), or only its last number (23), which gets this phone's
+## own start (192.168.1.). "" when it is neither.
+static func address_of(text: String) -> String:
+	text = text.strip_edges().replace(",", ".")
+	if text.is_valid_ip_address() and text.count(".") == 3:
+		return text
+	var mine := local_ip()
+	if text.is_valid_int() and int(text) in range(1, 255) and mine != "":
+		return mine.substr(0, mine.rfind(".") + 1) + text
+	return ""
+
+
 func client() -> bool:
 	return linked and not hosting
 
@@ -147,8 +172,12 @@ func _listen(delta: float) -> void:
 		_beacon_left -= delta
 		if _beacon_left <= 0.0:
 			_beacon_left = 1.0
-			_beacon.set_dest_address("255.255.255.255", BEACON_PORT)
-			_beacon.put_packet(HELLO.to_utf8_buffer())
+			# (some routers and hotspots drop the all-ones broadcast: this network's own broadcast address too)
+			var mine := local_ip()
+			for dest: String in ["255.255.255.255", mine.substr(0, mine.rfind(".") + 1) + "255" if mine != "" else ""]:
+				if dest != "":
+					_beacon.set_dest_address(dest, BEACON_PORT)
+					_beacon.put_packet(HELLO.to_utf8_buffer())
 	elif _beacon.get_available_packet_count() > 0:
 		if _beacon.get_packet().get_string_from_utf8() == HELLO:
 			_connect(_beacon.get_packet_ip())
