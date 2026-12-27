@@ -1,0 +1,17 @@
+{
+  "enabledPlugins": {
+    "claude-mem@thedotmack": true,
+    "headroom@headroom-marketplace": true,
+    "headroom-skill@headroom-marketplace": true,
+    "tokeneconomizer@tokeneconomizer": true,
+    "ppt-master@ppt-master": true,
+    "understand-anything@understand-anything": true,
+    "career-ops@career-ops": true,
+    "ecc@ecc": true,
+    "gsd-core@gsd-core": true,
+    "taste-skill@taste-skill": true,
+    "gstack@gstack": true,
+    "bmad-core-tools@bmad": true,
+    "bmad-method@bmad": true
+  }
+}
